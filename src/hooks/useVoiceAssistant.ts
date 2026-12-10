@@ -53,6 +53,8 @@ interface SpeechRecognitionWindow extends Window {
 const ACKNOWLEDGMENT_FILLERS = new Set([
   'ok',
   'okay',
+  'thanks',
+  'thank you',
   'okay thanks',
   'ok thank you',
   'got it',
@@ -560,6 +562,10 @@ export function useVoiceAssistant(language: LanguageCode) {
           if (listenTimeoutRef.current) {
             clearTimeout(listenTimeoutRef.current);
             listenTimeoutRef.current = null;
+          }
+          if (!finalized && latestTranscript.trim()) {
+            finalizeTranscript();
+            return;
           }
           recognitionRef.current = null;
           setIsListening(false);

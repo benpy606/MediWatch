@@ -11,7 +11,7 @@ interface VisualTimePickerProps {
 const PRESET_TIMES = [
   { label: 'Morning', time: '08:00 AM' },
   { label: 'Afternoon', time: '01:30 PM' },
-  { label: 'Night', time: '08:00 PM' },
+  { label: 'Night', time: '08:30 PM' },
   { label: 'Bedtime', time: '10:00 PM' },
 ];
 

@@ -43,7 +43,7 @@ const PREVIEW_SAMPLE_MED: Medication = {
   name: 'Tablet Shelcal 500',
   dosage: '1 Yellow Tablet',
   timingNote: 'After Food',
-  scheduledTime: '09:30 PM',
+  scheduledTime: '08:30 PM',
   pillCue: {
     shape: 'oval',
     label: 'Yellow Oval Tablet',

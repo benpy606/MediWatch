@@ -539,7 +539,7 @@ export function CaregiverConsole({
             if (e.target === e.currentTarget) setScannerModalOpen(false);
           }}
         >
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-xl">
+          <div className="max-h-[90vh] max-w-2xl w-full mx-4 overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
               <h3
                 id="scanner-modal-title"

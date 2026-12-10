@@ -114,7 +114,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     name: 'Tablet Telma 40mg',
     dosage: '1 Tablet',
     timingNote: 'Night • Before Dinner',
-    scheduledTime: '08:00 PM',
+    scheduledTime: '08:30 PM',
     pillCue: {
       shape: 'round',
       label: 'Small White Round Tablet',
@@ -135,7 +135,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     name: 'Tablet Shelcal 500',
     dosage: '1 Tablet',
     timingNote: 'Night • After Dinner',
-    scheduledTime: '09:30 PM',
+    scheduledTime: '08:30 PM',
     pillCue: {
       shape: 'oval',
       label: 'Off-White Coated Tablet',
