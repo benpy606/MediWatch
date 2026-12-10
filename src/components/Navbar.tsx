@@ -2,7 +2,7 @@
 
 import { Activity, Contrast, Moon, Sun, Zap } from 'lucide-react';
 import { APP_I18N, LANGUAGE_OPTIONS } from '@/lib/i18n';
-import { PATIENT_META, type LanguageCode } from '@/lib/mockMeds';
+import type { LanguageCode } from '@/lib/mockMeds';
 
 export type ActiveView = 'elder' | 'caregiver';
 export type ThemeMode = 'amoled' | 'dark' | 'light';
@@ -16,6 +16,8 @@ interface NavbarProps {
   onChangeLanguage: (lang: LanguageCode) => void;
   simulateMiss: boolean;
   onToggleSimulateMiss: () => void;
+  patientId: string;
+  isSynced: boolean;
 }
 
 export function Navbar({
@@ -27,6 +29,8 @@ export function Navbar({
   onChangeLanguage,
   simulateMiss,
   onToggleSimulateMiss,
+  patientId,
+  isSynced,
 }: NavbarProps) {
   const s = APP_I18N[language];
 
@@ -52,7 +56,7 @@ export function Navbar({
           </span>
 
           <span className="hidden xl:inline-flex shrink-0 whitespace-nowrap items-center rounded-md border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] px-2 py-1 font-mono text-[11px] font-medium tracking-wide text-[var(--jeans-ink)]">
-            {PATIENT_META.patientId} • {s.common.localModeBadge}
+            {patientId} • {isSynced ? s.common.syncedModeBadge : s.common.localModeBadge}
           </span>
         </div>
 

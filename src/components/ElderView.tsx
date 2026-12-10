@@ -1,11 +1,15 @@
 'use client';
 
+import { useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  Bot,
   CheckCircle2,
   Clock,
+  Info,
   Lock,
+  MapPin,
   Mic,
   PhoneCall,
   RotateCcw,
@@ -13,13 +17,16 @@ import {
   Square,
   Volume2,
   WifiOff,
+  X,
   XCircle,
 } from 'lucide-react';
 import type { VoiceEngine } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, LANGUAGE_OPTIONS, translateMedFields } from '@/lib/i18n';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
 import type { PatientProfile } from '@/lib/patientProfile';
+import { AskMediWatchSheet } from './AskMediWatchSheet';
 import { PillGlyph } from './PillIllustration';
+import { VisualPillStrip } from './VisualPillStrip';
 
 export interface UndoBannerInfo {
   medName: string;
@@ -44,6 +51,9 @@ interface ElderViewProps {
   onReadAloud: (med: Medication) => void;
   onStopSpeaking: () => void;
   onToggleListen: (med: Medication) => void;
+  onLocateMedication: (med: Medication) => void;
+  onSpeakText: (text: string) => void;
+  onStartFreeformListen: (onTranscript: (text: string) => void) => void;
   onMarkTaken: (medId: string) => void;
   onSnooze: (medId: string) => void;
   onMarkNotTaken: (medId: string) => void;
@@ -78,6 +88,9 @@ export function ElderView({
   onReadAloud,
   onStopSpeaking,
   onToggleListen,
+  onLocateMedication,
+  onSpeakText,
+  onStartFreeformListen,
   onMarkTaken,
   onSnooze,
   onMarkNotTaken,
@@ -95,6 +108,25 @@ export function ElderView({
 }: ElderViewProps) {
   const s = APP_I18N[language];
   const t = s.elder;
+
+  const [locatorMed, setLocatorMed] = useState<Medication | null>(null);
+  const [askSheetOpen, setAskSheetOpen] = useState(false);
+
+  const openLocatorFor = (med: Medication) => {
+    setLocatorMed(med);
+    onLocateMedication(med);
+  };
+
+  const renderAskMediWatchButton = () => (
+    <button
+      type="button"
+      onClick={() => setAskSheetOpen(true)}
+      className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-5 py-3.5 text-base font-bold tracking-wide text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+    >
+      <Bot className="h-5 w-5 shrink-0" aria-hidden="true" />
+      <span>{t.askMediWatchButton}</span>
+    </button>
+  );
 
   const currentMed = medications.find((m) =>
     ['DUE', 'SNOOZED', 'MISSED', 'NOT_TAKEN'].includes(m.status)
@@ -412,6 +444,7 @@ export function ElderView({
               {t.emptyScheduleBody}
             </p>
           </article>
+          {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
         </>
       ) : !currentMed || !currentMedLoc ? (
@@ -428,11 +461,12 @@ export function ElderView({
               {t.allCaughtUpTitle}
             </h1>
             <p className="mt-2 text-base leading-relaxed text-[var(--text-60)]">
-              {t.allCaughtUpBody}
+              {upcomingMeds.length > 0 ? t.allCaughtUpBody : t.allCaughtUpNoUpcomingBody}
             </p>
           </article>
 
           {renderUpcomingSection()}
+          {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
         </>
       ) : (
@@ -589,16 +623,49 @@ export function ElderView({
               </div>
             </div>
 
-            {/* Voice Controls: Edge Neural TTS + Multilingual STT */}
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {/* Module 1: Pills Info ("What Is This For?" Card) */}
+            {(currentMed.purpose || currentMed.foodSafetyRule) && (
+              <div className="mt-4 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-4">
+                <div className="mb-2 flex items-center gap-2">
+                  <Info
+                    className="h-4 w-4 shrink-0 text-[var(--text-87)]"
+                    aria-hidden="true"
+                  />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-60)]">
+                    {t.whatIsThisForTitle}
+                  </h2>
+                </div>
+                {currentMed.purpose && (
+                  <p className="text-lg font-bold leading-snug text-[var(--text-87)] sm:text-xl">
+                    {currentMed.purpose}
+                  </p>
+                )}
+                {currentMed.foodSafetyRule && (
+                  <p className="mt-1.5 text-base font-medium leading-relaxed text-[var(--text-60)]">
+                    <span className="font-semibold text-[var(--text-87)]">
+                      {t.foodSafetyLabel}:{' '}
+                    </span>
+                    {currentMed.foodSafetyRule}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {/* Module 3: 10-Slot Visual Foil Strip & Live Tablet Counter */}
+            <div className="mt-4">
+              <VisualPillStrip med={currentMed} language={language} />
+            </div>
+
+            {/* Voice Controls + Module 2 ("WHERE IS IT?" Locator) */}
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() =>
                   isSpeaking ? onStopSpeaking() : onReadAloud(currentMed)
                 }
-                className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-base font-semibold transition-colors duration-200 ${
+                className={`flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-3 text-base font-semibold transition-colors duration-200 ${
                   isSpeaking
-                    ? 'border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-ink)]'
+                    ? 'border-[var(--text-87)] bg-[var(--text-87)] text-[var(--bg-canvas)]'
                     : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
@@ -612,12 +679,21 @@ export function ElderView({
 
               <button
                 type="button"
+                onClick={() => openLocatorFor(currentMed)}
+                className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-3 text-base font-bold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+              >
+                <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{t.whereIsItButton}</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => onToggleListen(currentMed)}
                 aria-pressed={isListening}
-                className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-base font-semibold transition-colors duration-200 ${
+                className={`flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-3 text-base font-semibold transition-colors duration-200 ${
                   isListening
-                    ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
-                    : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)] hover:bg-[var(--primary-strong)]'
+                    ? 'border-[var(--text-87)] bg-[var(--text-87)] text-[var(--bg-canvas)]'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
                 <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -695,6 +771,7 @@ export function ElderView({
           </div>
 
           {renderUpcomingSection()}
+          {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
           {onUnpair && (
             <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-2.5 text-xs text-[var(--text-60)] transition-opacity duration-200">
@@ -722,6 +799,96 @@ export function ElderView({
           )}
         </>
       )}
+
+      {/* Module 2: Pill Box Finder Modal */}
+      {locatorMed && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="locator-modal-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-[var(--text-87)] shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)]"
+                  aria-hidden="true"
+                >
+                  <MapPin className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[var(--text-60)]">
+                    {t.whereIsItTitle}
+                  </p>
+                  <h2
+                    id="locator-modal-title"
+                    className="text-lg font-bold text-[var(--text-87)]"
+                  >
+                    {locatorMed.name}
+                  </h2>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onStopSpeaking();
+                  setLocatorMed(null);
+                }}
+                aria-label={s.common.dismiss}
+                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-panel)] p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
+                {t.whereIsItSubtitle}
+              </p>
+              <p className="mt-2 text-2xl font-bold leading-snug text-[var(--text-87)] sm:text-3xl">
+                {locatorMed.storageLocation?.trim() || t.whereIsItFallback}
+              </p>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-2.5 sm:flex-row">
+              <button
+                type="button"
+                onClick={() => onLocateMedication(locatorMed)}
+                className="flex min-h-[48px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-bold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+              >
+                <Volume2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t.playBeaconAgain}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onStopSpeaking();
+                  setLocatorMed(null);
+                }}
+                className="flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl bg-[var(--text-87)] px-5 py-2.5 text-sm font-bold text-[var(--bg-canvas)] hover:opacity-90"
+              >
+                {s.common.dismiss}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Module 4: Ask MediWatch Grounded Q&A Sheet */}
+      <AskMediWatchSheet
+        open={askSheetOpen}
+        onClose={() => setAskSheetOpen(false)}
+        language={language}
+        medications={medications}
+        patientProfile={patientProfile}
+        isOffline={isOffline}
+        isSpeaking={isSpeaking}
+        isListening={isListening}
+        onSpeakAnswer={onSpeakText}
+        onStopSpeaking={onStopSpeaking}
+        onStartFreeformListen={onStartFreeformListen}
+      />
     </section>
   );
 }

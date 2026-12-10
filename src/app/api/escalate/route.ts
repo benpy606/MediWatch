@@ -35,16 +35,16 @@ function formatPreviewMessage(body: EscalateRequestBody): string {
         typeof body.overdueMinutes === 'number' && body.overdueMinutes > 0
           ? ` (${body.overdueMinutes}m overdue)`
           : ' (15+ min overdue)';
-      return `[PillPall 15-Min Missed Dose Alert] ${patientName} (${patientId}) has not taken ${medName} (${dosage}) scheduled at ${time}${overdue}. Please check in.`;
+      return `[MediWatch 15-Min Missed Dose Alert] ${patientName} (${patientId}) has not taken ${medName} (${dosage}) scheduled at ${time}${overdue}. Please check in.`;
     }
     case 'low_stock': {
       const stock = typeof body.stockLeft === 'number' ? body.stockLeft : 0;
       const threshold =
         typeof body.lowStockThreshold === 'number' ? body.lowStockThreshold : 5;
-      return `[PillPall Low Stock Refill Alert] ${patientName} (${patientId}): ${medName} has ${stock} tablet(s) remaining (threshold: ${threshold}). Please arrange a refill.`;
+      return `[MediWatch Low Stock Refill Alert] ${patientName} (${patientId}): ${medName} has ${stock} tablet(s) remaining (threshold: ${threshold}). Please arrange a refill.`;
     }
     case 'emergency': {
-      return `[PillPall URGENT EMERGENCY] ${patientName} (${patientId}) triggered "FEEL DIZZY / ALERT FAMILY". Immediate caregiver check-in required.`;
+      return `[MediWatch URGENT EMERGENCY] ${patientName} (${patientId}) triggered "FEEL DIZZY / ALERT FAMILY". Immediate caregiver check-in required.`;
     }
   }
 }

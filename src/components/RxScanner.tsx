@@ -129,19 +129,13 @@ export function RxScanner({
   };
 
   const handleApplySchedule = () => {
-    if (!ocrResult) return;
+    const medsToApply = ocrResult?.medications ?? activePreset?.medications;
+    if (!medsToApply) return;
+    const label = ocrResult
+      ? ocrFileName ?? 'Scanned Rx'
+      : activePreset?.label ?? 'Prescription Preset';
     if (onApplyMedications) {
-      onApplyMedications(ocrResult.medications, ocrFileName ?? 'Scanned Rx');
-    } else {
-      onSelectPreset({
-        id: 'cardiac',
-        label: ocrFileName ?? 'Scanned Prescription',
-        doctorName: ocrFileName ?? 'Scanned Prescription',
-        hospital: 'OCR Import',
-        rxDate: new Date().toLocaleDateString(),
-        extractedSummary: `${ocrResult.medications.length} medications extracted`,
-        medications: ocrResult.medications,
-      });
+      onApplyMedications(medsToApply, label);
     }
     setIsApplied(true);
   };
@@ -354,29 +348,49 @@ export function RxScanner({
             )}
 
             {activePreset && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {activePreset.medications.map((med) => {
-                  const tagColor =
-                    med.pillCue.highlightTag === 'bk'
-                      ? 'var(--highlight-bk)'
-                      : med.pillCue.highlightTag === 'ck'
-                      ? 'var(--highlight-ck)'
-                      : 'var(--highlight-sk)';
-                  return (
-                    <span
-                      key={med.id}
-                      className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-87)]"
-                    >
+              <div className="mt-3 space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  {activePreset.medications.map((med) => {
+                    const tagColor =
+                      med.pillCue.highlightTag === 'bk'
+                        ? 'var(--highlight-bk)'
+                        : med.pillCue.highlightTag === 'ck'
+                        ? 'var(--highlight-ck)'
+                        : 'var(--highlight-sk)';
+                    return (
                       <span
-                        className="h-2 w-2 shrink-0 rounded-full"
-                        style={{ backgroundColor: tagColor }}
-                        aria-hidden="true"
-                      />
-                      <Pill className="h-3 w-3 shrink-0 text-[var(--text-60)]" aria-hidden="true" />
-                      <span className="truncate">{med.name}</span>
+                        key={med.id}
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-87)]"
+                      >
+                        <span
+                          className="h-2 w-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: tagColor }}
+                          aria-hidden="true"
+                        />
+                        <Pill className="h-3 w-3 shrink-0 text-[var(--text-60)]" aria-hidden="true" />
+                        <span className="truncate">{med.name}</span>
+                      </span>
+                    );
+                  })}
+                </div>
+
+                {onApplyMedications && (
+                  <button
+                    type="button"
+                    onClick={handleApplySchedule}
+                    disabled={isApplied}
+                    className={`flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
+                      isApplied
+                        ? 'cursor-default border border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success-ink)]'
+                        : 'cursor-pointer bg-[var(--text-87)] text-[var(--bg-canvas)] hover:opacity-90'
+                    }`}
+                  >
+                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      {isApplied ? 'Applied to Patient Schedule' : 'Apply to Patient Schedule'}
                     </span>
-                  );
-                })}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -398,6 +412,8 @@ export function RxScanner({
                 disabled={isScanning}
                 onClick={() => {
                   setValidationError(null);
+                  setIsApplied(false);
+                  setOcrResult(null);
                   onSelectPreset(preset);
                 }}
                 aria-pressed={isSelected}

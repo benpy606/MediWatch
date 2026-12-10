@@ -4,6 +4,63 @@ import type { AdherenceLogEntry, Medication, MedStatus, PillShape } from './mock
 import type { PatientProfile } from './patientProfile';
 import type { LogMessageKey } from './i18n';
 
+const MED_EXTRAS_STORAGE_KEY = 'mediwatch_med_extras_v1';
+
+export interface MedicationExtras {
+  purpose?: string;
+  foodSafetyRule?: string;
+  storageLocation?: string;
+}
+
+function readMedExtrasCache(): Record<string, MedicationExtras> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(MED_EXTRAS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, MedicationExtras>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function saveMedExtrasToLocalCache(
+  meds: Medication[],
+  scopeKey = 'local'
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const current = readMedExtrasCache();
+    for (const m of meds) {
+      const entry: MedicationExtras = {
+        purpose: m.purpose?.trim() || undefined,
+        foodSafetyRule: m.foodSafetyRule?.trim() || undefined,
+        storageLocation: m.storageLocation?.trim() || undefined,
+      };
+      current[`${scopeKey}:${m.id}`] = entry;
+      current[m.id] = entry;
+    }
+    localStorage.setItem(MED_EXTRAS_STORAGE_KEY, JSON.stringify(current));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export function mergeMedExtrasFromLocalCache(
+  meds: Medication[],
+  scopeKey = 'local'
+): Medication[] {
+  const cache = readMedExtrasCache();
+  return meds.map((m) => {
+    const cached = cache[`${scopeKey}:${m.id}`] ?? cache[m.id];
+    if (!cached) return m;
+    return {
+      ...m,
+      purpose: m.purpose || cached.purpose,
+      foodSafetyRule: m.foodSafetyRule || cached.foodSafetyRule,
+      storageLocation: m.storageLocation || cached.storageLocation,
+    };
+  });
+}
+
 interface MedicationRow {
   id: string;
   caregiver_id: string;
@@ -19,6 +76,9 @@ interface MedicationRow {
   stock_left: number;
   status: string;
   locked_until: string | null;
+  plain_purpose?: string | null;
+  food_safety_rule?: string | null;
+  storage_location?: string | null;
 }
 
 interface AdherenceLogRow {
@@ -36,6 +96,9 @@ function rowToMedication(row: MedicationRow): Medication {
   const shape = (['oval', 'round', 'capsule'].includes(row.pill_shape)
     ? row.pill_shape
     : 'oval') as PillShape;
+  const cache = readMedExtrasCache();
+  const scopeKey = `${row.caregiver_id}:${row.patient_id}`;
+  const cached = cache[`${scopeKey}:${row.id}`] ?? cache[row.id];
 
   return {
     id: row.id,
@@ -54,15 +117,21 @@ function rowToMedication(row: MedicationRow): Medication {
     lowStockThreshold: 3,
     status: row.status as MedStatus,
     lockedUntil: row.locked_until ?? undefined,
+    purpose: row.plain_purpose?.trim() || cached?.purpose || undefined,
+    foodSafetyRule:
+      row.food_safety_rule?.trim() || cached?.foodSafetyRule || undefined,
+    storageLocation:
+      row.storage_location?.trim() || cached?.storageLocation || undefined,
   };
 }
 
 function medicationToRow(
   med: Medication,
   caregiverId: string,
-  patientId: string
-): MedicationRow & { updated_at: string } {
-  return {
+  patientId: string,
+  includeExtras = true
+): Record<string, unknown> {
+  const base: Record<string, unknown> = {
     id: med.id,
     caregiver_id: caregiverId,
     patient_id: patientId,
@@ -79,6 +148,14 @@ function medicationToRow(
     locked_until: med.lockedUntil ?? null,
     updated_at: new Date().toISOString(),
   };
+
+  if (includeExtras) {
+    base.plain_purpose = med.purpose?.trim() ?? '';
+    base.food_safety_rule = med.foodSafetyRule?.trim() ?? '';
+    base.storage_location = med.storageLocation?.trim() ?? '';
+  }
+
+  return base;
 }
 
 function rowToLog(row: AdherenceLogRow): AdherenceLogEntry {
@@ -116,15 +193,38 @@ export async function upsertMedicationsToSupabase(
   patientId: string,
   meds: Medication[]
 ): Promise<boolean> {
+  if (meds.length > 0) {
+    saveMedExtrasToLocalCache(meds, `${caregiverId}:${patientId}`);
+  }
   const supabase = getSupabaseClient();
   if (!supabase || !caregiverId || !patientId || meds.length === 0) return false;
 
-  const rows = meds.map((m) => medicationToRow(m, caregiverId, patientId));
+  const rows = meds.map((m) => medicationToRow(m, caregiverId, patientId, true));
   const { error } = await supabase
     .from('medications')
     .upsert(rows, { onConflict: 'id,caregiver_id,patient_id' });
 
-  return !error;
+  if (!error) return true;
+
+  // Fallback when remote Supabase schema has not yet run ALTER TABLE for extra columns
+  const msg = `${error.message ?? ''} ${error.code ?? ''}`;
+  if (
+    msg.includes('PGRST204') ||
+    msg.includes('42703') ||
+    msg.includes('plain_purpose') ||
+    msg.includes('food_safety_rule') ||
+    msg.includes('storage_location')
+  ) {
+    const baseRows = meds.map((m) =>
+      medicationToRow(m, caregiverId, patientId, false)
+    );
+    const retry = await supabase
+      .from('medications')
+      .upsert(baseRows, { onConflict: 'id,caregiver_id,patient_id' });
+    return !retry.error;
+  }
+
+  return false;
 }
 
 export async function replaceMedicationsInSupabase(

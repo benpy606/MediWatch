@@ -242,7 +242,8 @@ export function useVoiceAssistant(language: LanguageCode) {
 
   const startListening = useCallback(
     (
-      onResolved: (result: VoiceIntentResult, transcript: string) => void
+      onResolved: (result: VoiceIntentResult, transcript: string) => void,
+      options?: { freeform?: boolean }
     ) => {
       const strings = APP_I18N[language];
       setVoiceNotice(null);
@@ -276,7 +277,14 @@ export function useVoiceAssistant(language: LanguageCode) {
           const firstResult = event.results?.[0];
           const transcript = firstResult?.[0]?.transcript ?? '';
           setLastTranscript(transcript);
-          const parsed = parseVoiceIntent(transcript);
+          const parsed = options?.freeform
+            ? {
+                intent: 'UNKNOWN' as const,
+                confidence: firstResult?.[0]?.confidence ?? 1,
+                matchedPhrase: null,
+                needsConfirmation: false,
+              }
+            : parseVoiceIntent(transcript);
           stopListening();
           onResolved(parsed, transcript);
         };

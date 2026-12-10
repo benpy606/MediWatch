@@ -3,6 +3,7 @@
 import {
   AlertTriangle,
   Filter,
+  MapPin,
   PackagePlus,
   Pencil,
   Plus,
@@ -13,6 +14,7 @@ import {
 import { APP_I18N, translateMedFields } from '@/lib/i18n';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
 import { PillGlyph } from '../PillIllustration';
+import { VisualPillStrip } from '../VisualPillStrip';
 import { MedStatusBadge } from './MedStatusBadge';
 
 export type InventoryFilter = 'all' | 'attention' | 'low_stock';
@@ -225,6 +227,40 @@ export function CaregiverMedicationsTab({
                   />
                 </div>
 
+                {/* Plain Purpose, Food & Safety Rule, and Storage Location */}
+                {(med.purpose || med.foodSafetyRule || med.storageLocation) && (
+                  <div className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2.5 text-xs">
+                    {med.purpose && (
+                      <p className="text-[var(--text-87)]">
+                        <span className="font-semibold text-[var(--text-60)]">
+                          {s.elder.plainPurposeLabel}:{' '}
+                        </span>
+                        {med.purpose}
+                      </p>
+                    )}
+                    {med.foodSafetyRule && (
+                      <p className="text-[var(--text-87)]">
+                        <span className="font-semibold text-[var(--text-60)]">
+                          {s.elder.foodSafetyLabel}:{' '}
+                        </span>
+                        {med.foodSafetyRule}
+                      </p>
+                    )}
+                    {med.storageLocation && (
+                      <p className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--text-87)]">
+                        <MapPin
+                          className="h-3.5 w-3.5 shrink-0 text-[var(--text-60)]"
+                          aria-hidden="true"
+                        />
+                        <span>{med.storageLocation}</span>
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                {/* Visual 10-Slot Foil Strip */}
+                <VisualPillStrip med={med} language={language} compact />
+
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                   <div>
                     {isOutOfStock ? (
@@ -245,17 +281,19 @@ export function CaregiverMedicationsTab({
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    {(isOutOfStock || isLowStock) && (
-                      <button
-                        type="button"
-                        onClick={() => onRefillStock(med.id)}
-                        title={cg.refillTitle}
-                        className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-[11px] font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
-                      >
-                        <PackagePlus className="h-3 w-3" aria-hidden="true" />
-                        {cg.refillButton}
-                      </button>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => onRefillStock(med.id)}
+                      title={cg.refillTitle}
+                      className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                        isOutOfStock || isLowStock
+                          ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)] hover:bg-[var(--warning-strong)]'
+                          : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
+                      }`}
+                    >
+                      <PackagePlus className="h-3 w-3" aria-hidden="true" />
+                      {cg.refillButton}
+                    </button>
                     <button
                       type="button"
                       onClick={() => onOpenEditMed(med)}

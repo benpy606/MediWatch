@@ -43,8 +43,19 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
   }, []);
 
   useEffect(() => {
-    void loadDevices();
-  }, [loadDevices]);
+    let active = true;
+    const supabase = getSupabaseClient();
+    if (!supabase) return;
+    void supabase.auth.getUser().then(({ data: { user } }) => {
+      if (!user || !active) return;
+      return fetchPairedDevices(user.id).then((list) => {
+        if (active) setDevices(list);
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleRevoke = async (deviceId: string) => {
     const supabase = getSupabaseClient();

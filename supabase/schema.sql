@@ -97,6 +97,9 @@ create table if not exists public.medications (
   stock_left integer not null default 10,
   status text not null default 'upcoming',
   locked_until text,
+  plain_purpose text not null default '',
+  food_safety_rule text not null default '',
+  storage_location text not null default '',
   updated_at timestamptz not null default now(),
   primary key (id, caregiver_id, patient_id)
 );
@@ -289,3 +292,9 @@ end;
 $$;
 
 grant execute on function public.verify_and_pair_device(text, text) to anon, authenticated;
+
+-- Idempotent column upgrades for existing deployments (Pills Info & Pill Box Finder)
+alter table public.medications
+  add column if not exists plain_purpose text not null default '',
+  add column if not exists food_safety_rule text not null default '',
+  add column if not exists storage_location text not null default '';

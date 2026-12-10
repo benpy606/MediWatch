@@ -24,6 +24,7 @@ import {
   fetchMedicationsFromSupabase,
   insertAdherenceLogToSupabase,
   replaceMedicationsInSupabase,
+  saveMedExtrasToLocalCache,
   subscribeToPatientSync,
   updateMedicationStatusInSupabase,
   upsertSingleMedicationToSupabase,
@@ -228,6 +229,35 @@ export default function HomePage() {
     }
   }, [getOrCreateAudioContext]);
 
+  // Simulated BLE pillbox locator beacon chime via Web Audio API
+  const playLocatorChime = useCallback(() => {
+    try {
+      const ctx = getOrCreateAudioContext();
+      if (!ctx) return;
+      const notes = [1046.5, 1318.5, 1567.98, 1567.98]; // C6 - E6 - G6 - G6
+      notes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const t0 = ctx.currentTime + idx * 0.16;
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.32, t0 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.22);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t0);
+        osc.stop(t0 + 0.23);
+      });
+    } catch {
+      // Ignore audio context restrictions
+    }
+  }, [getOrCreateAudioContext]);
+
+  const [activeReminderBanner, setActiveReminderBanner] = useState<string | null>(
+    null
+  );
+
   const stopAlarm = useCallback(() => {
     if (alarmIntervalRef.current) {
       clearInterval(alarmIntervalRef.current);
@@ -240,9 +270,12 @@ export default function HomePage() {
     setActiveReminderBanner(null);
   }, []);
 
+  const isElderModeActive = appStage === 'elder' && activeView === 'elder';
+
   const startAlarm = useCallback(
     (bannerText: string) => {
       stopAlarm();
+      if (!isElderModeActive) return;
       setActiveReminderBanner(bannerText);
       playAlarmBurst();
       alarmIntervalRef.current = setInterval(() => {
@@ -253,8 +286,21 @@ export default function HomePage() {
         stopAlarm();
       }, 60000);
     },
-    [playAlarmBurst, stopAlarm]
+    [isElderModeActive, playAlarmBurst, stopAlarm]
   );
+
+  useEffect(() => {
+    if (!isElderModeActive) {
+      if (alarmIntervalRef.current) {
+        clearInterval(alarmIntervalRef.current);
+        alarmIntervalRef.current = null;
+      }
+      if (alarmStopTimeoutRef.current) {
+        clearTimeout(alarmStopTimeoutRef.current);
+        alarmStopTimeoutRef.current = null;
+      }
+    }
+  }, [isElderModeActive]);
 
   useEffect(() => {
     return () => {
@@ -268,9 +314,6 @@ export default function HomePage() {
   useEffect(() => {
     voiceSpeakRef.current = voice.speak;
   }, [voice.speak]);
-  const [activeReminderBanner, setActiveReminderBanner] = useState<string | null>(
-    null
-  );
 
   // 1-second device clock ticker when in Elder view or when timers are active
   const hasActiveTimer =
@@ -279,9 +322,12 @@ export default function HomePage() {
     medications.some((m) => m.status === 'UPCOMING');
   useEffect(() => {
     if (!hasActiveTimer) return;
-    setNowMs(Date.now());
+    const initId = setTimeout(() => setNowMs(Date.now()), 0);
     const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
+    return () => {
+      clearTimeout(initId);
+      clearInterval(id);
+    };
   }, [hasActiveTimer]);
 
   // Schedule reminder, 10-minute snooze wakeup, and 15-minute overdue escalation
@@ -320,6 +366,7 @@ export default function HomePage() {
           const overdueMinutes = nowMinutes - schedMinutes;
 
           if (
+            isElderModeActive &&
             overdueMinutes >= 0 &&
             overdueMinutes <= 1 &&
             !remindedMedsRef.current.has(med.id)
@@ -334,7 +381,13 @@ export default function HomePage() {
               med.pillCue.label
             );
             void voiceSpeakRef.current(
-              s.elder.spokenPromptTemplate(med.name, loc.dosage, loc.timingNote),
+              s.elder.spokenPromptTemplate(
+                med.name,
+                loc.dosage,
+                loc.timingNote,
+                med.purpose,
+                med.foodSafetyRule
+              ),
               language,
               () => {
                 handleToggleListenRef.current?.(med);
@@ -386,7 +439,11 @@ export default function HomePage() {
 
         const firstWakeId = dueToWakeIds[0] ?? upcomingToDueIds[0];
         const wokenMed = medications.find((m) => m.id === firstWakeId);
-        if (wokenMed && (!remindedMedsRef.current.has(wokenMed.id) || dueToWakeIds.includes(wokenMed.id))) {
+        if (
+          isElderModeActive &&
+          wokenMed &&
+          (!remindedMedsRef.current.has(wokenMed.id) || dueToWakeIds.includes(wokenMed.id))
+        ) {
           remindedMedsRef.current.add(wokenMed.id);
           startAlarm(`${wokenMed.name} (${wokenMed.scheduledTime}) is due now!`);
           const s = APP_I18N[language];
@@ -400,7 +457,9 @@ export default function HomePage() {
             s.elder.spokenPromptTemplate(
               wokenMed.name,
               loc.dosage,
-              loc.timingNote
+              loc.timingNote,
+              wokenMed.purpose,
+              wokenMed.foodSafetyRule
             ),
             language,
             () => {
@@ -415,6 +474,7 @@ export default function HomePage() {
     const timer = setInterval(checkTimers, 5000);
     return () => clearInterval(timer);
   }, [
+    isElderModeActive,
     medications,
     snoozeUntilMap,
     syncContext,
@@ -684,13 +744,28 @@ export default function HomePage() {
     const spoken = strings.elder.spokenPromptTemplate(
       med.name,
       localized.dosage,
-      localized.timingNote
+      localized.timingNote,
+      med.purpose,
+      med.foodSafetyRule
     );
     void voice.speak(spoken, language, () => {
       if (!voice.isListening) {
         handleToggleListen(med);
       }
     });
+  };
+
+  const handleLocateMedication = (med: Medication) => {
+    const strings = APP_I18N[language];
+    playLocatorChime();
+    const loc = med.storageLocation?.trim() || strings.elder.whereIsItFallback;
+    void voice.speak(strings.elder.spokenLocationTemplate(med.name, loc), language);
+  };
+
+  const handleStartFreeformListen = (onTranscript: (text: string) => void) => {
+    voice.startListening((_result, transcript) => {
+      onTranscript(transcript);
+    }, { freeform: true });
   };
 
   const handleLockedDoseAttempt = (med: Medication) => {
@@ -876,6 +951,15 @@ export default function HomePage() {
           : m
       )
     );
+    if (syncContext) {
+      setIsSyncing(true);
+      void updateMedicationStatusInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        medId,
+        { status: prevStatus, stockLeft: prevStock, lockedUntil: undefined }
+      ).finally(() => setIsSyncing(false));
+    }
     setLastUndo(null);
     appendLog('med_undo', 'info', { name: medName });
   };
@@ -892,20 +976,40 @@ export default function HomePage() {
     appendLog('emergency_cancelled', 'info');
   };
 
-  // TODO: BRANCH_FEATURE feat/rx-ocr — Replace preset loader with /api/rx-ocr extraction
   const handleSelectPreset = (preset: RxPreset) => {
     setIsScanning(true);
     setUploadedFileName(null);
     setTimeout(() => {
       setActivePresetId(preset.id);
-      setMedications(preset.medications);
-      setLastUndo(null);
       setIsScanning(false);
       appendLog('preset_loaded', 'info', {
         label: preset.label,
         count: preset.medications.length,
       });
-    }, 450);
+    }, 350);
+  };
+
+  const handleApplyMedications = (nextMeds: Medication[], sourceLabel: string) => {
+    saveMedExtrasToLocalCache(
+      nextMeds,
+      syncContext ? `${syncContext.caregiverId}:${syncContext.patientId}` : 'local'
+    );
+    setMedications(nextMeds);
+    setLastUndo(null);
+    setEscalationStatus(null);
+    escalatedMedsRef.current.clear();
+    appendLog('preset_loaded', 'success', {
+      label: sourceLabel,
+      count: nextMeds.length,
+    });
+    if (syncContext) {
+      setIsSyncing(true);
+      void replaceMedicationsInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        nextMeds
+      ).finally(() => setIsSyncing(false));
+    }
   };
 
   const handleFileSelected = (fileName: string) => {
@@ -931,6 +1035,15 @@ export default function HomePage() {
     setMedications((prev) =>
       prev.map((m) => (m.id === medId ? { ...m, stockLeft: nextStock } : m))
     );
+    if (syncContext) {
+      setIsSyncing(true);
+      void updateMedicationStatusInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        medId,
+        { stockLeft: nextStock }
+      ).finally(() => setIsSyncing(false));
+    }
     appendLog('refill_added', 'success', {
       name: target.name,
       stock: nextStock,
@@ -938,6 +1051,10 @@ export default function HomePage() {
   };
 
   const handleResetSchedule = () => {
+    saveMedExtrasToLocalCache(
+      INITIAL_MEDICATIONS,
+      syncContext ? `${syncContext.caregiverId}:${syncContext.patientId}` : 'local'
+    );
     setMedications(INITIAL_MEDICATIONS);
     setActivePresetId(null);
     setUploadedFileName(null);
@@ -948,6 +1065,14 @@ export default function HomePage() {
     setLastUndo(null);
     setLockoutWarning(null);
     appendLog('demo_reset', 'info');
+    if (syncContext) {
+      setIsSyncing(true);
+      void replaceMedicationsInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        INITIAL_MEDICATIONS
+      ).finally(() => setIsSyncing(false));
+    }
   };
 
   const handleClearSchedule = () => {
@@ -1071,6 +1196,8 @@ export default function HomePage() {
         onChangeLanguage={setLanguage}
         simulateMiss={simulateMiss}
         onToggleSimulateMiss={handleToggleSimulateMiss}
+        patientId={patientProfile.patientId}
+        isSynced={Boolean(syncContext)}
       />
 
       <main className="flex-1">
@@ -1100,6 +1227,9 @@ export default function HomePage() {
             onReadAloud={handleReadAloud}
             onStopSpeaking={voice.stopSpeaking}
             onToggleListen={handleToggleListen}
+            onLocateMedication={handleLocateMedication}
+            onSpeakText={(text) => void voice.speak(text, language)}
+            onStartFreeformListen={handleStartFreeformListen}
             onMarkTaken={(id) => handleMarkTaken(id, false)}
             onSnooze={(id) => handleSnooze(id, false)}
             onMarkNotTaken={(id) => handleMarkNotTaken(id, false)}
@@ -1110,7 +1240,7 @@ export default function HomePage() {
             onOpenCaregiver={() => setActiveView('caregiver')}
             snoozeUntilMap={snoozeUntilMap}
             nowMs={nowMs}
-            activeReminderBanner={activeReminderBanner}
+            activeReminderBanner={isElderModeActive ? activeReminderBanner : null}
             onDismissReminderBanner={stopAlarm}
             isSyncing={isSyncing}
             onUnpair={() => {
@@ -1132,10 +1262,17 @@ export default function HomePage() {
             activePresetId={activePresetId}
             uploadedFileName={uploadedFileName}
             onSelectPreset={handleSelectPreset}
+            onApplyMedications={handleApplyMedications}
             onFileSelected={handleFileSelected}
             onClearScan={handleClearScan}
             onRefillStock={handleRefillStock}
             onAddMedication={(med) => {
+              saveMedExtrasToLocalCache(
+                [med],
+                syncContext
+                  ? `${syncContext.caregiverId}:${syncContext.patientId}`
+                  : 'local'
+              );
               setMedications((prev) =>
                 prev.some((m) => m.id === med.id)
                   ? prev.map((m) => (m.id === med.id ? med : m))

@@ -28,6 +28,7 @@ export interface AppStrings {
   common: {
     languageLabel: string;
     localModeBadge: string;
+    syncedModeBadge: string;
     yearsSuffix: string;
     resetDemo: string;
     clear: string;
@@ -89,12 +90,37 @@ export interface AppStrings {
     escalationBannerBody: string;
     allCaughtUpTitle: string;
     allCaughtUpBody: string;
+    allCaughtUpNoUpcomingBody: string;
     emptyScheduleTitle: string;
     emptyScheduleBody: string;
     openCaregiverAction: string;
     offlineBanner: string;
     outOfStockWarning: string;
-    spokenPromptTemplate: (medName: string, dosage: string, timingNote: string) => string;
+    spokenPromptTemplate: (
+      medName: string,
+      dosage: string,
+      timingNote: string,
+      purpose?: string,
+      foodSafetyRule?: string
+    ) => string;
+    whatIsThisForTitle: string;
+    plainPurposeLabel: string;
+    foodSafetyLabel: string;
+    whereIsItButton: string;
+    whereIsItTitle: string;
+    whereIsItSubtitle: string;
+    whereIsItFallback: string;
+    playBeaconAgain: string;
+    spokenLocationTemplate: (medName: string, location: string) => string;
+    stripDetectorTitle: string;
+    stripSlotLabel: (slot: number) => string;
+    stripLeftBadge: (left: number, total: number) => string;
+    askMediWatchButton: string;
+    askMediWatchTitle: string;
+    askMediWatchSubtitle: string;
+    askPlaceholder: string;
+    askSend: string;
+    askChips: [string, string, string];
   };
   caregiver: {
     monitoredPatient: string;
@@ -133,6 +159,9 @@ export interface AppStrings {
     tabsCount: (count: number) => string;
     refillButton: string;
     refillTitle: string;
+    plainPurposeField: string;
+    foodSafetyField: string;
+    storageLocationField: string;
     logTitle: string;
     liveStreamEvents: (count: number) => string;
     emptyLogText: string;
@@ -183,6 +212,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     common: {
       languageLabel: 'Language',
       localModeBadge: 'LOCAL',
+      syncedModeBadge: 'SYNCED',
       yearsSuffix: 'yrs',
       resetDemo: 'RESET DEMO',
       clear: 'CLEAR',
@@ -258,13 +288,40 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationBannerBody: 'Your caretaker was notified. Please confirm your medicine below.',
       allCaughtUpTitle: 'All Done For Now',
       allCaughtUpBody: 'No medicine is due right now. Your next medicines are listed below.',
+      allCaughtUpNoUpcomingBody: 'No medicine is due right now. You are all caught up for today.',
       emptyScheduleTitle: 'No Medicines Yet',
       emptyScheduleBody: 'Ask your caretaker to add a prescription or load a sample list.',
       openCaregiverAction: 'Open Caregiver View',
       offlineBanner: 'Offline mode — changes are saved on this device.',
       outOfStockWarning: '0 tablets left — ask your caretaker for a refill.',
-      spokenPromptTemplate: (med, dosage, timing) =>
-        `Time for ${med}. Please take ${dosage}, ${timing}. Say Taken, Not taken, or Remind me later.`,
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
+        const parts = [`Time for ${med}. Please take ${dosage}, ${timing}.`];
+        if (purpose?.trim()) parts.push(`This is for: ${purpose.trim()}.`);
+        if (foodRule?.trim()) parts.push(`Safety rule: ${foodRule.trim()}.`);
+        return parts.join(' ');
+      },
+      whatIsThisForTitle: 'What Is This For?',
+      plainPurposeLabel: 'Purpose',
+      foodSafetyLabel: 'Food & Safety Rule',
+      whereIsItButton: 'WHERE IS IT?',
+      whereIsItTitle: 'Pill Box Locator',
+      whereIsItSubtitle: 'Look in this exact spot:',
+      whereIsItFallback: 'Ask your caretaker to add a storage location landmark.',
+      playBeaconAgain: 'Play Beacon Sound',
+      spokenLocationTemplate: (med, loc) => `${med} is kept at: ${loc}.`,
+      stripDetectorTitle: 'Visual Foil Strip',
+      stripSlotLabel: (slot) => `Strip Slot #${slot}`,
+      stripLeftBadge: (left, total) => `${left}/${total} left`,
+      askMediWatchButton: 'ASK MEDIWATCH',
+      askMediWatchTitle: 'Ask MediWatch',
+      askMediWatchSubtitle: 'Answers strictly from your live medicine schedule.',
+      askPlaceholder: 'Type a question about your medicines...',
+      askSend: 'Ask',
+      askChips: [
+        'What is my next medicine?',
+        'Did I already take my pills?',
+        'Where is my medicine box?',
+      ],
     },
     caregiver: {
       monitoredPatient: 'Patient',
@@ -299,10 +356,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         status: 'Status',
       },
       outOfStockBadge: 'OUT OF STOCK',
-      lowStockBadge: (n) => `LOW STOCK (≤ 3 LEFT): ${n}`,
+      lowStockBadge: (n) => `LOW STOCK (≤3 LEFT) • ${n}`,
       tabsCount: (n) => `${n} tabs`,
-      refillButton: '+10 Refill',
-      refillTitle: 'Log 10-tablet refill',
+      refillButton: '+10 Refill Strip',
+      refillTitle: 'Log 10-tablet refill strip',
+      plainPurposeField: 'Plain Purpose',
+      foodSafetyField: 'Food & Safety Rule',
+      storageLocationField: 'Storage Location Landmark',
       logTitle: 'Escalation & Alert Log',
       liveStreamEvents: (n) => `LIVE STREAM • ${n} EVENTS`,
       emptyLogText: 'No activity events recorded yet. Actions from Elder View and Rx Scanner appear here.',
@@ -409,6 +469,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     common: {
       languageLabel: 'भाषा',
       localModeBadge: 'लोकल',
+      syncedModeBadge: 'सिंक्ड',
       yearsSuffix: 'वर्ष',
       resetDemo: 'डेमो रीसेट करें',
       clear: 'साफ़ करें',
@@ -484,13 +545,40 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationBannerBody: 'परिवार को WhatsApp/SMS सूचना भेजी गई है। कृपया नीचे अपनी दवा की पुष्टि करें।',
       allCaughtUpTitle: 'अभी की सभी दवाइयां पूरी हो गईं',
       allCaughtUpBody: 'इस समय कोई दवा बाकी नहीं है। आज की अगली दवाइयां नीचे दी गई हैं।',
+      allCaughtUpNoUpcomingBody: 'अभी कोई दवा लेने का समय नहीं है। आज की सभी दवाइयां पूरी हो गई हैं।',
       emptyScheduleTitle: 'कोई दवा सूची में नहीं है',
       emptyScheduleBody: 'शुरू करने के लिए केयरगिवर से पर्चा स्कैन करने या सैंपल लोड करने को कहें।',
       openCaregiverAction: 'केयरगिवर कंसोल खोलें',
       offlineBanner: 'ऑफ़लाइन मोड — दवा का रिकॉर्ड इसी फ़ोन में सुरक्षित है।',
       outOfStockWarning: 'स्टॉक ख़त्म हो गया है (0 बची) — कृपया परिवार से नई दवा मंगाएं।',
-      spokenPromptTemplate: (med, dosage, timing) =>
-        `${med} लेने का समय हो गया है। कृपया ${timing}, ${dosage} लें। बोलें: दवा ले ली, या बाद में।`,
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
+        const parts = [`${med} लेने का समय हो गया है। कृपया ${timing}, ${dosage} लें।`];
+        if (purpose?.trim()) parts.push(`यह दवा किस लिए है: ${purpose.trim()}।`);
+        if (foodRule?.trim()) parts.push(`सावधानी नियम: ${foodRule.trim()}।`);
+        return parts.join(' ');
+      },
+      whatIsThisForTitle: 'यह दवा किस लिए है?',
+      plainPurposeLabel: 'उपयोग',
+      foodSafetyLabel: 'भोजन व सावधानी नियम',
+      whereIsItButton: 'यह कहाँ रखी है?',
+      whereIsItTitle: 'दवा बॉक्स लोकेटर',
+      whereIsItSubtitle: 'इस जगह पर देखें:',
+      whereIsItFallback: 'अपने देखभालकर्ता से दवा रखने की जगह जोड़ने को कहें।',
+      playBeaconAgain: 'बीकन आवाज़ फिर से बजाएं',
+      spokenLocationTemplate: (med, loc) => `${med} यहाँ रखी है: ${loc}।`,
+      stripDetectorTitle: 'विज़ुअल दवा पत्ता',
+      stripSlotLabel: (slot) => `पत्ता स्लॉट #${slot}`,
+      stripLeftBadge: (left, total) => `${left}/${total} बची`,
+      askMediWatchButton: 'MEDIWATCH से पूछें',
+      askMediWatchTitle: 'MediWatch से पूछें',
+      askMediWatchSubtitle: 'केवल आपकी लाइव दवा सूची के आधार पर जवाब देता है।',
+      askPlaceholder: 'अपनी दवा के बारे में पूछें...',
+      askSend: 'पूछें',
+      askChips: [
+        'मेरी अगली दवा कौन सी है?',
+        'क्या मैंने अपनी दवा ले ली है?',
+        'मेरा दवा बॉक्स कहाँ है?',
+      ],
     },
     caregiver: {
       monitoredPatient: 'मरीज़ का विवरण',
@@ -525,10 +613,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         status: 'स्थिति',
       },
       outOfStockBadge: 'स्टॉक ख़त्म',
-      lowStockBadge: (n) => `कम स्टॉक: ${n} बची`,
+      lowStockBadge: (n) => `कम स्टॉक (≤3 बची) • ${n}`,
       tabsCount: (n) => `${n} गोलियां`,
-      refillButton: '+10 Refill',
-      refillTitle: '10 गोलियां स्टॉक में जोड़ें',
+      refillButton: '+10 Refill Strip',
+      refillTitle: '10 गोलियों का पत्ता जोड़ें',
+      plainPurposeField: 'सरल उपयोग (किस लिए है)',
+      foodSafetyField: 'भोजन और सुरक्षा नियम',
+      storageLocationField: 'दवा रखने की जगह',
       logTitle: 'अलर्ट और गतिविधि लॉग',
       liveStreamEvents: (n) => `लाइव लॉग • ${n} घटनाएं`,
       emptyLogText: 'अभी कोई गतिविधि दर्ज नहीं हुई है। बुज़ुर्ग स्क्रीन और स्कैनर के अपडेट यहां दिखेंगे।',
@@ -635,6 +726,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     common: {
       languageLabel: 'भाषा',
       localModeBadge: 'लोकल',
+      syncedModeBadge: 'सिंक',
       yearsSuffix: 'वर्षे',
       resetDemo: 'डेमो रीसेट करा',
       clear: 'रिकामे करा',
@@ -710,13 +802,40 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationBannerBody: 'कुटुंबाला WhatsApp/SMS संदेश पाठवला आहे. कृपया खाली औषधाची नोंद करा.',
       allCaughtUpTitle: 'सध्याची सर्व औषधे घेतली आहेत',
       allCaughtUpBody: 'सध्या कोणतेही औषध बाकी नाही. आजचे पुढील वेळापत्रक खाली पहा.',
+      allCaughtUpNoUpcomingBody: 'सध्या कोणतेही औषध घेण्याची वेळ नाही. आजची सर्व औषधे झाली आहेत.',
       emptyScheduleTitle: 'कोणतेही औषध नोंदवलेले नाही',
       emptyScheduleBody: 'सुरू करण्यासाठी काळजीवाहकाला प्रिस्क्रिप्शन स्कॅन करण्यास सांगा.',
       openCaregiverAction: 'काळजीवाहक कंसोल उघडा',
       offlineBanner: 'ऑफलाइन मोड — सर्व नोंदी याच उपकरणावर जतन केल्या आहेत.',
       outOfStockWarning: 'औषधाचा साठा संपला आहे (0 शिल्लक) — कृपया कुटुंबाकडे नवीन औषध मागा.',
-      spokenPromptTemplate: (med, dosage, timing) =>
-        `${med} घेण्याची वेळ झाली आहे. कृपया ${timing}, ${dosage} घ्या. म्हणा: घेतली किंवा नंतर.`,
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
+        const parts = [`${med} घेण्याची वेळ झाली आहे. कृपया ${timing}, ${dosage} घ्या.`];
+        if (purpose?.trim()) parts.push(`हे औषध कशासाठी आहे: ${purpose.trim()}.`);
+        if (foodRule?.trim()) parts.push(`सुरक्षितता नियम: ${foodRule.trim()}.`);
+        return parts.join(' ');
+      },
+      whatIsThisForTitle: 'हे औषध कशासाठी आहे?',
+      plainPurposeLabel: 'उपयोग',
+      foodSafetyLabel: 'अन्न आणि सुरक्षितता नियम',
+      whereIsItButton: 'हे कुठे ठेवले आहे?',
+      whereIsItTitle: 'औषध बॉक्स लोकेटर',
+      whereIsItSubtitle: 'या जागेवर पहा:',
+      whereIsItFallback: 'तुमच्या काळजीवाहकाला औषध ठेवण्याची जागा जोडण्यास सांगा.',
+      playBeaconAgain: 'बीकन आवाज पुन्हा वाजवा',
+      spokenLocationTemplate: (med, loc) => `${med} येथे ठेवले आहे: ${loc}.`,
+      stripDetectorTitle: 'व्हिज्युअल गोळी पत्ता',
+      stripSlotLabel: (slot) => `पत्ता स्लॉट #${slot}`,
+      stripLeftBadge: (left, total) => `${left}/${total} शिल्लक`,
+      askMediWatchButton: 'MEDIWATCH ला विचारा',
+      askMediWatchTitle: 'MediWatch ला विचारा',
+      askMediWatchSubtitle: 'फक्त तुमच्या थेट औषध वेळापत्रकावरून उत्तर देते.',
+      askPlaceholder: 'तुमच्या औषधांबद्दल प्रश्न विचारा...',
+      askSend: 'विचारा',
+      askChips: [
+        'माझे पुढील औषध कोणते आहे?',
+        'मी माझी गोळी घेतली आहे का?',
+        'माझा औषधाचा बॉक्स कुठे आहे?',
+      ],
     },
     caregiver: {
       monitoredPatient: 'रुग्णाची माहिती',
@@ -751,10 +870,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         status: 'स्थिती',
       },
       outOfStockBadge: 'साठा संपला',
-      lowStockBadge: (n) => `कमी साठा: ${n} शिल्लक`,
+      lowStockBadge: (n) => `कमी साठा (≤3 शिल्लक) • ${n}`,
       tabsCount: (n) => `${n} गोळ्या`,
-      refillButton: '+10 Refill',
-      refillTitle: '10 गोळ्या साठ्यात भरा',
+      refillButton: '+10 Refill Strip',
+      refillTitle: '10 गोळ्यांचा पत्ता भरा',
+      plainPurposeField: 'सोपा उपयोग (कशासाठी आहे)',
+      foodSafetyField: 'अन्न आणि सुरक्षितता नियम',
+      storageLocationField: 'औषध ठेवण्याची जागा',
       logTitle: 'इशारे आणि नोंदींचा लॉग',
       liveStreamEvents: (n) => `थेट लॉग • ${n} नोंदी`,
       emptyLogText: 'अद्याप कोणतीही नोंद नाही. ज्येष्ठ स्क्रीन व स्कॅनरमधील कृती येथे दिसतील.',
@@ -861,6 +983,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     common: {
       languageLabel: 'மொழி',
       localModeBadge: 'உள்ளூர்',
+      syncedModeBadge: 'இணைந்தது',
       yearsSuffix: 'வயது',
       resetDemo: 'டெமோ மீட்டமை',
       clear: 'அழி',
@@ -936,13 +1059,40 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationBannerBody: 'குடும்பத்திற்கு WhatsApp/SMS தகவல் அனுப்பப்பட்டது. கீழே உறுதிப்படுத்தவும்.',
       allCaughtUpTitle: 'தற்போதைய மாத்திரைகள் முடிந்தன',
       allCaughtUpBody: 'இப்போது எடுக்க வேண்டிய மாத்திரை இல்லை. அடுத்த நேரங்கள் கீழே உள்ளன.',
+      allCaughtUpNoUpcomingBody: 'இப்போது எடுக்க வேண்டிய மாத்திரை இல்லை. இன்றைய மருந்துகள் அனைத்தும் முடிந்துவிட்டன.',
       emptyScheduleTitle: 'மாத்திரை அட்டவணை இல்லை',
       emptyScheduleBody: 'தொடங்க பராமரிப்பாளரிடம் மருந்துச்சீட்டை ஸ்கேன் செய்யச் சொல்லவும்.',
       openCaregiverAction: 'பராமரிப்பாளர் பக்கத்தைத் திற',
       offlineBanner: 'இணையம் இல்லை — பதிவுகள் இந்தச் சாதனத்தில் சேமிக்கப்படுகின்றன.',
       outOfStockWarning: 'மாத்திரை கையிருப்பு 0 — பராமரிப்பாளரிடம் புதிய மாத்திரை கேட்கவும்.',
-      spokenPromptTemplate: (med, dosage, timing) =>
-        `${med} எடுக்கும் நேரம். தயவுசெய்து ${timing}, ${dosage} எடுத்துக்கொள்ளவும்.`,
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
+        const parts = [`${med} எடுக்கும் நேரம். தயவுசெய்து ${timing}, ${dosage} எடுத்துக்கொள்ளவும்.`];
+        if (purpose?.trim()) parts.push(`இதன் பயன்: ${purpose.trim()}.`);
+        if (foodRule?.trim()) parts.push(`பாதுகாப்பு விதி: ${foodRule.trim()}.`);
+        return parts.join(' ');
+      },
+      whatIsThisForTitle: 'இது எதற்கான மாத்திரை?',
+      plainPurposeLabel: 'பயன்',
+      foodSafetyLabel: 'உணவு மற்றும் பாதுகாப்பு விதி',
+      whereIsItButton: 'இது எங்கே உள்ளது?',
+      whereIsItTitle: 'மாத்திரை பெட்டி இருப்பிடம்',
+      whereIsItSubtitle: 'இந்த இடத்தில் பார்க்கவும்:',
+      whereIsItFallback: 'பராமரிப்பாளரிடம் மாத்திரை வைக்கும் இடத்தைச் சேர்க்கச் சொல்லவும்.',
+      playBeaconAgain: 'ஒலி சமிக்ஞையை மீண்டும் இயக்கு',
+      spokenLocationTemplate: (med, loc) => `${med} இங்கே வைக்கப்பட்டுள்ளது: ${loc}.`,
+      stripDetectorTitle: 'மாத்திரை அட்டை நிலை',
+      stripSlotLabel: (slot) => `அட்டை இடம் #${slot}`,
+      stripLeftBadge: (left, total) => `${left}/${total} மீதம்`,
+      askMediWatchButton: 'MEDIWATCH-இடம் கேள்',
+      askMediWatchTitle: 'MediWatch-இடம் கேள்',
+      askMediWatchSubtitle: 'உங்கள் நேரடி மாத்திரை அட்டவணையில் இருந்து மட்டுமே பதிலளிக்கும்.',
+      askPlaceholder: 'உங்கள் மாத்திரைகள் பற்றி கேள்வி கேளுங்கள்...',
+      askSend: 'கேள்',
+      askChips: [
+        'எனது அடுத்த மாத்திரை எது?',
+        'நான் ஏற்கனவே மாத்திரை எடுத்துக்கொண்டேனா?',
+        'எனது மாத்திரை பெட்டி எங்கே உள்ளது?',
+      ],
     },
     caregiver: {
       monitoredPatient: 'நோயாளி விவரம்',
@@ -977,10 +1127,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         status: 'நிலை',
       },
       outOfStockBadge: 'கையிருப்பு இல்லை',
-      lowStockBadge: (n) => `குறைவு: ${n} உள்ளன`,
+      lowStockBadge: (n) => `குறைவு (≤3 மீதம்) • ${n}`,
       tabsCount: (n) => `${n} மாத்திரை`,
-      refillButton: '+10 Refill',
+      refillButton: '+10 Refill Strip',
       refillTitle: '10 மாத்திரைகள் சேர்க்கவும்',
+      plainPurposeField: 'எளிய பயன் (எதற்காக)',
+      foodSafetyField: 'உணவு & பாதுகாப்பு விதி',
+      storageLocationField: 'வைத்திருக்கும் இடம்',
       logTitle: 'எச்சரிக்கை & செயல் பதிவு',
       liveStreamEvents: (n) => `நேரடி பதிவு • ${n} நிகழ்வுகள்`,
       emptyLogText: 'இதுவரை பதிவுகள் இல்லை. முதியோர் திரை மற்றும் ஸ்கேனர் செயல்கள் இங்கே தோன்றும்.',

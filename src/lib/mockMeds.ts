@@ -34,6 +34,9 @@ export interface Medication {
   lowStockThreshold: number;
   status: MedStatus;
   lockedUntil?: string;
+  purpose?: string;
+  foodSafetyRule?: string;
+  storageLocation?: string;
 }
 
 export interface AdherenceLogEntry {
@@ -81,6 +84,9 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     lowStockThreshold: 3,
     status: 'TAKEN',
     lockedUntil: '08:00 PM',
+    purpose: 'Protects stomach lining and prevents acidity',
+    foodSafetyRule: 'Take on an empty stomach, 30 min before breakfast',
+    storageLocation: 'Kitchen — Top Left Drawer, White Basket',
   },
   {
     id: 'med-dolo-650',
@@ -98,6 +104,9 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     stockLeft: 12,
     lowStockThreshold: 3,
     status: 'DUE',
+    purpose: 'Relieves fever and mild body pain',
+    foodSafetyRule: 'Take after lunch with a full glass of water',
+    storageLocation: 'Bedroom Side Table — Top Drawer, Blue Box',
   },
   {
     id: 'med-telma-40',
@@ -116,6 +125,9 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     lowStockThreshold: 3,
     status: 'LOCKED',
     lockedUntil: '07:45 PM',
+    purpose: 'Controls high blood pressure',
+    foodSafetyRule: 'Take daily at the same time; avoid sudden standing',
+    storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
   },
   {
     id: 'med-shelcal-500',
@@ -133,6 +145,9 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     stockLeft: 18,
     lowStockThreshold: 3,
     status: 'UPCOMING',
+    purpose: 'Calcium & Vitamin D3 for bone strength',
+    foodSafetyRule: 'Take after dinner; do not take with iron tablets',
+    storageLocation: 'Living Room — Medicine Cabinet, Middle Shelf',
   },
 ];
 
@@ -183,6 +198,9 @@ export const RX_PRESETS: RxPreset[] = [
         stockLeft: 14,
         lowStockThreshold: 3,
         status: 'DUE',
+        purpose: 'Thins blood to protect heart circulation',
+        foodSafetyRule: 'Take strictly after lunch — never on an empty stomach',
+        storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
       },
       {
         id: 'rx-cardiac-telma',
@@ -201,6 +219,9 @@ export const RX_PRESETS: RxPreset[] = [
         lowStockThreshold: 3,
         status: 'LOCKED',
         lockedUntil: '07:45 PM',
+        purpose: 'Controls blood pressure',
+        foodSafetyRule: 'Take before dinner with water',
+        storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
       },
       {
         id: 'rx-cardiac-atorva',
@@ -218,6 +239,9 @@ export const RX_PRESETS: RxPreset[] = [
         stockLeft: 10,
         lowStockThreshold: 3,
         status: 'UPCOMING',
+        purpose: 'Lowers cholesterol and protects arteries',
+        foodSafetyRule: 'Take at bedtime; avoid grapefruit juice',
+        storageLocation: 'Bedroom Side Table — Top Drawer',
       },
     ],
   },
@@ -245,6 +269,9 @@ export const RX_PRESETS: RxPreset[] = [
         stockLeft: 12,
         lowStockThreshold: 3,
         status: 'DUE',
+        purpose: 'Reduces fever and relieves body aches',
+        foodSafetyRule: 'Take after lunch; leave at least 6 hours between doses',
+        storageLocation: 'Bedroom Side Table — Top Drawer, Blue Box',
       },
       {
         id: 'rx-fever-pan-d',
@@ -262,6 +289,9 @@ export const RX_PRESETS: RxPreset[] = [
         stockLeft: 8,
         lowStockThreshold: 3,
         status: 'UPCOMING',
+        purpose: 'Prevents acidity and stomach upset',
+        foodSafetyRule: 'Take 30 minutes before dinner',
+        storageLocation: 'Kitchen — Top Left Drawer, White Basket',
       },
       {
         id: 'rx-fever-becosules',
@@ -280,6 +310,9 @@ export const RX_PRESETS: RxPreset[] = [
         lowStockThreshold: 3,
         status: 'LOCKED',
         lockedUntil: '08:45 PM',
+        purpose: 'B-complex & Zinc supplement for recovery',
+        foodSafetyRule: 'Take after dinner with water',
+        storageLocation: 'Living Room — Medicine Cabinet, Middle Shelf',
       },
     ],
   },

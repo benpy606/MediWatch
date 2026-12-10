@@ -48,6 +48,7 @@ interface CaregiverConsoleProps {
   activePresetId: string | null;
   uploadedFileName: string | null;
   onSelectPreset: (preset: RxPreset) => void;
+  onApplyMedications: (medications: Medication[], sourceLabel: string) => void;
   onFileSelected: (fileName: string) => void;
   onClearScan: () => void;
   onRefillStock: (medId: string) => void;
@@ -69,6 +70,7 @@ export function CaregiverConsole({
   activePresetId,
   uploadedFileName,
   onSelectPreset,
+  onApplyMedications,
   onFileSelected,
   onClearScan,
   onRefillStock,
@@ -91,6 +93,9 @@ export function CaregiverConsole({
   const [medTime, setMedTime] = useState('08:00');
   const [medTimingNote, setMedTimingNote] = useState('After Meal');
   const [medStock, setMedStock] = useState(14);
+  const [medPurpose, setMedPurpose] = useState('');
+  const [medFoodSafetyRule, setMedFoodSafetyRule] = useState('');
+  const [medStorageLocation, setMedStorageLocation] = useState('');
 
   // Scan Rx modal state
   const [scannerModalOpen, setScannerModalOpen] = useState(false);
@@ -102,6 +107,9 @@ export function CaregiverConsole({
     setMedTime('08:00');
     setMedTimingNote('After Meal');
     setMedStock(14);
+    setMedPurpose('');
+    setMedFoodSafetyRule('');
+    setMedStorageLocation('');
     setMedModalOpen(true);
   };
 
@@ -112,6 +120,9 @@ export function CaregiverConsole({
     setMedTime(med.scheduledTime);
     setMedTimingNote(med.timingNote);
     setMedStock(med.stockLeft);
+    setMedPurpose(med.purpose ?? '');
+    setMedFoodSafetyRule(med.foodSafetyRule ?? '');
+    setMedStorageLocation(med.storageLocation ?? '');
     setMedModalOpen(true);
   };
 
@@ -155,6 +166,9 @@ export function CaregiverConsole({
       lowStockThreshold: existing?.lowStockThreshold ?? 3,
       status: computedStatus,
       lockedUntil: existing?.lockedUntil,
+      purpose: medPurpose.trim() || undefined,
+      foodSafetyRule: medFoodSafetyRule.trim() || undefined,
+      storageLocation: medStorageLocation.trim() || undefined,
     };
 
     onAddMedication(med);
@@ -428,6 +442,39 @@ export function CaregiverConsole({
                     className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
                   />
                 </label>
+
+                <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)] sm:col-span-2">
+                  {cg.plainPurposeField}
+                  <input
+                    type="text"
+                    placeholder="e.g. Controls blood pressure"
+                    value={medPurpose}
+                    onChange={(e) => setMedPurpose(e.target.value)}
+                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)] sm:col-span-2">
+                  {cg.foodSafetyField}
+                  <input
+                    type="text"
+                    placeholder="e.g. Take after breakfast with water"
+                    value={medFoodSafetyRule}
+                    onChange={(e) => setMedFoodSafetyRule(e.target.value)}
+                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)] sm:col-span-2">
+                  {cg.storageLocationField}
+                  <input
+                    type="text"
+                    placeholder="e.g. Kitchen — Top Left Drawer, Blue Box"
+                    value={medStorageLocation}
+                    onChange={(e) => setMedStorageLocation(e.target.value)}
+                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                  />
+                </label>
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-2">
@@ -481,6 +528,7 @@ export function CaregiverConsole({
               uploadedFileName={uploadedFileName}
               isScanning={isScanning}
               onSelectPreset={onSelectPreset}
+              onApplyMedications={onApplyMedications}
               onFileSelected={onFileSelected}
               onClearScan={onClearScan}
             />
