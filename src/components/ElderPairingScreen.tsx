@@ -10,7 +10,7 @@ export interface ElderPairingData {
   pairedAt: string;
 }
 
-export const ELDER_PAIRING_STORAGE_KEY = 'vitalpulse_elder_pairing';
+export const ELDER_PAIRING_STORAGE_KEY = 'mediwatch_elder_pairing';
 
 interface ElderPairingScreenProps {
   onBack: () => void;
@@ -41,46 +41,57 @@ export function ElderPairingScreen({
       return;
     }
 
-    const { data, error } = await supabase
-      .from('pairing_codes')
-      .select('id, caregiver_id, patient_id, is_used, expires_at')
-      .eq('code', code)
-      .eq('is_used', false)
-      .gt('expires_at', new Date().toISOString())
-      .maybeSingle();
+    try {
+      const { data, error } = await supabase
+        .from('pairing_codes')
+        .select('id, caregiver_id, patient_id, is_used, expires_at')
+        .eq('code', code)
+        .eq('is_used', false)
+        .gt('expires_at', new Date().toISOString())
+        .maybeSingle();
 
-    if (error || !data) {
+      if (error) {
+        setStatus('error');
+        setErrorMessage(`Could not verify pairing code: ${error.message}`);
+        return;
+      }
+
+      if (!data) {
+        setStatus('error');
+        setErrorMessage('Invalid or expired pairing code. Please try again.');
+        return;
+      }
+
+      const { error: updateError } = await supabase
+        .from('pairing_codes')
+        .update({ is_used: true })
+        .eq('id', data.id);
+
+      if (updateError) {
+        // Log RLS/network warning but allow pairing since the code was already verified
+        console.warn('Could not mark pairing code as used:', updateError.message);
+      }
+
+      const pairingData: ElderPairingData = {
+        patientId: data.patient_id,
+        caregiverId: data.caregiver_id,
+        pairedAt: new Date().toISOString(),
+      };
+
+      localStorage.setItem(ELDER_PAIRING_STORAGE_KEY, JSON.stringify(pairingData));
+      setStatus('success');
+
+      setTimeout(() => {
+        onPaired(pairingData);
+      }, 700);
+    } catch {
       setStatus('error');
-      setErrorMessage('Invalid or expired pairing code. Please try again.');
-      return;
+      setErrorMessage('Could not verify pairing code. Please try again.');
     }
-
-    const { error: updateError } = await supabase
-      .from('pairing_codes')
-      .update({ is_used: true })
-      .eq('id', data.id);
-
-    if (updateError) {
-      // Log RLS/network warning but allow pairing since the code was already verified
-      console.warn('Could not mark pairing code as used:', updateError.message);
-    }
-
-    const pairingData: ElderPairingData = {
-      patientId: data.patient_id,
-      caregiverId: data.caregiver_id,
-      pairedAt: new Date().toISOString(),
-    };
-
-    localStorage.setItem(ELDER_PAIRING_STORAGE_KEY, JSON.stringify(pairingData));
-    setStatus('success');
-
-    setTimeout(() => {
-      onPaired(pairingData);
-    }, 700);
   };
 
   const handleChange = (index: number, value: string) => {
-    const cleaned = value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    const cleaned = value.replace(/[^0-9]/g, '');
     if (!cleaned) {
       const next = [...digits];
       next[index] = '';
@@ -122,8 +133,7 @@ export function ElderPairingScreen({
     e.preventDefault();
     const pasted = e.clipboardData
       .getData('text')
-      .replace(/[^a-zA-Z0-9]/g, '')
-      .toUpperCase()
+      .replace(/[^0-9]/g, '')
       .slice(0, 6);
 
     if (!pasted) return;
@@ -173,13 +183,13 @@ export function ElderPairingScreen({
 
           <h1 className="text-2xl font-bold tracking-tight">Enter Pairing Code</h1>
           <p className="mt-1.5 text-sm text-[var(--text-60)]">
-            Type the 6-character code from your caretaker&apos;s screen.
+            Type the 6-digit code from your caretaker&apos;s screen.
           </p>
         </div>
 
         <div
           role="group"
-          aria-label="6-character pairing code"
+          aria-label="6-digit pairing code"
           className={`mt-8 flex justify-center gap-2 sm:gap-3 ${
             status === 'error' ? 'animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none' : ''
           }`}
@@ -191,7 +201,8 @@ export function ElderPairingScreen({
                 inputRefs.current[index] = el;
               }}
               type="text"
-              inputMode="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
               autoComplete="one-time-code"
               maxLength={1}
               value={digit}
@@ -200,7 +211,7 @@ export function ElderPairingScreen({
               onKeyDown={(e) => handleKeyDown(index, e)}
               onFocus={(e) => e.target.select()}
               onPaste={handlePaste}
-              aria-label={`Pairing code character ${index + 1} of 6`}
+              aria-label={`Pairing code digit ${index + 1} of 6`}
               aria-invalid={status === 'error'}
               aria-describedby={errorMessage ? 'pairing-error' : undefined}
               className={`h-14 w-11 rounded-xl border bg-[var(--bg-sunken)] text-center font-mono text-2xl font-bold uppercase transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 sm:h-16 sm:w-12 ${

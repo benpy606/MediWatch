@@ -1,4 +1,4 @@
--- VitalPulse One-Time Pairing Codes Schema
+-- MediWatch One-Time Pairing Codes Schema
 create table if not exists public.pairing_codes (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,

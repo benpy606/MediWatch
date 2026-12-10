@@ -5,11 +5,10 @@ import { Check, Copy, KeyRound, Loader2 } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase';
 import { PATIENT_META } from '@/lib/mockMeds';
 
-function generateSixCharCode(): string {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function generateSixDigitCode(): string {
   let result = '';
   for (let i = 0; i < 6; i++) {
-    result += chars[Math.floor(Math.random() * chars.length)];
+    result += Math.floor(Math.random() * 10).toString();
   }
   return result;
 }
@@ -39,7 +38,7 @@ export function PairingCodeCard() {
         return;
       }
 
-      const newCode = generateSixCharCode();
+      const newCode = generateSixDigitCode();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const { error: insertError } = await supabase.from('pairing_codes').insert({
@@ -57,6 +56,8 @@ export function PairingCodeCard() {
 
       setCode(newCode);
       setCopied(false);
+    } catch {
+      setError('Could not generate pairing code. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -81,7 +82,7 @@ export function PairingCodeCard() {
               Pair Elderly Device
             </h2>
             <p className="text-xs text-[var(--text-60)]">
-              Generate a one-time 6-character code for the elderly phone (valid 15 min).
+              Generate a one-time 6-digit code for the elderly phone (valid 15 min).
             </p>
           </div>
         </div>

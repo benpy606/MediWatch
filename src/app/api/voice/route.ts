@@ -68,7 +68,7 @@ export async function POST(request: Request) {
         'Content-Type': 'audio/mpeg',
         'Content-Length': String(audioBuffer.length),
         'Cache-Control': 'no-store',
-        'X-VitalPulse-Voice': voiceName,
+        'X-MediWatch-Voice': voiceName,
       },
     });
   } catch {

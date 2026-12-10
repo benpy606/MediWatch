@@ -398,7 +398,7 @@ export default function HomePage() {
   if (appStage === 'loading') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-60)]">
-        Loading VitalPulse...
+        Loading MediWatch...
       </div>
     );
   }

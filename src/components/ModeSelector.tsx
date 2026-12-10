@@ -19,7 +19,7 @@ export function ModeSelector({
             <Activity className="h-7 w-7" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            VitalPulse
+            MediWatch
           </h1>
           <p className="mt-2 text-sm text-[var(--text-60)] sm:text-base">
             Select your mode to continue

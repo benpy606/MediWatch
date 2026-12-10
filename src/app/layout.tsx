@@ -15,7 +15,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VitalPulse — Elder Medication Adherence & Caregiver Console",
+  title: "MediWatch — Elder Medication Adherence & Caregiver Console",
   description:
     "Zero-clutter elder medication assistant and real-time caregiver adherence console with multilingual voice readiness, Rx OCR, and refill escalation.",
 };

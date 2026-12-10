@@ -43,7 +43,7 @@ export function Navbar({
               <Activity className="h-5 w-5" />
             </span>
             <span className="whitespace-nowrap text-lg font-bold tracking-tight text-[var(--text-87)]">
-              VitalPulse
+              MediWatch
             </span>
           </div>
 

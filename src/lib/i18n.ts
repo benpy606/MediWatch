@@ -291,7 +291,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationCardTitle: 'WhatsApp / SMS Escalation Preview (15-Min Missed Dose)',
       dispatchedSimulated: 'DISPATCHED (SIMULATED)',
       escalationSmsBody: (id, name) =>
-        `[VitalPulse Alert • ${id}] ${name} missed their scheduled dose by 15+ minutes. Tap to call or check medication status.`,
+        `[MediWatch Alert • ${id}] ${name} missed their scheduled dose by 15+ minutes. Tap to call or check medication status.`,
     },
     scanner: {
       title: 'Prescription & Strip Scanner',
@@ -508,7 +508,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationCardTitle: 'WhatsApp / SMS अलर्ट प्रीव्यू (15 मिनट देरी)',
       dispatchedSimulated: 'भेजा गया (डेमो)',
       escalationSmsBody: (id, name) =>
-        `[VitalPulse अलर्ट • ${id}] ${name} ने तय समय से 15 मिनट बाद भी दवा नहीं ली है। कृपया फ़ोन करें या स्थिति जांचें।`,
+        `[MediWatch अलर्ट • ${id}] ${name} ने तय समय से 15 मिनट बाद भी दवा नहीं ली है। कृपया फ़ोन करें या स्थिति जांचें।`,
     },
     scanner: {
       title: 'पर्चा और दवा पत्ता स्कैनर',
@@ -725,7 +725,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationCardTitle: 'WhatsApp / SMS इशारा पूर्वावलोकन (15 मिनिटे उशीर)',
       dispatchedSimulated: 'पाठवले (डेमो)',
       escalationSmsBody: (id, name) =>
-        `[VitalPulse इशारा • ${id}] ${name} यांनी ठरलेल्या वेळेपेक्षा 15+ मिनिटे उलटूनही औषध घेतलेले नाही. कृपया संपर्क साधा.`,
+        `[MediWatch इशारा • ${id}] ${name} यांनी ठरलेल्या वेळेपेक्षा 15+ मिनिटे उलटूनही औषध घेतलेले नाही. कृपया संपर्क साधा.`,
     },
     scanner: {
       title: 'प्रिस्क्रिप्शन व पत्ता स्कॅनर',
@@ -942,7 +942,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       escalationCardTitle: 'WhatsApp / SMS எச்சரிக்கை முன்னோட்டம் (15 நிமிட தாமதம்)',
       dispatchedSimulated: 'அனுப்பப்பட்டது (டெமோ)',
       escalationSmsBody: (id, name) =>
-        `[VitalPulse எச்சரிக்கை • ${id}] ${name} திட்டமிட்ட நேரத்தை விட 15+ நிமிடங்கள் கடந்தும் மாத்திரை எடுக்கவில்லை. தயவுசெய்து தொடர்பு கொள்ளவும்.`,
+        `[MediWatch எச்சரிக்கை • ${id}] ${name} திட்டமிட்ட நேரத்தை விட 15+ நிமிடங்கள் கடந்தும் மாத்திரை எடுக்கவில்லை. தயவுசெய்து தொடர்பு கொள்ளவும்.`,
     },
     scanner: {
       title: 'மருந்துச்சீட்டு & அட்டை ஸ்கேனர்',
