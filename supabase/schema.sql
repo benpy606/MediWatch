@@ -11,6 +11,10 @@ create table if not exists public.pairing_codes (
 
 alter table public.pairing_codes enable row level security;
 
+-- Ensure anon and authenticated roles have table-level privileges
+grant select, update on public.pairing_codes to anon;
+grant select, insert, update on public.pairing_codes to authenticated;
+
 -- Caregivers can insert their own pairing codes
 create policy "Caregivers can create pairing codes"
   on public.pairing_codes
