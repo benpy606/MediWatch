@@ -920,14 +920,6 @@ export function ElderView({
               </button>
             </div>
 
-            {voiceEngine && (
-              <p className="mt-2.5 text-center font-mono text-xs text-[var(--text-60)]">
-                {voiceEngine === 'edge-neural'
-                  ? t.edgeVoiceTag
-                  : t.browserVoiceTag}
-              </p>
-            )}
-
             {isListening && (
               <p
                 aria-live="polite"

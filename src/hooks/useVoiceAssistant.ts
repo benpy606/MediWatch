@@ -50,6 +50,32 @@ interface SpeechRecognitionWindow extends Window {
   webkitSpeechRecognition?: new () => SpeechRecognitionLike;
 }
 
+const ACKNOWLEDGMENT_FILLERS = new Set([
+  'ok',
+  'okay',
+  'okay thanks',
+  'ok thank you',
+  'got it',
+  'alright',
+  'fine',
+  'accha',
+  'theek hai',
+  'thik hai',
+  'ho',
+  'sari',
+]);
+
+function isAcknowledgmentFiller(transcript: string): boolean {
+  const normalized = transcript
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return ACKNOWLEDGMENT_FILLERS.has(normalized);
+}
+
+const SILENCE_DEBOUNCE_MS = 2800;
+
 export function useVoiceAssistant(language: LanguageCode) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
@@ -464,24 +490,61 @@ export function useVoiceAssistant(language: LanguageCode) {
       try {
         const recognition = new RecognitionCtor();
         recognition.lang = strings.bcp47;
-        recognition.interimResults = false;
+        recognition.interimResults = true;
         recognition.maxAlternatives = 3;
-        recognition.continuous = false;
+        recognition.continuous = true;
 
-        recognition.onresult = (event) => {
-          const firstResult = event.results?.[0];
-          const transcript = firstResult?.[0]?.transcript ?? '';
-          setLastTranscript(transcript);
+        let latestTranscript = '';
+        let latestConfidence = 1;
+        let finalized = false;
+
+        const finalizeTranscript = () => {
+          if (finalized) return;
+          finalized = true;
+          const transcript = latestTranscript.trim();
+          stopListening();
+          if (!transcript) return;
+
+          if (isAcknowledgmentFiller(transcript)) {
+            setLastTranscript(null);
+            return;
+          }
+
           const parsed = options?.freeform
             ? {
                 intent: 'UNKNOWN' as const,
-                confidence: firstResult?.[0]?.confidence ?? 1,
+                confidence: latestConfidence,
                 matchedPhrase: null,
                 needsConfirmation: false,
               }
             : parseVoiceIntent(transcript);
-          stopListening();
           onResolved(parsed, transcript);
+        };
+
+        recognition.onresult = (event) => {
+          const results = event.results;
+          const parts: string[] = [];
+          for (let i = 0; i < results.length; i += 1) {
+            const alt = results[i]?.[0];
+            if (alt?.transcript) {
+              parts.push(alt.transcript);
+              if (typeof alt.confidence === 'number' && alt.confidence > 0) {
+                latestConfidence = alt.confidence;
+              }
+            }
+          }
+          latestTranscript = parts.join(' ').replace(/\s+/g, ' ').trim();
+          if (latestTranscript) {
+            setLastTranscript(latestTranscript);
+          }
+
+          if (listenTimeoutRef.current) {
+            clearTimeout(listenTimeoutRef.current);
+          }
+          listenTimeoutRef.current = setTimeout(
+            finalizeTranscript,
+            SILENCE_DEBOUNCE_MS
+          );
         };
 
         recognition.onerror = (event) => {
@@ -505,11 +568,6 @@ export function useVoiceAssistant(language: LanguageCode) {
         recognitionRef.current = recognition;
         setIsListening(true);
         recognition.start();
-
-        // 8-second safety window per implementation plan
-        listenTimeoutRef.current = setTimeout(() => {
-          stopListening();
-        }, 8000);
       } catch {
         stopListening();
         setVoiceNotice(strings.elder.voiceUnavailable);

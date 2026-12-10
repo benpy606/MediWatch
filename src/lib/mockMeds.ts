@@ -207,8 +207,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-cardiac-telma',
         name: 'Tablet Telma 40mg',
         dosage: '1 Tablet',
-        timingNote: 'Evening',
-        scheduledTime: '06:00 PM',
+        timingNote: 'Afternoon',
+        scheduledTime: '01:30 PM',
         pillCue: {
           shape: 'round',
           label: 'Small White Round Tablet',
@@ -229,7 +229,7 @@ export const RX_PRESETS: RxPreset[] = [
         name: 'Tablet Atorva 10mg',
         dosage: '1 Tablet',
         timingNote: 'Night',
-        scheduledTime: '09:00 PM',
+        scheduledTime: '08:30 PM',
         pillCue: {
           shape: 'oval',
           label: 'White Oval Film-Coated',
@@ -278,8 +278,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-fever-pan-d',
         name: 'Cap. Pan-D',
         dosage: '1 Capsule',
-        timingNote: 'Evening',
-        scheduledTime: '06:00 PM',
+        timingNote: 'Afternoon',
+        scheduledTime: '01:30 PM',
         pillCue: {
           shape: 'capsule',
           label: 'Amber & Cream Capsule',
@@ -299,7 +299,7 @@ export const RX_PRESETS: RxPreset[] = [
         name: 'Cap. Becosules-Z',
         dosage: '1 Capsule',
         timingNote: 'Night',
-        scheduledTime: '09:00 PM',
+        scheduledTime: '08:30 PM',
         pillCue: {
           shape: 'capsule',
           label: 'Magenta-Amber Vitamin Capsule',
