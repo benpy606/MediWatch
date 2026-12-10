@@ -103,7 +103,8 @@ export interface AppStrings {
       dosage: string,
       timingNote: string,
       purpose?: string,
-      foodSafetyRule?: string
+      foodSafetyRule?: string,
+      scheduledTime?: string
     ) => string;
     whatIsThisForTitle: string;
     plainPurposeLabel: string;
@@ -302,8 +303,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       openCaregiverAction: 'Open Caregiver View',
       offlineBanner: 'Offline mode — changes are saved on this device.',
       outOfStockWarning: '0 tablets left — ask your caretaker for a refill.',
-      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
-        const parts = [`Time for ${med}. Please take ${dosage}, ${timing}.`];
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule, scheduledTime) => {
+        const timePart = scheduledTime?.trim() ? `${timing} at ${scheduledTime.trim()}` : timing;
+        const parts = [`${med}. Please take ${dosage}, ${timePart}.`];
         if (purpose?.trim()) parts.push(`This is for: ${purpose.trim()}.`);
         if (foodRule?.trim()) parts.push(`Safety rule: ${foodRule.trim()}.`);
         return parts.join(' ');
@@ -565,8 +567,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       openCaregiverAction: 'केयरगिवर कंसोल खोलें',
       offlineBanner: 'ऑफ़लाइन मोड — दवा का रिकॉर्ड इसी फ़ोन में सुरक्षित है।',
       outOfStockWarning: 'स्टॉक ख़त्म हो गया है (0 बची) — कृपया परिवार से नई दवा मंगाएं।',
-      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
-        const parts = [`${med} लेने का समय हो गया है। कृपया ${timing}, ${dosage} लें।`];
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule, scheduledTime) => {
+        const timePart = scheduledTime?.trim() ? `${timing} (${scheduledTime.trim()})` : timing;
+        const parts = [`${med}। कृपया ${timePart}, ${dosage} लें।`];
         if (purpose?.trim()) parts.push(`यह दवा किस लिए है: ${purpose.trim()}।`);
         if (foodRule?.trim()) parts.push(`सावधानी नियम: ${foodRule.trim()}।`);
         return parts.join(' ');
@@ -828,8 +831,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       openCaregiverAction: 'काळजीवाहक कंसोल उघडा',
       offlineBanner: 'ऑफलाइन मोड — सर्व नोंदी याच उपकरणावर जतन केल्या आहेत.',
       outOfStockWarning: 'औषधाचा साठा संपला आहे (0 शिल्लक) — कृपया कुटुंबाकडे नवीन औषध मागा.',
-      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
-        const parts = [`${med} घेण्याची वेळ झाली आहे. कृपया ${timing}, ${dosage} घ्या.`];
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule, scheduledTime) => {
+        const timePart = scheduledTime?.trim() ? `${timing} (${scheduledTime.trim()})` : timing;
+        const parts = [`${med}. कृपया ${timePart}, ${dosage} घ्या.`];
         if (purpose?.trim()) parts.push(`हे औषध कशासाठी आहे: ${purpose.trim()}.`);
         if (foodRule?.trim()) parts.push(`सुरक्षितता नियम: ${foodRule.trim()}.`);
         return parts.join(' ');
@@ -1091,8 +1095,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       openCaregiverAction: 'பராமரிப்பாளர் பக்கத்தைத் திற',
       offlineBanner: 'இணையம் இல்லை — பதிவுகள் இந்தச் சாதனத்தில் சேமிக்கப்படுகின்றன.',
       outOfStockWarning: 'மாத்திரை கையிருப்பு 0 — பராமரிப்பாளரிடம் புதிய மாத்திரை கேட்கவும்.',
-      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule) => {
-        const parts = [`${med} எடுக்கும் நேரம். தயவுசெய்து ${timing}, ${dosage} எடுத்துக்கொள்ளவும்.`];
+      spokenPromptTemplate: (med, dosage, timing, purpose, foodRule, scheduledTime) => {
+        const timePart = scheduledTime?.trim() ? `${timing} (${scheduledTime.trim()})` : timing;
+        const parts = [`${med}. தயவுசெய்து ${timePart}, ${dosage} எடுத்துக்கொள்ளவும்.`];
         if (purpose?.trim()) parts.push(`இதன் பயன்: ${purpose.trim()}.`);
         if (foodRule?.trim()) parts.push(`பாதுகாப்பு விதி: ${foodRule.trim()}.`);
         return parts.join(' ');

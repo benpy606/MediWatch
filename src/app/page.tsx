@@ -385,7 +385,8 @@ export default function HomePage() {
                 loc.dosage,
                 loc.timingNote,
                 med.purpose,
-                med.foodSafetyRule
+                med.foodSafetyRule,
+                med.scheduledTime
               ),
               language,
               () => {
@@ -458,7 +459,8 @@ export default function HomePage() {
               loc.dosage,
               loc.timingNote,
               wokenMed.purpose,
-              wokenMed.foodSafetyRule
+              wokenMed.foodSafetyRule,
+              wokenMed.scheduledTime
             ),
             language,
             () => {
@@ -745,7 +747,8 @@ export default function HomePage() {
       localized.dosage,
       localized.timingNote,
       med.purpose,
-      med.foodSafetyRule
+      med.foodSafetyRule,
+      med.scheduledTime
     );
     void voice.speak(spoken, language, () => {
       if (!voice.isListening) {
