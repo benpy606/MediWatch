@@ -78,3 +78,39 @@ export async function syncPatientProfileToSupabase(
     return false;
   }
 }
+
+export async function fetchPatientProfileFromSupabase(
+  caregiverId: string,
+  patientId?: string
+): Promise<PatientProfile | null> {
+  const supabase = getSupabaseClient();
+  if (!supabase || !caregiverId) return null;
+
+  try {
+    let query = supabase
+      .from('patient_profiles')
+      .select('patient_id, patient_name, patient_age, caretaker_name, caretaker_phone')
+      .eq('caregiver_id', caregiverId);
+
+    if (patientId) {
+      query = query.eq('patient_id', patientId);
+    }
+
+    const { data, error } = await query
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !data) return null;
+
+    return {
+      patientId: data.patient_id || patientId || DEFAULT_PATIENT_PROFILE.patientId,
+      patientName: data.patient_name || '',
+      patientAge: data.patient_age || '',
+      caretakerName: data.caretaker_name || '',
+      caretakerPhone: data.caretaker_phone || '',
+    };
+  } catch {
+    return null;
+  }
+}

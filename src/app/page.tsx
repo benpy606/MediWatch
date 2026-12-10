@@ -12,7 +12,7 @@ import { ModeSelector } from '@/components/ModeSelector';
 import { Navbar, type ActiveView, type ThemeMode } from '@/components/Navbar';
 import { getSupabaseClient } from '@/lib/supabase';
 import {
-  DEFAULT_PATIENT_PROFILE,
+  fetchPatientProfileFromSupabase,
   loadPatientProfile,
   savePatientProfile,
   syncPatientProfileToSupabase,
@@ -111,6 +111,24 @@ export default function HomePage() {
       try {
         const savedElder = localStorage.getItem(ELDER_PAIRING_STORAGE_KEY);
         if (savedElder) {
+          try {
+            const parsed = JSON.parse(savedElder) as {
+              caregiverId?: string;
+              patientId?: string;
+            };
+            if (parsed.caregiverId) {
+              const remote = await fetchPatientProfileFromSupabase(
+                parsed.caregiverId,
+                parsed.patientId
+              );
+              if (remote && mounted) {
+                setPatientProfile(remote);
+                savePatientProfile(remote);
+              }
+            }
+          } catch {
+            // Ignore malformed pairing cache
+          }
           if (mounted) {
             setActiveView('elder');
             setAppStage('elder');
@@ -433,6 +451,28 @@ export default function HomePage() {
       <ElderPairingScreen
         onBack={() => setAppStage('select')}
         onPaired={() => {
+          try {
+            const raw = localStorage.getItem(ELDER_PAIRING_STORAGE_KEY);
+            if (raw) {
+              const parsed = JSON.parse(raw) as {
+                caregiverId?: string;
+                patientId?: string;
+              };
+              if (parsed.caregiverId) {
+                void fetchPatientProfileFromSupabase(
+                  parsed.caregiverId,
+                  parsed.patientId
+                ).then((remote) => {
+                  if (remote) {
+                    setPatientProfile(remote);
+                    savePatientProfile(remote);
+                  }
+                });
+              }
+            }
+          } catch {
+            // Ignore malformed pairing cache
+          }
           setActiveView('elder');
           setAppStage('elder');
         }}

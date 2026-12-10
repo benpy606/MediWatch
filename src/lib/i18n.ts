@@ -56,6 +56,7 @@ export interface AppStrings {
   };
   elder: {
     visualCue: string;
+    greetingPrefix: string;
     stripMatch: string;
     readAloud: string;
     readingAloud: string;
@@ -217,6 +218,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     },
     elder: {
       visualCue: 'Visual Cue',
+      greetingPrefix: 'Hello,',
       stripMatch: 'Strip Match',
       readAloud: 'READ ALOUD',
       readingAloud: 'SPEAKING...',
@@ -442,6 +444,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     },
     elder: {
       visualCue: 'दवा की पहचान',
+      greetingPrefix: 'नमस्ते,',
       stripMatch: 'पत्ता मिलान',
       readAloud: 'ज़ोर से सुनें',
       readingAloud: 'बोल रहा है...',
@@ -667,6 +670,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     },
     elder: {
       visualCue: 'गोळीची ओळख',
+      greetingPrefix: 'नमस्कार,',
       stripMatch: 'पत्ता जुळणी',
       readAloud: 'मोठ्याने ऐका',
       readingAloud: 'बोलत आहे...',
@@ -892,6 +896,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     },
     elder: {
       visualCue: 'மாத்திரை அடையாளம்',
+      greetingPrefix: 'வணக்கம்,',
       stripMatch: 'அட்டைப் பொருத்தம்',
       readAloud: 'சத்தமாகக் கேட்க',
       readingAloud: 'பேசுகிறது...',

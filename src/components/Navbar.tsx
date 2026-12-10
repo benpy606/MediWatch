@@ -32,9 +32,9 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] transition-colors duration-200">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2.5 px-4 py-3 sm:px-6 lg:flex-nowrap">
-        {/* Left: Wordmark + Patient Token */}
-        <div className="flex shrink-0 items-center gap-2.5">
+      <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        {/* Left: Wordmark + Active Mode Badge + Patient Token */}
+        <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
           <div className="flex items-center gap-2">
             <span
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]"
@@ -47,20 +47,17 @@ export function Navbar({
             </span>
           </div>
 
+          <span className="inline-flex shrink-0 whitespace-nowrap items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[var(--text-87)] sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs">
+            {activeView === 'elder' ? s.navbar.elderView : s.navbar.caregiverConsole}
+          </span>
+
           <span className="hidden xl:inline-flex shrink-0 whitespace-nowrap items-center rounded-md border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] px-2 py-1 font-mono text-[11px] font-medium tracking-wide text-[var(--jeans-ink)]">
             {PATIENT_META.patientId} • {s.common.localModeBadge}
           </span>
         </div>
 
-        {/* Center: Active Mode Badge (strictly separated) */}
-        <div className="order-3 flex w-full shrink-0 items-center justify-center lg:order-2 lg:w-auto">
-          <span className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2 text-xs font-semibold tracking-wide text-[var(--text-87)]">
-            {activeView === 'elder' ? s.navbar.elderView : s.navbar.caregiverConsole}
-          </span>
-        </div>
-
         {/* Right: Language + Theme + Simulate 15-Min Miss */}
-        <div className="order-2 flex shrink-0 items-center gap-1.5 lg:order-3">
+        <div className="flex shrink-0 items-center gap-1.5">
           {/* Compact Language Switcher */}
           <div
             className="hidden md:flex items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-0.5"

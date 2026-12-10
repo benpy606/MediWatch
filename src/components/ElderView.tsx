@@ -231,6 +231,16 @@ export function ElderView({
       aria-label={s.navbar.elderView}
       className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 py-6 sm:py-8"
     >
+      {/* Subtle Patient Greeting */}
+      {patientProfile.patientName && (
+        <p className="px-1 text-base font-semibold text-[var(--text-87)]">
+          {t.greetingPrefix}{' '}
+          <span className="text-[var(--primary-ink)]">
+            {patientProfile.patientName}
+          </span>
+        </p>
+      )}
+
       {/* Mobile Language Bar */}
       <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 md:hidden">
         <span className="px-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
