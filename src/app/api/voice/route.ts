@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   const rate =
     typeof body.rate === 'string' && /^[+-]?\d{1,2}%$/.test(body.rate)
       ? body.rate
-      : '-6%';
+      : '+12%';
 
   const voiceName = VOICE_BY_LANG[lang];
   const tts = new MsEdgeTTS({

@@ -111,7 +111,7 @@ export function useVoiceAssistant(language: LanguageCode) {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = strings.bcp47;
-        utterance.rate = 0.92;
+        utterance.rate = 1.08;
 
         const voices = window.speechSynthesis.getVoices();
         const exactMatch =
@@ -157,7 +157,7 @@ export function useVoiceAssistant(language: LanguageCode) {
         const res = await fetch('/api/voice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, lang, rate: '-6%' }),
+          body: JSON.stringify({ text, lang, rate: '+12%' }),
           signal: controller.signal,
         });
 
