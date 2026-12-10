@@ -457,9 +457,9 @@ export function ElderView({
                 <button
                   type="button"
                   onClick={onDismissReminderBanner}
-                  className="shrink-0 cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-bold text-[var(--primary-ink)] hover:opacity-90"
+                  className="shrink-0 cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
                 >
-                  Dismiss
+                  Stop Alarm
                 </button>
               )}
             </div>

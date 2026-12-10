@@ -153,44 +153,114 @@ export default function HomePage() {
     return null;
   };
 
-  // Gentle 2-tone Web Audio chime for due-dose & snooze-wakeup reminders
-  const playReminderChime = useCallback(() => {
-    if (typeof window === 'undefined') return;
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const alarmStopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const getOrCreateAudioContext = useCallback((): AudioContext | null => {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext })
+        .webkitAudioContext;
+    if (!AudioCtx) return null;
+    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+      audioCtxRef.current = new AudioCtx();
+    }
+    if (audioCtxRef.current.state === 'suspended') {
+      void audioCtxRef.current.resume().catch(() => {});
+    }
+    return audioCtxRef.current;
+  }, []);
+
+  // Unlock Web Audio on the first user interaction so scheduled alarms always ring
+  useEffect(() => {
+    const unlock = () => {
+      getOrCreateAudioContext();
+    };
+    window.addEventListener('pointerdown', unlock, { passive: true });
+    window.addEventListener('keydown', unlock, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', unlock);
+      window.removeEventListener('keydown', unlock);
+    };
+  }, [getOrCreateAudioContext]);
+
+  // Strong, urgent multi-pulse Web Audio alarm burst
+  const playAlarmBurst = useCallback(() => {
     try {
-      const AudioCtx =
-        window.AudioContext ||
-        (window as unknown as { webkitAudioContext?: typeof AudioContext })
-          .webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const playTone = (freq: number, startOffset: number, duration: number) => {
-        const osc = ctx.createOscillator();
+      const ctx = getOrCreateAudioContext();
+      if (!ctx) return;
+      const playPulse = (
+        freq: number,
+        startOffset: number,
+        duration: number
+      ) => {
+        const oscMain = ctx.createOscillator();
+        const oscHarmonic = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
-        gain.gain.exponentialRampToValueAtTime(
-          0.18,
-          ctx.currentTime + startOffset + 0.03
-        );
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + startOffset + duration
-        );
-        osc.connect(gain);
+        oscMain.type = 'triangle';
+        oscMain.frequency.value = freq;
+        oscHarmonic.type = 'sine';
+        oscHarmonic.frequency.value = freq * 2;
+
+        const t0 = ctx.currentTime + startOffset;
+        gain.gain.setValueAtTime(0.001, t0);
+        gain.gain.exponentialRampToValueAtTime(0.45, t0 + 0.02);
+        gain.gain.setValueAtTime(0.45, t0 + Math.max(0.03, duration - 0.04));
+        gain.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+
+        oscMain.connect(gain);
+        oscHarmonic.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + startOffset);
-        osc.stop(ctx.currentTime + startOffset + duration);
+        oscMain.start(t0);
+        oscHarmonic.start(t0);
+        oscMain.stop(t0 + duration);
+        oscHarmonic.stop(t0 + duration);
       };
-      playTone(587.33, 0, 0.25); // D5
-      playTone(880, 0.22, 0.35); // A5
-      setTimeout(() => {
-        void ctx.close().catch(() => {});
-      }, 900);
+      // 4-pulse urgent alarm cadence (G5 - B5 - D6 - D6)
+      playPulse(783.99, 0, 0.18);
+      playPulse(987.77, 0.22, 0.18);
+      playPulse(1174.66, 0.44, 0.22);
+      playPulse(1174.66, 0.72, 0.32);
     } catch {
       // Ignore audio context restrictions
     }
+  }, [getOrCreateAudioContext]);
+
+  const stopAlarm = useCallback(() => {
+    if (alarmIntervalRef.current) {
+      clearInterval(alarmIntervalRef.current);
+      alarmIntervalRef.current = null;
+    }
+    if (alarmStopTimeoutRef.current) {
+      clearTimeout(alarmStopTimeoutRef.current);
+      alarmStopTimeoutRef.current = null;
+    }
+    setActiveReminderBanner(null);
   }, []);
+
+  const startAlarm = useCallback(
+    (bannerText: string) => {
+      stopAlarm();
+      setActiveReminderBanner(bannerText);
+      playAlarmBurst();
+      alarmIntervalRef.current = setInterval(() => {
+        playAlarmBurst();
+      }, 2500);
+      // Auto-stop after 60s if unattended
+      alarmStopTimeoutRef.current = setTimeout(() => {
+        stopAlarm();
+      }, 60000);
+    },
+    [playAlarmBurst, stopAlarm]
+  );
+
+  useEffect(() => {
+    return () => {
+      stopAlarm();
+    };
+  }, [stopAlarm]);
 
   const voice = useVoiceAssistant(language);
   const voiceSpeakRef = useRef(voice.speak);
@@ -254,10 +324,7 @@ export default function HomePage() {
             !remindedMedsRef.current.has(med.id)
           ) {
             remindedMedsRef.current.add(med.id);
-            setActiveReminderBanner(
-              `${med.name} (${med.scheduledTime}) is due now!`
-            );
-            playReminderChime();
+            startAlarm(`${med.name} (${med.scheduledTime}) is due now!`);
             const s = APP_I18N[language];
             const loc = translateMedFields(
               language,
@@ -317,10 +384,7 @@ export default function HomePage() {
         const wokenMed = medications.find((m) => m.id === firstWakeId);
         if (wokenMed && (!remindedMedsRef.current.has(wokenMed.id) || dueToWakeIds.includes(wokenMed.id))) {
           remindedMedsRef.current.add(wokenMed.id);
-          setActiveReminderBanner(
-            `${wokenMed.name} (${wokenMed.scheduledTime}) is due now!`
-          );
-          playReminderChime();
+          startAlarm(`${wokenMed.name} (${wokenMed.scheduledTime}) is due now!`);
           const s = APP_I18N[language];
           const loc = translateMedFields(
             language,
@@ -349,7 +413,7 @@ export default function HomePage() {
     syncContext,
     language,
     triggerEscalation,
-    playReminderChime,
+    startAlarm,
   ]);
 
   const handleUpdatePatientProfile = (next: PatientProfile) => {
@@ -659,6 +723,7 @@ export default function HomePage() {
     const nextStock = Math.max(0, target.stockLeft - 1);
     const lockedUntil = formatLockoutUntil(4);
     setLockoutWarning(null);
+    stopAlarm();
     setSnoozeUntilMap((prev) => {
       if (!(medId in prev)) return prev;
       const next = { ...prev };
@@ -714,6 +779,7 @@ export default function HomePage() {
     if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
 
     setLockoutWarning(null);
+    stopAlarm();
     setSnoozeUntilMap((prev) => ({
       ...prev,
       [medId]: Date.now() + 10 * 60 * 1000,
@@ -750,6 +816,7 @@ export default function HomePage() {
     if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
 
     setLockoutWarning(null);
+    stopAlarm();
     setSnoozeUntilMap((prev) => {
       if (!(medId in prev)) return prev;
       const next = { ...prev };
@@ -1022,7 +1089,7 @@ export default function HomePage() {
             snoozeUntilMap={snoozeUntilMap}
             nowMs={nowMs}
             activeReminderBanner={activeReminderBanner}
-            onDismissReminderBanner={() => setActiveReminderBanner(null)}
+            onDismissReminderBanner={stopAlarm}
             isSyncing={isSyncing}
             onUnpair={() => {
               localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
