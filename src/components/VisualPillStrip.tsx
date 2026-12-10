@@ -126,7 +126,7 @@ export function VisualPillStrip({
               }`}
             >
               {isPopped ? (
-                <span className="font-mono text-[10px] font-medium text-[var(--text-38)] line-through">
+                <span className="font-mono text-xs font-medium text-[var(--text-38)] line-through">
                   {slotNum}
                 </span>
               ) : (
@@ -143,7 +143,7 @@ export function VisualPillStrip({
                     aria-hidden="true"
                   />
                   {!compact && (
-                    <span className="font-mono text-[10px] font-bold text-[var(--text-60)]">
+                    <span className="font-mono text-xs font-bold text-[var(--text-60)]">
                       {slotNum}
                     </span>
                   )}

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -163,6 +163,18 @@ export function ElderView({
     onLocateMedication(med);
   };
 
+  useEffect(() => {
+    if (!locatorMed) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onStopSpeaking();
+        setLocatorMed(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [locatorMed, onStopSpeaking]);
+
   const currentMed = medications.find((m) =>
     ['DUE', 'SNOOZED', 'MISSED', 'NOT_TAKEN'].includes(m.status)
   );
@@ -295,7 +307,7 @@ export function ElderView({
           <button
             type="button"
             onClick={onCancelAlertFamily}
-            className="min-h-[40px] shrink-0 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+            className="min-h-[44px] shrink-0 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
           >
             {t.cancelAlert}
           </button>
@@ -533,7 +545,7 @@ export function ElderView({
                 setIsPreviewActive(true);
               }
             }}
-            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+            className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3.5 py-2 font-mono text-xs font-bold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             {s.common.undo}
@@ -632,7 +644,7 @@ export function ElderView({
                   onStopSpeaking();
                   setIsPreviewActive(false);
                 }}
-                className="cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--bg-panel)] px-3 py-1 text-xs font-bold text-[var(--primary-ink)] hover:bg-[var(--bg-hover)]"
+                className="min-h-[44px] cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-bold text-[var(--primary-ink)] hover:bg-[var(--bg-hover)]"
               >
                 {t.exitPreview}
               </button>
@@ -657,7 +669,7 @@ export function ElderView({
                 <button
                   type="button"
                   onClick={onDismissReminderBanner}
-                  className="shrink-0 cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
+                  className="min-h-[44px] shrink-0 cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
                 >
                   Stop Alarm
                 </button>
@@ -760,7 +772,7 @@ export function ElderView({
                     {t.visualCue}
                   </p>
                   <p
-                    className="line-clamp-2 text-xs font-semibold leading-snug text-[var(--text-87)] sm:text-[13px]"
+                    className="line-clamp-2 text-sm font-semibold leading-snug text-[var(--text-87)]"
                     title={effectiveMedLoc.pillLabel}
                   >
                     {effectiveMedLoc.pillLabel}
@@ -868,7 +880,7 @@ export function ElderView({
             </div>
 
             {voiceEngine && (
-              <p className="mt-2.5 text-center font-mono text-[11px] text-[var(--text-60)]">
+              <p className="mt-2.5 text-center font-mono text-xs text-[var(--text-60)]">
                 {voiceEngine === 'edge-neural'
                   ? t.edgeVoiceTag
                   : t.browserVoiceTag}
@@ -956,7 +968,7 @@ export function ElderView({
               <button
                 type="button"
                 onClick={onUnpair}
-                className="cursor-pointer font-semibold text-[var(--text-60)] underline-offset-2 transition-colors hover:text-[var(--error-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+                className="min-h-[44px] cursor-pointer rounded-lg px-2.5 py-2 font-semibold text-[var(--text-60)] underline-offset-2 transition-colors hover:text-[var(--error-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
               >
                 Unpair Device
               </button>
@@ -972,6 +984,12 @@ export function ElderView({
           role="dialog"
           aria-modal="true"
           aria-labelledby="locator-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              onStopSpeaking();
+              setLocatorMed(null);
+            }
+          }}
         >
           <div className="w-full max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-[var(--text-87)] shadow-2xl">
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
@@ -1001,7 +1019,7 @@ export function ElderView({
                   setLocatorMed(null);
                 }}
                 aria-label={s.common.dismiss}
-                className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+                className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1056,9 +1074,9 @@ export function ElderView({
         queuedQuestion={queuedVoiceQuestion}
       />
 
-      {/* Bottom-Middle AI Voice FAB (Glowing Cyan/Blue Orb + Breathing Pulse Ring) */}
+      {/* Bottom-Middle AI Voice FAB (AMOLED Palette + Breathing Pulse Ring) */}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-36 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/85 to-transparent"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-36 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/90 to-transparent"
         aria-hidden="true"
       />
       <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center">
@@ -1068,7 +1086,7 @@ export function ElderView({
             aria-live="polite"
             className={`mb-3 max-w-[90vw] truncate rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-lg backdrop-blur-md ${
               isListening
-                ? 'border-cyan-400/60 bg-cyan-950/85 text-cyan-100'
+                ? 'border-[var(--success)] bg-[var(--bg-panel)]/95 text-[var(--success-ink)]'
                 : voiceNotice
                 ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
                 : 'border-[var(--border-strong)] bg-[var(--bg-panel)]/95 text-[var(--text-87)]'
@@ -1086,14 +1104,16 @@ export function ElderView({
           {/* Gentle Breathing Pulse Rings */}
           <span
             aria-hidden="true"
-            className={`ai-orb-ring pointer-events-none absolute inset-0 rounded-full ${
-              isListening ? 'bg-emerald-400/50' : 'bg-cyan-400/40'
+            className={`ai-orb-ring pointer-events-none absolute inset-0 rounded-full border ${
+              isListening
+                ? 'border-[var(--success)]/50 bg-[var(--success-strong)]'
+                : 'border-[var(--primary)]/45 bg-[var(--primary-strong)]'
             }`}
           />
           <span
             aria-hidden="true"
             className={`ai-orb-ring-delayed pointer-events-none absolute inset-0 rounded-full ${
-              isListening ? 'bg-cyan-300/40' : 'bg-sky-500/30'
+              isListening ? 'bg-[var(--success-subtle)]' : 'bg-[var(--primary-subtle)]'
             }`}
           />
 
@@ -1102,26 +1122,26 @@ export function ElderView({
             onClick={handleFabVoicePress}
             aria-pressed={isListening}
             aria-label={isListening ? t.stopListening : t.tapToSpeak}
-            className={`relative flex h-[88px] w-[88px] cursor-pointer items-center justify-center rounded-full border-2 text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300 ${
+            className={`relative flex h-[88px] w-[88px] cursor-pointer items-center justify-center rounded-full border-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--primary-ink)] ${
               isListening
-                ? 'scale-105 border-emerald-200/90 bg-gradient-to-br from-emerald-400 via-cyan-500 to-sky-600 shadow-[0_0_40px_rgba(52,211,153,0.75),0_10px_28px_rgba(6,182,212,0.5)]'
-                : 'ai-orb-breathe border-cyan-200/70 bg-gradient-to-br from-cyan-400 via-sky-500 to-blue-600 hover:scale-105'
+                ? 'scale-105 border-[var(--success)] bg-[var(--bg-elevated)] text-[var(--success-ink)] shadow-[0_0_36px_var(--success-strong),0_10px_28px_rgba(0,0,0,0.85)]'
+                : 'ai-orb-breathe border-[var(--primary)] bg-gradient-to-b from-[var(--bg-elevated)] to-[var(--bg-panel)] text-[var(--primary-ink)] hover:scale-105 hover:border-[var(--primary-ink)]'
             }`}
           >
             <div className="relative flex items-center justify-center">
-              <Mic className="h-8 w-8 drop-shadow-sm" aria-hidden="true" />
+              <Mic className="h-8 w-8" aria-hidden="true" />
               {isListening ? (
                 <span
                   aria-hidden="true"
                   className="ml-1 flex items-end gap-0.5"
                 >
-                  <span className="h-2.5 w-1 animate-pulse rounded-full bg-white" />
-                  <span className="h-4 w-1 animate-pulse rounded-full bg-white [animation-delay:150ms]" />
-                  <span className="h-3 w-1 animate-pulse rounded-full bg-white [animation-delay:300ms]" />
+                  <span className="h-2.5 w-1 animate-pulse rounded-full bg-[var(--success-ink)] motion-reduce:animate-none" />
+                  <span className="h-4 w-1 animate-pulse rounded-full bg-[var(--success-ink)] [animation-delay:150ms] motion-reduce:animate-none" />
+                  <span className="h-3 w-1 animate-pulse rounded-full bg-[var(--success-ink)] [animation-delay:300ms] motion-reduce:animate-none" />
                 </span>
               ) : (
                 <Sparkles
-                  className="absolute -right-3 -top-2 h-4 w-4 text-cyan-100 drop-shadow-sm"
+                  className="absolute -right-3 -top-2 h-4 w-4 text-[var(--primary-ink)]"
                   aria-hidden="true"
                 />
               )}
@@ -1129,7 +1149,13 @@ export function ElderView({
           </button>
         </div>
 
-        <span className="mt-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-panel)]/95 px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary-ink)] shadow-sm backdrop-blur-sm">
+        <span
+          className={`mt-2 rounded-full border bg-[var(--bg-panel)]/95 px-3 py-1 font-mono text-xs font-bold tracking-wider shadow-sm backdrop-blur-sm ${
+            isListening
+              ? 'border-[var(--success)]/60 text-[var(--success-ink)]'
+              : 'border-[var(--border-strong)] text-[var(--primary-ink)]'
+          }`}
+        >
           {isListening ? t.stopListening : t.tapToSpeak}
         </span>
       </div>

@@ -173,7 +173,7 @@ export function ElderPairingScreen({
           <div
             className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-300 ${
               status === 'success'
-                ? 'scale-110 border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                ? 'scale-110 border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success-ink)]'
                 : 'border-[var(--border-subtle)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
             }`}
           >
@@ -225,9 +225,9 @@ export function ElderPairingScreen({
                   : 'border-[var(--border-subtle)] text-[var(--text-60)]'
               } ${
                 status === 'error'
-                  ? 'border-red-500/70 text-red-400'
+                  ? 'border-[var(--error)] text-[var(--error-ink)]'
                   : status === 'success'
-                    ? 'border-emerald-500/70 text-emerald-400'
+                    ? 'border-[var(--success)] text-[var(--success-ink)]'
                     : ''
               }`}
             />
@@ -235,13 +235,13 @@ export function ElderPairingScreen({
         </div>
 
         {errorMessage && (
-          <p id="pairing-error" role="alert" className="mt-4 text-center text-xs font-medium text-red-400">
+          <p id="pairing-error" role="alert" className="mt-4 text-center text-xs font-semibold text-[var(--error-ink)]">
             {errorMessage}
           </p>
         )}
 
         {status === 'success' && (
-          <p role="status" aria-live="polite" className="mt-4 text-center text-xs font-medium text-emerald-400">
+          <p role="status" aria-live="polite" className="mt-4 text-center text-xs font-semibold text-[var(--success-ink)]">
             Paired! Opening Elderly Mode...
           </p>
         )}

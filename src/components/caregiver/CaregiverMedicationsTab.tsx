@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import {
   AlertTriangle,
   Filter,
@@ -48,6 +49,7 @@ export function CaregiverMedicationsTab({
 }: CaregiverMedicationsTabProps) {
   const s = APP_I18N[language];
   const cg = s.caregiver;
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const filteredMeds = medications.filter((med) => {
     if (filter === 'low_stock') {
@@ -79,7 +81,7 @@ export function CaregiverMedicationsTab({
           <button
             type="button"
             onClick={onOpenScanner}
-            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
           >
             <ScanLine className="h-3.5 w-3.5 text-[var(--jeans-ink)]" aria-hidden="true" />
             Scan Rx
@@ -87,7 +89,7 @@ export function CaregiverMedicationsTab({
           <button
             type="button"
             onClick={onOpenAddMed}
-            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             Add Medication
@@ -119,7 +121,7 @@ export function CaregiverMedicationsTab({
                 type="button"
                 onClick={() => onFilterChange(item.id)}
                 aria-pressed={filter === item.id}
-                className={`min-h-[34px] cursor-pointer rounded-lg border px-3 py-1 text-xs font-semibold transition-colors duration-200 ${
+                className={`min-h-[44px] cursor-pointer rounded-lg border px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 ${
                   filter === item.id
                     ? 'border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-ink)]'
                     : 'border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]'
@@ -280,37 +282,59 @@ export function CaregiverMedicationsTab({
                     )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={() => onRefillStock(med.id)}
                       title={cg.refillTitle}
-                      className={`inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold transition-colors ${
+                      className={`inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-xs font-semibold transition-colors ${
                         isOutOfStock || isLowStock
                           ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)] hover:bg-[var(--warning-strong)]'
                           : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
                       }`}
                     >
-                      <PackagePlus className="h-3 w-3" aria-hidden="true" />
+                      <PackagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                       {cg.refillButton}
                     </button>
                     <button
                       type="button"
                       onClick={() => onOpenEditMed(med)}
                       aria-label={`Edit ${med.name}`}
-                      className="inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
                     >
-                      <Pencil className="h-3 w-3" aria-hidden="true" />
+                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                       Edit
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => onDeleteMedication(med.id)}
-                      aria-label={`Delete ${med.name}`}
-                      className="inline-flex min-h-[30px] cursor-pointer items-center rounded-lg border border-red-500/30 bg-red-500/10 px-2 py-1 text-[11px] font-semibold text-red-400 hover:bg-red-500/20"
-                    >
-                      <Trash2 className="h-3 w-3" aria-hidden="true" />
-                    </button>
+                    {confirmDeleteId === med.id ? (
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setConfirmDeleteId(null);
+                            onDeleteMedication(med.id);
+                          }}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-[var(--error)] bg-[var(--error)] px-3 py-1.5 text-xs font-bold text-[var(--error-on-solid)] hover:opacity-90"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteId(null)}
+                          className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-60)] hover:bg-[var(--bg-hover)]"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteId(med.id)}
+                        aria-label={`Delete ${med.name}`}
+                        className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[var(--error)] bg-[var(--error-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--error-ink)] hover:bg-[var(--error-strong)]"
+                      >
+                        <Trash2 className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

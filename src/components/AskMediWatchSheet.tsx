@@ -119,6 +119,18 @@ export function AskMediWatchSheet({
     return () => clearTimeout(timer);
   }, [open, queuedQuestion, submitQuestion]);
 
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onStopSpeaking();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose, onStopSpeaking]);
+
   if (!open) return null;
 
   return (
@@ -127,6 +139,12 @@ export function AskMediWatchSheet({
       role="dialog"
       aria-modal="true"
       aria-labelledby="ask-mediwatch-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) {
+          onStopSpeaking();
+          onClose();
+        }
+      }}
     >
       <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-5 text-[var(--text-87)] shadow-2xl sm:rounded-2xl sm:p-6">
         {/* Header */}
@@ -157,7 +175,7 @@ export function AskMediWatchSheet({
               onClose();
             }}
             aria-label={s.common.dismiss}
-            className="inline-flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+            className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -215,7 +233,8 @@ export function AskMediWatchSheet({
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={t.askPlaceholder}
-            className="min-h-[46px] flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3.5 text-sm text-[var(--text-87)] placeholder:text-[var(--text-38)] outline-none focus:border-[var(--text-87)]"
+            aria-label={t.askPlaceholder}
+            className="min-h-[46px] flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3.5 text-base text-[var(--text-87)] placeholder:text-[var(--text-38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           />
           <button
             type="submit"
@@ -256,7 +275,7 @@ export function AskMediWatchSheet({
                       onClick={() =>
                         isSpeaking ? onStopSpeaking() : onSpeakAnswer(answer)
                       }
-                      className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+                      className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
                     >
                       {isSpeaking ? (
                         <>

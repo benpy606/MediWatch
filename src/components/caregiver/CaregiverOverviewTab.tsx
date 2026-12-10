@@ -137,7 +137,7 @@ export function CaregiverOverviewTab({
         <button
           type="button"
           onClick={onOpenAddMed}
-          className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
+          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Add Medication
@@ -145,7 +145,7 @@ export function CaregiverOverviewTab({
         <button
           type="button"
           onClick={onOpenScanner}
-          className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
+          className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
         >
           <ScanLine className="h-4 w-4 text-[var(--jeans-ink)]" aria-hidden="true" />
           Scan Prescription (Rx)
@@ -163,7 +163,7 @@ export function CaregiverOverviewTab({
             <button
               type="button"
               onClick={() => onGoToMedications('attention')}
-              className="cursor-pointer text-xs font-semibold text-[var(--primary-ink)] hover:underline"
+              className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[var(--primary-ink)] hover:underline"
             >
               See all
             </button>
@@ -222,7 +222,7 @@ export function CaregiverOverviewTab({
             <button
               type="button"
               onClick={() => onGoToMedications('low_stock')}
-              className="cursor-pointer text-xs font-semibold text-[var(--primary-ink)] hover:underline"
+              className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[var(--primary-ink)] hover:underline"
             >
               See all
             </button>
@@ -252,7 +252,7 @@ export function CaregiverOverviewTab({
                     type="button"
                     onClick={() => onRefillStock(med.id)}
                     title={cg.refillTitle}
-                    className="inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1 font-mono text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+                    className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 font-mono text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
                   >
                     <PackagePlus className="h-3.5 w-3.5" aria-hidden="true" />
                     {cg.refillButton}

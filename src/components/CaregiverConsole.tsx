@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   LayoutDashboard,
   MessageSquareWarning,
@@ -100,6 +100,18 @@ export function CaregiverConsole({
   // Scan Rx modal state
   const [scannerModalOpen, setScannerModalOpen] = useState(false);
 
+  useEffect(() => {
+    if (!medModalOpen && !scannerModalOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (medModalOpen) setMedModalOpen(false);
+        if (scannerModalOpen) setScannerModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [medModalOpen, scannerModalOpen]);
+
   const openAddModal = () => {
     setEditingMedId(null);
     setMedName('');
@@ -162,7 +174,7 @@ export function CaregiverConsole({
       },
       stripCode:
         existing?.stripCode ?? `MW-${Math.floor(1000 + Math.random() * 9000)}`,
-      stockLeft: Math.max(1, Number(medStock) || 10),
+      stockLeft: Math.max(0, Number.isFinite(medStock) ? Number(medStock) : 10),
       lowStockThreshold: existing?.lowStockThreshold ?? 3,
       status: computedStatus,
       lockedUntil: existing?.lockedUntil,
@@ -285,9 +297,10 @@ export function CaregiverConsole({
       )}
 
       {/* Tab Navigation Bar */}
-      <nav
+      <div
+        role="tablist"
         aria-label="Caregiver sections"
-        className="mb-6 flex flex-wrap gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2"
+        className="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 sm:flex sm:flex-wrap"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -296,16 +309,17 @@ export function CaregiverConsole({
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={isActive}
               onClick={() => setActiveTab(tab.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`inline-flex min-h-[40px] flex-1 cursor-pointer items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-colors sm:flex-initial ${
+              className={`inline-flex min-h-[44px] cursor-pointer items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-bold transition-colors sm:flex-initial sm:px-4 ${
                 isActive
                   ? 'bg-[var(--primary)] text-[var(--primary-on-solid)]'
                   : 'text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{tab.label}</span>
+              <span className="truncate">{tab.label}</span>
               {tab.badge !== undefined && (
                 <span
                   className={`rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums ${
@@ -320,7 +334,7 @@ export function CaregiverConsole({
             </button>
           );
         })}
-      </nav>
+      </div>
 
       {/* Active Tab Content */}
       {activeTab === 'overview' && (
@@ -373,8 +387,11 @@ export function CaregiverConsole({
           role="dialog"
           aria-modal="true"
           aria-labelledby="med-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMedModalOpen(false);
+          }}
         >
-          <div className="w-full max-w-lg rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 shadow-xl">
+          <div className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 shadow-xl">
             <div className="mb-4 flex items-center justify-between">
               <h3
                 id="med-modal-title"
@@ -386,9 +403,9 @@ export function CaregiverConsole({
                 type="button"
                 onClick={() => setMedModalOpen(false)}
                 aria-label="Close modal"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
@@ -402,7 +419,7 @@ export function CaregiverConsole({
                     placeholder="e.g. Metformin"
                     value={medName}
                     onChange={(e) => setMedName(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -413,7 +430,7 @@ export function CaregiverConsole({
                     placeholder="e.g. 500mg · 1 Tablet"
                     value={medDosage}
                     onChange={(e) => setMedDosage(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -424,7 +441,7 @@ export function CaregiverConsole({
                     required
                     value={medTime}
                     onChange={(e) => setMedTime(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -435,7 +452,7 @@ export function CaregiverConsole({
                     placeholder="e.g. After Breakfast"
                     value={medTimingNote}
                     onChange={(e) => setMedTimingNote(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -443,11 +460,11 @@ export function CaregiverConsole({
                   Tablets in Stock
                   <input
                     type="number"
-                    min={1}
+                    min={0}
                     max={200}
                     value={medStock}
                     onChange={(e) => setMedStock(Number(e.target.value))}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -458,7 +475,7 @@ export function CaregiverConsole({
                     placeholder="e.g. Controls blood pressure"
                     value={medPurpose}
                     onChange={(e) => setMedPurpose(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -469,7 +486,7 @@ export function CaregiverConsole({
                     placeholder="e.g. Take after breakfast with water"
                     value={medFoodSafetyRule}
                     onChange={(e) => setMedFoodSafetyRule(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
 
@@ -480,7 +497,7 @@ export function CaregiverConsole({
                     placeholder="e.g. Kitchen — Top Left Drawer, Blue Box"
                     value={medStorageLocation}
                     onChange={(e) => setMedStorageLocation(e.target.value)}
-                    className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                    className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
                   />
                 </label>
               </div>
@@ -489,13 +506,13 @@ export function CaregiverConsole({
                 <button
                   type="button"
                   onClick={() => setMedModalOpen(false)}
-                  className="min-h-[40px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+                  className="min-h-[44px] cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="min-h-[40px] cursor-pointer rounded-xl bg-[var(--primary)] px-5 py-2 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
+                  className="min-h-[44px] cursor-pointer rounded-xl bg-[var(--primary)] px-5 py-2 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
                 >
                   {editingMedId ? 'Save Changes' : 'Add Medication'}
                 </button>
@@ -512,6 +529,9 @@ export function CaregiverConsole({
           role="dialog"
           aria-modal="true"
           aria-labelledby="scanner-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setScannerModalOpen(false);
+          }}
         >
           <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
@@ -525,9 +545,9 @@ export function CaregiverConsole({
                 type="button"
                 onClick={() => setScannerModalOpen(false)}
                 aria-label="Close scanner"
-                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
+                className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
             <RxScanner

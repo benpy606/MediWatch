@@ -36,7 +36,7 @@ export function Navbar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-[var(--border-subtle)] bg-[var(--bg-panel)] transition-colors duration-200">
-      <div className="mx-auto flex max-w-7xl flex-nowrap items-center justify-between gap-2 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:flex-nowrap sm:px-6 sm:py-3">
         {/* Left: Wordmark + Active Mode Badge + Patient Token */}
         <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
           <div className="flex items-center gap-2">
@@ -51,7 +51,7 @@ export function Navbar({
             </span>
           </div>
 
-          <span className="inline-flex shrink-0 whitespace-nowrap items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-2.5 py-1 text-[11px] font-semibold tracking-wide text-[var(--text-87)] sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-xs">
+          <span className="hidden sm:inline-flex shrink-0 whitespace-nowrap items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 py-1.5 text-xs font-semibold tracking-wide text-[var(--text-87)]">
             {activeView === 'elder' ? s.navbar.elderView : s.navbar.caregiverConsole}
           </span>
 
@@ -75,7 +75,7 @@ export function Navbar({
                 onClick={() => onChangeLanguage(opt.code)}
                 title={opt.label}
                 aria-pressed={language === opt.code}
-                className={`min-h-[38px] whitespace-nowrap cursor-pointer rounded-md px-2 font-mono text-xs font-semibold transition-colors duration-200 ${
+                className={`min-h-[44px] whitespace-nowrap cursor-pointer rounded-md px-2.5 font-mono text-xs font-semibold transition-colors duration-200 ${
                   language === opt.code
                     ? 'bg-[var(--primary-strong)] text-[var(--primary-ink)]'
                     : 'text-[var(--text-60)] hover:text-[var(--text-87)]'
@@ -86,14 +86,32 @@ export function Navbar({
             ))}
           </div>
 
-          {/* Mode Switcher: Clear Caretaker View (Lock) in Elder Mode, Elder View + Theme in Caretaker Mode */}
+          {/* Theme Switcher (Available in both Elder and Caretaker modes for daylight readability) */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={s.navbar.themeSwitchAria[theme]}
+            title={s.navbar.themeSwitchAria[theme]}
+            className="flex min-h-[44px] min-w-[44px] whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 font-mono text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+          >
+            {theme === 'amoled' ? (
+              <Contrast className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            ) : theme === 'dark' ? (
+              <Moon className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            ) : (
+              <Sun className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+            )}
+            <span className="hidden xl:inline">{s.navbar.themeLabels[theme]}</span>
+          </button>
+
+          {/* Mode Switcher: Clear Caretaker View (Lock) in Elder Mode, Elder View + Simulate Miss in Caretaker Mode */}
           {activeView === 'elder' ? (
             <button
               type="button"
               onClick={() => onChangeView('caregiver')}
               aria-label={s.navbar.caretakerToggle}
               title={s.navbar.caretakerToggle}
-              className="flex min-h-[42px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold tracking-wide text-[var(--text-87)] transition-colors duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
+              className="flex min-h-[44px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold tracking-wide text-[var(--text-87)] transition-colors duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
             >
               <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--primary-ink)]" aria-hidden="true" />
               <span>{s.navbar.caretakerToggle}</span>
@@ -105,28 +123,10 @@ export function Navbar({
                 onClick={() => onChangeView('elder')}
                 aria-label={s.navbar.elderToggle}
                 title={s.navbar.elderToggle}
-                className="flex min-h-[42px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold tracking-wide text-[var(--text-87)] transition-colors duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
+                className="flex min-h-[44px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-bold tracking-wide text-[var(--text-87)] transition-colors duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
               >
                 <HeartHandshake className="h-3.5 w-3.5 shrink-0 text-[var(--primary-ink)]" aria-hidden="true" />
                 <span className="hidden sm:inline">{s.navbar.elderToggle}</span>
-              </button>
-
-              {/* Theme Switcher (Caretaker Console) */}
-              <button
-                type="button"
-                onClick={onToggleTheme}
-                aria-label={s.navbar.themeSwitchAria[theme]}
-                title={s.navbar.themeSwitchAria[theme]}
-                className="flex min-h-[42px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 font-mono text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
-              >
-                {theme === 'amoled' ? (
-                  <Contrast className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                ) : theme === 'dark' ? (
-                  <Moon className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                ) : (
-                  <Sun className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-                )}
-                <span className="hidden xl:inline">{s.navbar.themeLabels[theme]}</span>
               </button>
 
               {/* Escalation Demo Trigger (Caregiver Console only) */}
@@ -134,7 +134,7 @@ export function Navbar({
                 type="button"
                 onClick={onToggleSimulateMiss}
                 aria-pressed={simulateMiss}
-                className={`flex min-h-[42px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 font-mono text-xs font-semibold tracking-wide transition-colors duration-200 ${
+                className={`flex min-h-[44px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 font-mono text-xs font-semibold tracking-wide transition-colors duration-200 ${
                   simulateMiss
                     ? 'border-[var(--error)] bg-[var(--error)] text-[var(--error-on-solid)]'
                     : 'border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)] hover:bg-[var(--error-strong)]'

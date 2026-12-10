@@ -229,7 +229,7 @@ export function RxScanner({
               type="button"
               onClick={() => setValidationError(null)}
               aria-label={s.common.dismiss}
-              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--error-ink)] hover:bg-[var(--error-strong)]"
+              className="flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--error-ink)] hover:bg-[var(--error-strong)]"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -284,7 +284,7 @@ export function RxScanner({
                   onClick={handleClear}
                   aria-label={s.common.clear}
                   title={s.common.clear}
-                  className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
+                  className="flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-md text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
                 >
                   <X className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
@@ -333,7 +333,7 @@ export function RxScanner({
                   type="button"
                   onClick={handleApplySchedule}
                   disabled={isApplied}
-                  className={`flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
+                  className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
                     isApplied
                       ? 'cursor-default border border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success-ink)]'
                       : 'cursor-pointer bg-[var(--primary)] text-white hover:opacity-95'
@@ -379,7 +379,7 @@ export function RxScanner({
                     type="button"
                     onClick={handleApplySchedule}
                     disabled={isApplied}
-                    className={`flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
+                    className={`flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
                       isApplied
                         ? 'cursor-default border border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success-ink)]'
                         : 'cursor-pointer bg-[var(--text-87)] text-[var(--bg-canvas)] hover:opacity-90'

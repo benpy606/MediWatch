@@ -67,9 +67,9 @@ export function CaregiverLogin({
         <button
           type="button"
           onClick={onBack}
-          className="mb-6 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--text-60)] hover:text-[var(--text-87)]"
+          className="mb-6 inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-60)] hover:text-[var(--text-87)]"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
         </button>
 
@@ -89,52 +89,64 @@ export function CaregiverLogin({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-60)]">
+            <label
+              htmlFor="caregiver-email"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-60)]"
+            >
               Email
             </label>
             <input
+              id="caregiver-email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="caregiver@example.com"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
             />
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-60)]">
+            <label
+              htmlFor="caregiver-password"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-60)]"
+            >
               Password
             </label>
             <input
+              id="caregiver-password"
               type="password"
               required
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
             />
           </div>
 
           {error && (
-            <p className="text-xs font-medium text-red-400">{error}</p>
+            <p role="alert" className="text-xs font-semibold text-[var(--error-ink)]">
+              {error}
+            </p>
           )}
           {info && (
-            <p className="text-xs font-medium text-emerald-400">{info}</p>
+            <p role="status" className="text-xs font-semibold text-[var(--success-ink)]">
+              {info}
+            </p>
           )}
 
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-3 text-sm font-semibold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90 disabled:opacity-50"
           >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading && <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
             {mode === 'login' ? 'Sign In' : 'Create Account'}
           </button>
         </form>
 
-        <div className="mt-5 text-center text-xs text-[var(--text-60)]">
+        <div className="mt-4 text-center text-xs text-[var(--text-60)]">
           {mode === 'login' ? (
             <>
               New caretaker?{' '}
@@ -145,7 +157,7 @@ export function CaregiverLogin({
                   setError(null);
                   setInfo(null);
                 }}
-                className="cursor-pointer font-semibold text-[var(--primary-ink)] hover:underline"
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-2 font-semibold text-[var(--primary-ink)] hover:underline"
               >
                 Create an account
               </button>
@@ -160,7 +172,7 @@ export function CaregiverLogin({
                   setError(null);
                   setInfo(null);
                 }}
-                className="cursor-pointer font-semibold text-[var(--primary-ink)] hover:underline"
+                className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-2 font-semibold text-[var(--primary-ink)] hover:underline"
               >
                 Sign in
               </button>
