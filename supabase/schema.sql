@@ -190,3 +190,102 @@ begin
     alter publication supabase_realtime add table public.adherence_logs;
   end if;
 end $$;
+
+-- MediWatch Paired Devices Schema (strong pairing base)
+create table if not exists public.paired_devices (
+  id uuid primary key default gen_random_uuid(),
+  device_token text not null unique,
+  caregiver_id uuid not null references auth.users(id) on delete cascade,
+  patient_id text not null default 'PT-4092',
+  device_name text not null default 'Elder Device',
+  is_active boolean not null default true,
+  paired_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now()
+);
+
+alter table public.paired_devices enable row level security;
+
+grant select, update on public.paired_devices to anon;
+grant select, insert, update, delete on public.paired_devices to authenticated;
+
+drop policy if exists "Caregivers can manage own paired devices" on public.paired_devices;
+create policy "Caregivers can manage own paired devices"
+  on public.paired_devices
+  for all
+  to authenticated
+  using (auth.uid() = caregiver_id)
+  with check (auth.uid() = caregiver_id);
+
+drop policy if exists "Elder devices can read active pairing by token" on public.paired_devices;
+create policy "Elder devices can read active pairing by token"
+  on public.paired_devices
+  for select
+  to anon, authenticated
+  using (is_active = true);
+
+drop policy if exists "Elder devices can update last_seen_at" on public.paired_devices;
+create policy "Elder devices can update last_seen_at"
+  on public.paired_devices
+  for update
+  to anon, authenticated
+  using (is_active = true)
+  with check (is_active = true);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'paired_devices'
+  ) then
+    alter publication supabase_realtime add table public.paired_devices;
+  end if;
+end $$;
+
+-- Atomic pairing RPC: verifies 6-digit code, marks it used, and registers paired device
+create or replace function public.verify_and_pair_device(
+  p_code text,
+  p_device_name text default 'Elder Device'
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_code_row public.pairing_codes%rowtype;
+  v_device_token text;
+  v_device_id uuid;
+begin
+  select *
+  into v_code_row
+  from public.pairing_codes
+  where code = p_code
+    and is_used = false
+    and expires_at > now()
+  for update;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'error', 'Invalid or expired pairing code.');
+  end if;
+
+  update public.pairing_codes
+  set is_used = true
+  where id = v_code_row.id;
+
+  v_device_token := encode(gen_random_bytes(24), 'hex');
+
+  insert into public.paired_devices (device_token, caregiver_id, patient_id, device_name)
+  values (v_device_token, v_code_row.caregiver_id, v_code_row.patient_id, coalesce(nullif(trim(p_device_name), ''), 'Elder Device'))
+  returning id into v_device_id;
+
+  return jsonb_build_object(
+    'ok', true,
+    'caregiver_id', v_code_row.caregiver_id,
+    'patient_id', v_code_row.patient_id,
+    'device_token', v_device_token,
+    'device_id', v_device_id
+  );
+end;
+$$;
+
+grant execute on function public.verify_and_pair_device(text, text) to anon, authenticated;

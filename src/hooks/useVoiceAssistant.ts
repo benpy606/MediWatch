@@ -1,64 +1,90 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { LanguageCode } from '@/lib/mockMeds';
-import { parseVoiceIntent, VoiceIntentResult } from '@/lib/voiceIntent';
+import { APP_I18N } from '@/lib/i18n';
+import type { LanguageCode } from '@/lib/mockMeds';
+import { parseVoiceIntent, type VoiceIntentResult } from '@/lib/voiceIntent';
 
-const LANG_LOCALE_MAP: Record<LanguageCode, string> = {
-  en: 'en-IN',
-  hi: 'hi-IN',
-  mr: 'mr-IN',
-  ta: 'ta-IN',
-};
+export type VoiceEngine = 'edge-neural' | 'browser' | null;
 
-export type VoiceEngine = 'browser' | 'server' | 'edge-neural' | 'none';
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+  confidence: number;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  length: number;
+  [index: number]: SpeechRecognitionAlternativeLike;
+}
 
 interface SpeechRecognitionEventLike {
-  results: {
-    [index: number]: {
-      [index: number]: {
-        transcript: string;
-        confidence: number;
-      };
-    };
-  };
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
 }
 
 interface SpeechRecognitionLike {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
+  continuous: boolean;
   onresult: ((event: SpeechRecognitionEventLike) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
 
+interface SpeechRecognitionWindow extends Window {
+  SpeechRecognition?: new () => SpeechRecognitionLike;
+  webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+}
+
 export function useVoiceAssistant(language: LanguageCode) {
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isListening, setIsListening] = useState(false);
-  const [lastTranscript, setLastTranscript] = useState<string | null>(null);
+  const [voiceEngine, setVoiceEngine] = useState<VoiceEngine>(null);
   const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
-  const [voiceEngine] = useState<VoiceEngine>(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      return 'browser';
-    }
-    return 'server';
-  });
+  const [lastTranscript, setLastTranscript] = useState<string | null>(null);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const objectUrlRef = useRef<string | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
-  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const listenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const stopSpeaking = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  }, []);
 
   const stopListening = useCallback(() => {
-    if (timeoutRef.current) {
-      clearTimeout(timeoutRef.current);
-      timeoutRef.current = null;
+    if (listenTimeoutRef.current) {
+      clearTimeout(listenTimeoutRef.current);
+      listenTimeoutRef.current = null;
     }
     if (recognitionRef.current) {
       try {
         recognitionRef.current.stop();
       } catch {
-        // Ignore stop errors if already stopped
+        // Ignore already-stopped recognition
       }
       recognitionRef.current = null;
     }
@@ -67,110 +93,201 @@ export function useVoiceAssistant(language: LanguageCode) {
 
   useEffect(() => {
     return () => {
+      stopSpeaking();
       stopListening();
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
     };
-  }, [stopListening]);
+  }, [stopSpeaking, stopListening]);
 
-  const stopSpeaking = useCallback(() => {
-    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-    }
-    setIsSpeaking(false);
-  }, []);
-
-  const speak = useCallback(
-    async (text: string, overrideLang?: LanguageCode) => {
-      if (typeof window === 'undefined') return;
-      const locale = LANG_LOCALE_MAP[overrideLang || language] || 'en-IN';
-
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = locale;
-        utterance.rate = 0.92; // Slightly slower for elder clarity
-        utterance.onstart = () => setIsSpeaking(true);
-        utterance.onend = () => setIsSpeaking(false);
-        utterance.onerror = () => setIsSpeaking(false);
-        window.speechSynthesis.speak(utterance);
+  const speakWithBrowserFallback = useCallback(
+    (text: string, lang: LanguageCode) => {
+      const strings = APP_I18N[lang];
+      if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+        setIsSpeaking(false);
+        setVoiceNotice(strings.elder.voiceUnavailable);
         return;
       }
 
-      // Optional server fallback when Web Speech API is unavailable
       try {
-        setIsSpeaking(true);
-        await fetch('/api/voice', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, lang: locale }),
-        });
-      } finally {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = strings.bcp47;
+        utterance.rate = 1.08;
+
+        const voices = window.speechSynthesis.getVoices();
+        const exactMatch =
+          voices.find(
+            (v) =>
+              v.lang.toLowerCase() === strings.bcp47.toLowerCase() &&
+              v.name.toLowerCase().includes('natural')
+          ) ??
+          voices.find((v) => v.lang.toLowerCase() === strings.bcp47.toLowerCase()) ??
+          voices.find((v) =>
+            v.lang.toLowerCase().startsWith(lang.toLowerCase())
+          );
+
+        if (exactMatch) {
+          utterance.voice = exactMatch;
+        }
+
+        setVoiceEngine('browser');
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => {
+          setIsSpeaking(false);
+          setVoiceNotice(strings.elder.voiceUnavailable);
+        };
+        window.speechSynthesis.speak(utterance);
+      } catch {
         setIsSpeaking(false);
+        setVoiceNotice(strings.elder.voiceUnavailable);
       }
     },
-    [language]
+    []
+  );
+
+  const speak = useCallback(
+    async (text: string, lang: LanguageCode = language) => {
+      stopSpeaking();
+      setVoiceNotice(null);
+      setIsSpeaking(true);
+
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      try {
+        const res = await fetch('/api/voice', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, lang, rate: '+12%' }),
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+
+        const blob = await res.blob();
+        if (controller.signal.aborted || blob.size === 0) {
+          if (!controller.signal.aborted) {
+            speakWithBrowserFallback(text, lang);
+          }
+          return;
+        }
+
+        const url = URL.createObjectURL(blob);
+        objectUrlRef.current = url;
+        const audio = new Audio(url);
+        audioRef.current = audio;
+        setVoiceEngine('edge-neural');
+
+        audio.onended = () => {
+          setIsSpeaking(false);
+          if (objectUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            objectUrlRef.current = null;
+          }
+        };
+
+        audio.onerror = () => {
+          if (objectUrlRef.current === url) {
+            URL.revokeObjectURL(url);
+            objectUrlRef.current = null;
+          }
+          speakWithBrowserFallback(text, lang);
+        };
+
+        await audio.play();
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') {
+          setIsSpeaking(false);
+          return;
+        }
+        speakWithBrowserFallback(text, lang);
+      }
+    },
+    [language, speakWithBrowserFallback, stopSpeaking]
   );
 
   const startListening = useCallback(
-    (onIntent: (result: VoiceIntentResult, transcript: string) => void) => {
-      if (typeof window === 'undefined') return;
-      const win = window as unknown as {
-        SpeechRecognition?: new () => SpeechRecognitionLike;
-        webkitSpeechRecognition?: new () => SpeechRecognitionLike;
-      };
-      const SpeechRecognitionCtor =
-        win.SpeechRecognition || win.webkitSpeechRecognition;
+    (
+      onResolved: (result: VoiceIntentResult, transcript: string) => void
+    ) => {
+      const strings = APP_I18N[language];
+      setVoiceNotice(null);
+      setLastTranscript(null);
 
-      if (!SpeechRecognitionCtor) {
-        setLastTranscript('Voice recognition not supported in this browser.');
+      if (isListening) {
+        stopListening();
         return;
       }
 
-      stopListening();
-      const recognition = new SpeechRecognitionCtor();
-      recognition.lang = LANG_LOCALE_MAP[language] || 'en-IN';
-      recognition.interimResults = false;
-      recognition.maxAlternatives = 1;
+      if (typeof window === 'undefined') return;
+      const win = window as SpeechRecognitionWindow;
+      const RecognitionCtor =
+        win.SpeechRecognition ?? win.webkitSpeechRecognition;
 
-      recognition.onresult = (event: SpeechRecognitionEventLike) => {
-        const result = event.results?.[0]?.[0];
-        const transcript = result?.transcript || '';
-        const confidence =
-          typeof result?.confidence === 'number' ? result.confidence : 0.85;
-        setLastTranscript(transcript);
-        const parsed = parseVoiceIntent(transcript, confidence);
+      if (!RecognitionCtor) {
+        setVoiceNotice(strings.elder.voiceUnavailable);
+        return;
+      }
+
+      stopSpeaking();
+
+      try {
+        const recognition = new RecognitionCtor();
+        recognition.lang = strings.bcp47;
+        recognition.interimResults = false;
+        recognition.maxAlternatives = 3;
+        recognition.continuous = false;
+
+        recognition.onresult = (event) => {
+          const firstResult = event.results?.[0];
+          const transcript = firstResult?.[0]?.transcript ?? '';
+          setLastTranscript(transcript);
+          const parsed = parseVoiceIntent(transcript);
+          stopListening();
+          onResolved(parsed, transcript);
+        };
+
+        recognition.onerror = (event) => {
+          stopListening();
+          if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+            setVoiceNotice(strings.elder.micDeniedNotice);
+          } else if (event.error !== 'aborted') {
+            setVoiceNotice(strings.elder.voiceNotUnderstood);
+          }
+        };
+
+        recognition.onend = () => {
+          if (listenTimeoutRef.current) {
+            clearTimeout(listenTimeoutRef.current);
+            listenTimeoutRef.current = null;
+          }
+          recognitionRef.current = null;
+          setIsListening(false);
+        };
+
+        recognitionRef.current = recognition;
+        setIsListening(true);
+        recognition.start();
+
+        // 8-second safety window per implementation plan
+        listenTimeoutRef.current = setTimeout(() => {
+          stopListening();
+        }, 8000);
+      } catch {
         stopListening();
-        onIntent(parsed, transcript);
-      };
-
-      recognition.onerror = () => {
-        stopListening();
-      };
-
-      recognition.onend = () => {
-        setIsListening(false);
-      };
-
-      recognitionRef.current = recognition;
-      setIsListening(true);
-      recognition.start();
-
-      // 8-second listening window
-      timeoutRef.current = setTimeout(() => {
-        stopListening();
-      }, 8000);
+        setVoiceNotice(strings.elder.voiceUnavailable);
+      }
     },
-    [language, stopListening]
+    [isListening, language, stopListening, stopSpeaking]
   );
 
   return {
     isSpeaking,
     isListening,
-    lastTranscript,
     voiceEngine,
     voiceNotice,
+    lastTranscript,
     setVoiceNotice,
     speak,
     stopSpeaking,

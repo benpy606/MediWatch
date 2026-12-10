@@ -211,37 +211,116 @@ export async function insertAdherenceLogToSupabase(
   return !error;
 }
 
-export async function seedCaregiverDataIfEmpty(
+export async function upsertSingleMedicationToSupabase(
   caregiverId: string,
   patientId: string,
-  defaultMeds: Medication[],
-  defaultLogs: AdherenceLogEntry[]
-): Promise<{ meds: Medication[]; logs: AdherenceLogEntry[] }> {
-  const existingMeds = await fetchMedicationsFromSupabase(caregiverId, patientId);
-  const existingLogs = await fetchAdherenceLogsFromSupabase(caregiverId, patientId);
+  med: Medication
+): Promise<boolean> {
+  return upsertMedicationsToSupabase(caregiverId, patientId, [med]);
+}
 
-  let meds = existingMeds ?? [];
-  let logs = existingLogs ?? [];
+export async function deleteMedicationFromSupabase(
+  caregiverId: string,
+  patientId: string,
+  medId: string
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || !caregiverId || !patientId || !medId) return false;
 
-  if (existingMeds && existingMeds.length === 0 && defaultMeds.length > 0) {
-    await upsertMedicationsToSupabase(caregiverId, patientId, defaultMeds);
-    meds = defaultMeds;
+  const { error } = await supabase
+    .from('medications')
+    .delete()
+    .eq('id', medId)
+    .eq('caregiver_id', caregiverId)
+    .eq('patient_id', patientId);
+
+  return !error;
+}
+
+export interface PairedDevice {
+  id: string;
+  caregiverId: string;
+  patientId: string;
+  deviceName: string;
+  isActive: boolean;
+  pairedAt: string;
+  lastSeenAt: string;
+}
+
+export async function fetchPairedDevices(caregiverId: string): Promise<PairedDevice[]> {
+  const supabase = getSupabaseClient();
+  if (!supabase || !caregiverId) return [];
+
+  const { data, error } = await supabase
+    .from('paired_devices')
+    .select('id, caregiver_id, patient_id, device_name, is_active, paired_at, last_seen_at')
+    .eq('caregiver_id', caregiverId)
+    .eq('is_active', true)
+    .order('paired_at', { ascending: false });
+
+  if (error || !data) return [];
+  return data.map((row) => ({
+    id: row.id as string,
+    caregiverId: row.caregiver_id as string,
+    patientId: row.patient_id as string,
+    deviceName: (row.device_name as string) || 'Elder Device',
+    isActive: Boolean(row.is_active),
+    pairedAt: row.paired_at as string,
+    lastSeenAt: row.last_seen_at as string,
+  }));
+}
+
+export async function revokePairedDevice(
+  caregiverId: string,
+  deviceId: string
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase || !caregiverId || !deviceId) return false;
+
+  const { error } = await supabase
+    .from('paired_devices')
+    .update({ is_active: false })
+    .eq('id', deviceId)
+    .eq('caregiver_id', caregiverId);
+
+  return !error;
+}
+
+export async function validateElderPairing(
+  deviceToken: string
+): Promise<{ valid: boolean; caregiverId?: string; patientId?: string }> {
+  const supabase = getSupabaseClient();
+  if (!supabase || !deviceToken) return { valid: false };
+
+  const { data, error } = await supabase
+    .from('paired_devices')
+    .select('id, caregiver_id, patient_id, is_active')
+    .eq('device_token', deviceToken)
+    .eq('is_active', true)
+    .maybeSingle();
+
+  if (error || !data) {
+    return { valid: false };
   }
 
-  if (existingLogs && existingLogs.length === 0 && defaultLogs.length > 0) {
-    for (const entry of [...defaultLogs].reverse()) {
-      await insertAdherenceLogToSupabase(caregiverId, patientId, entry);
-    }
-    logs = defaultLogs;
-  }
+  void supabase
+    .from('paired_devices')
+    .update({ last_seen_at: new Date().toISOString() })
+    .eq('id', data.id);
 
-  return { meds, logs };
+  return {
+    valid: true,
+    caregiverId: data.caregiver_id as string,
+    patientId: data.patient_id as string,
+  };
 }
 
 export interface PatientSyncCallbacks {
   onProfileChange?: (profile: PatientProfile) => void;
   onMedicationsChange?: () => void;
   onLogsChange?: () => void;
+  onDeviceRevoked?: () => void;
+  deviceId?: string;
 }
 
 export function subscribeToPatientSync(
@@ -297,6 +376,25 @@ export function subscribeToPatientSync(
       },
       () => {
         callbacks.onLogsChange?.();
+      }
+    )
+    .on(
+      'postgres_changes',
+      {
+        event: 'UPDATE',
+        schema: 'public',
+        table: 'paired_devices',
+        filter: `caregiver_id=eq.${caregiverId}`,
+      },
+      (payload) => {
+        const row = payload.new as { id?: string; is_active?: boolean } | undefined;
+        if (
+          callbacks.deviceId &&
+          row?.id === callbacks.deviceId &&
+          row.is_active === false
+        ) {
+          callbacks.onDeviceRevoked?.();
+        }
       }
     )
     .subscribe();

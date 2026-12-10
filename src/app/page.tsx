@@ -19,13 +19,15 @@ import {
   type PatientProfile,
 } from '@/lib/patientProfile';
 import {
+  deleteMedicationFromSupabase,
   fetchAdherenceLogsFromSupabase,
   fetchMedicationsFromSupabase,
   insertAdherenceLogToSupabase,
   replaceMedicationsInSupabase,
-  seedCaregiverDataIfEmpty,
   subscribeToPatientSync,
   updateMedicationStatusInSupabase,
+  upsertSingleMedicationToSupabase,
+  validateElderPairing,
 } from '@/lib/syncService';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
@@ -75,8 +77,8 @@ export default function HomePage() {
   const [activeView, setActiveView] = useState<ActiveView>('elder');
   const [theme, setTheme] = useState<ThemeMode>('amoled');
   const [language, setLanguage] = useState<LanguageCode>('en');
-  const [medications, setMedications] = useState<Medication[]>(INITIAL_MEDICATIONS);
-  const [logs, setLogs] = useState<AdherenceLogEntry[]>(INITIAL_LOGS);
+  const [medications, setMedications] = useState<Medication[]>([]);
+  const [logs, setLogs] = useState<AdherenceLogEntry[]>([]);
   const [simulateMiss, setSimulateMiss] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -88,6 +90,7 @@ export default function HomePage() {
   const [syncContext, setSyncContext] = useState<{
     caregiverId: string;
     patientId: string;
+    deviceId?: string;
   } | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [patientProfile, setPatientProfile] = useState<PatientProfile>(() =>
@@ -193,10 +196,24 @@ export default function HomePage() {
             const parsed = JSON.parse(savedElder) as {
               caregiverId?: string;
               patientId?: string;
+              deviceToken?: string;
+              deviceId?: string;
             };
+            if (parsed.deviceToken) {
+              const validation = await validateElderPairing(parsed.deviceToken);
+              if (!validation.valid) {
+                localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
+                if (mounted) setAppStage('select');
+                return;
+              }
+            }
             if (parsed.caregiverId) {
               const pid = parsed.patientId || patientProfile.patientId;
-              setSyncContext({ caregiverId: parsed.caregiverId, patientId: pid });
+              setSyncContext({
+                caregiverId: parsed.caregiverId,
+                patientId: pid,
+                deviceId: parsed.deviceId,
+              });
               const [remote, remoteMeds, remoteLogs] = await Promise.all([
                 fetchPatientProfileFromSupabase(parsed.caregiverId, pid),
                 fetchMedicationsFromSupabase(parsed.caregiverId, pid),
@@ -237,19 +254,20 @@ export default function HomePage() {
             const caregiverId = session.user.id;
             const pid = patientProfile.patientId;
             setSyncContext({ caregiverId, patientId: pid });
-            const [remoteProfile, seeded] = await Promise.all([
+            const [remoteProfile, remoteMeds, remoteLogs] = await Promise.all([
               fetchPatientProfileFromSupabase(caregiverId, pid),
-              seedCaregiverDataIfEmpty(caregiverId, pid, INITIAL_MEDICATIONS, INITIAL_LOGS),
+              fetchMedicationsFromSupabase(caregiverId, pid),
+              fetchAdherenceLogsFromSupabase(caregiverId, pid),
             ]);
             if (remoteProfile && mounted) {
               setPatientProfile(remoteProfile);
               savePatientProfile(remoteProfile);
             }
-            if (seeded.meds.length > 0 && mounted) {
-              setMedications(seeded.meds);
+            if (remoteMeds && mounted) {
+              setMedications(remoteMeds);
             }
-            if (seeded.logs.length > 0 && mounted) {
-              setLogs(seeded.logs);
+            if (remoteLogs && mounted) {
+              setLogs(remoteLogs);
             }
             setActiveView('caregiver');
             setAppStage('caregiver');
@@ -289,6 +307,14 @@ export default function HomePage() {
     const { caregiverId, patientId } = syncContext;
 
     return subscribeToPatientSync(caregiverId, patientId, {
+      deviceId: syncContext.deviceId,
+      onDeviceRevoked: () => {
+        localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
+        setSyncContext(null);
+        setMedications([]);
+        setLogs([]);
+        setAppStage('select');
+      },
       onProfileChange: (nextProfile) => {
         setPatientProfile(nextProfile);
         savePatientProfile(nextProfile);
@@ -296,7 +322,7 @@ export default function HomePage() {
       onMedicationsChange: () => {
         setIsSyncing(true);
         void fetchMedicationsFromSupabase(caregiverId, patientId).then((remoteMeds) => {
-          if (remoteMeds && remoteMeds.length > 0) {
+          if (remoteMeds) {
             setMedications(remoteMeds);
           }
           setIsSyncing(false);
@@ -636,7 +662,11 @@ export default function HomePage() {
         onBack={() => setAppStage('select')}
         onPaired={(pairingData) => {
           const pid = pairingData.patientId || patientProfile.patientId;
-          setSyncContext({ caregiverId: pairingData.caregiverId, patientId: pid });
+          setSyncContext({
+            caregiverId: pairingData.caregiverId,
+            patientId: pid,
+            deviceId: pairingData.deviceId,
+          });
           setIsSyncing(true);
           void Promise.all([
             fetchPatientProfileFromSupabase(pairingData.caregiverId, pid),
@@ -670,6 +700,33 @@ export default function HomePage() {
         onAuthenticated={() => {
           setActiveView('caregiver');
           setAppStage('caregiver');
+          const supabase = getSupabaseClient();
+          if (!supabase) return;
+          void supabase.auth.getUser().then(({ data: { user } }) => {
+            if (!user) return;
+            const caregiverId = user.id;
+            const pid = patientProfile.patientId;
+            setSyncContext({ caregiverId, patientId: pid });
+            setIsSyncing(true);
+            void Promise.all([
+              fetchPatientProfileFromSupabase(caregiverId, pid),
+              fetchMedicationsFromSupabase(caregiverId, pid),
+              fetchAdherenceLogsFromSupabase(caregiverId, pid),
+            ])
+              .then(([remoteProfile, remoteMeds, remoteLogs]) => {
+                if (remoteProfile) {
+                  setPatientProfile(remoteProfile);
+                  savePatientProfile(remoteProfile);
+                }
+                if (remoteMeds) {
+                  setMedications(remoteMeds);
+                }
+                if (remoteLogs) {
+                  setLogs(remoteLogs);
+                }
+              })
+              .finally(() => setIsSyncing(false));
+          });
         }}
       />
     );
@@ -746,6 +803,26 @@ export default function HomePage() {
             onFileSelected={handleFileSelected}
             onClearScan={handleClearScan}
             onRefillStock={handleRefillStock}
+            onAddMedication={(med) => {
+              setMedications((prev) => [...prev, med]);
+              if (syncContext) {
+                void upsertSingleMedicationToSupabase(
+                  syncContext.caregiverId,
+                  syncContext.patientId,
+                  med
+                );
+              }
+            }}
+            onDeleteMedication={(medId) => {
+              setMedications((prev) => prev.filter((m) => m.id !== medId));
+              if (syncContext) {
+                void deleteMedicationFromSupabase(
+                  syncContext.caregiverId,
+                  syncContext.patientId,
+                  medId
+                );
+              }
+            }}
             onResetSchedule={handleResetSchedule}
             onClearSchedule={handleClearSchedule}
           />

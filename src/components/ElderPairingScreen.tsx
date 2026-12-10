@@ -7,6 +7,8 @@ import { getSupabaseClient } from '@/lib/supabase';
 export interface ElderPairingData {
   patientId: string;
   caregiverId: string;
+  deviceToken: string;
+  deviceId: string;
   pairedAt: string;
 }
 
@@ -42,13 +44,15 @@ export function ElderPairingScreen({
     }
 
     try {
-      const { data, error } = await supabase
-        .from('pairing_codes')
-        .select('id, caregiver_id, patient_id, is_used, expires_at')
-        .eq('code', code)
-        .eq('is_used', false)
-        .gt('expires_at', new Date().toISOString())
-        .maybeSingle();
+      const deviceName =
+        typeof navigator !== 'undefined' && navigator.platform
+          ? `Elder (${navigator.platform})`
+          : 'Elder Device';
+
+      const { data, error } = await supabase.rpc('verify_and_pair_device', {
+        p_code: code,
+        p_device_name: deviceName,
+      });
 
       if (error) {
         setStatus('error');
@@ -56,25 +60,26 @@ export function ElderPairingScreen({
         return;
       }
 
-      if (!data) {
+      const result = data as {
+        ok?: boolean;
+        error?: string;
+        caregiver_id?: string;
+        patient_id?: string;
+        device_token?: string;
+        device_id?: string;
+      } | null;
+
+      if (!result?.ok || !result.caregiver_id || !result.patient_id || !result.device_token || !result.device_id) {
         setStatus('error');
-        setErrorMessage('Invalid or expired pairing code. Please try again.');
+        setErrorMessage(result?.error || 'Invalid or expired pairing code. Please try again.');
         return;
       }
 
-      const { error: updateError } = await supabase
-        .from('pairing_codes')
-        .update({ is_used: true })
-        .eq('id', data.id);
-
-      if (updateError) {
-        // Log RLS/network warning but allow pairing since the code was already verified
-        console.warn('Could not mark pairing code as used:', updateError.message);
-      }
-
       const pairingData: ElderPairingData = {
-        patientId: data.patient_id,
-        caregiverId: data.caregiver_id,
+        patientId: result.patient_id,
+        caregiverId: result.caregiver_id,
+        deviceToken: result.device_token,
+        deviceId: result.device_id,
         pairedAt: new Date().toISOString(),
       };
 

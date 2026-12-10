@@ -52,6 +52,8 @@ interface CaregiverConsoleProps {
   onFileSelected: (fileName: string) => void;
   onClearScan: () => void;
   onRefillStock: (medId: string) => void;
+  onAddMedication: (med: Medication) => void;
+  onDeleteMedication: (medId: string) => void;
   onResetSchedule: () => void;
   onClearSchedule: () => void;
 }
@@ -71,6 +73,8 @@ export function CaregiverConsole({
   onFileSelected,
   onClearScan,
   onRefillStock,
+  onAddMedication,
+  onDeleteMedication,
   onResetSchedule,
   onClearSchedule,
 }: CaregiverConsoleProps) {
@@ -85,6 +89,38 @@ export function CaregiverConsole({
     setTimeout(() => setProfileSaved(false), 2500);
   };
   const s = APP_I18N[language];
+  const [showAddMed, setShowAddMed] = useState(false);
+  const [newMedName, setNewMedName] = useState('');
+  const [newMedDosage, setNewMedDosage] = useState('1 Tablet');
+  const [newMedTime, setNewMedTime] = useState('08:00');
+  const [newMedTimingNote, setNewMedTimingNote] = useState('After Meal');
+  const [newMedStock, setNewMedStock] = useState(14);
+
+  const handleAddMedSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newMedName.trim();
+    if (!trimmed) return;
+    const med: Medication = {
+      id: `med-${Date.now()}`,
+      name: trimmed,
+      dosage: newMedDosage.trim() || '1 Tablet',
+      timingNote: newMedTimingNote.trim() || 'After Meal',
+      scheduledTime: newMedTime || '08:00',
+      pillCue: {
+        shape: 'oval',
+        label: 'White Oval',
+        swatchHex: '#f8fafc',
+        highlightTag: 'bk',
+      },
+      stripCode: `MW-${Math.floor(1000 + Math.random() * 9000)}`,
+      stockLeft: Math.max(1, Number(newMedStock) || 10),
+      lowStockThreshold: 3,
+      status: 'DUE',
+    };
+    onAddMedication(med);
+    setNewMedName('');
+    setShowAddMed(false);
+  };
   const cg = s.caregiver;
 
   const filteredMeds = medications.filter((med) => {
@@ -298,6 +334,13 @@ export function CaregiverConsole({
               <p className="text-sm text-[var(--text-60)]">{cg.inventorySubtitle}</p>
             </div>
             <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAddMed((prev) => !prev)}
+                className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-md bg-[var(--primary)] px-2.5 py-1 text-xs font-semibold text-white hover:opacity-90"
+              >
+                + Add Timing
+              </button>
               <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[var(--text-60)]">
                 {cg.activeMedsBadge(medications.length)}
               </span>
@@ -314,6 +357,61 @@ export function CaregiverConsole({
               )}
             </div>
           </div>
+
+          {showAddMed && (
+            <form
+              onSubmit={handleAddMedSubmit}
+              className="mb-4 grid grid-cols-1 gap-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-3.5 sm:grid-cols-2"
+            >
+              <input
+                type="text"
+                required
+                placeholder="Medicine name (e.g. Metformin)"
+                value={newMedName}
+                onChange={(e) => setNewMedName(e.target.value)}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+              />
+              <input
+                type="text"
+                placeholder="Dosage (e.g. 500mg · 1 Tablet)"
+                value={newMedDosage}
+                onChange={(e) => setNewMedDosage(e.target.value)}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+              />
+              <input
+                type="time"
+                required
+                value={newMedTime}
+                onChange={(e) => setNewMedTime(e.target.value)}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+              />
+              <input
+                type="text"
+                placeholder="Meal timing (e.g. After Breakfast)"
+                value={newMedTimingNote}
+                onChange={(e) => setNewMedTimingNote(e.target.value)}
+                className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+              />
+              <div className="flex items-center gap-2 sm:col-span-2">
+                <input
+                  type="number"
+                  min={1}
+                  max={200}
+                  value={newMedStock}
+                  onChange={(e) => setNewMedStock(Number(e.target.value))}
+                  aria-label="Initial stock count"
+                  className="w-24 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3 py-2 text-xs text-[var(--text-87)] outline-none focus:border-[var(--primary)]"
+                />
+                <span className="text-xs text-[var(--text-60)]">tablets in stock</span>
+                <button
+                  type="submit"
+                  className="ml-auto cursor-pointer rounded-lg bg-[var(--primary)] px-4 py-2 text-xs font-semibold text-white hover:opacity-90"
+                >
+                  Save to Supabase
+                </button>
+              </div>
+            </form>
+          )}
 
           {/* Inventory Filter Bar */}
           {medications.length > 0 && (
