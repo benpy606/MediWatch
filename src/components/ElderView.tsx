@@ -55,6 +55,8 @@ interface ElderViewProps {
   onUnpair?: () => void;
   snoozeUntilMap?: Record<string, number>;
   nowMs?: number;
+  activeReminderBanner?: string | null;
+  onDismissReminderBanner?: () => void;
   isSyncing?: boolean;
 }
 
@@ -87,6 +89,8 @@ export function ElderView({
   onUnpair,
   snoozeUntilMap,
   nowMs,
+  activeReminderBanner,
+  onDismissReminderBanner,
   isSyncing = false,
 }: ElderViewProps) {
   const s = APP_I18N[language];
@@ -216,7 +220,44 @@ export function ElderView({
                   }`}
                 >
                   {locked && <Lock className="h-3 w-3" aria-hidden="true" />}
-                  {locked ? s.status.LOCKED : s.status.UPCOMING}
+                  {locked
+                    ? s.status.LOCKED
+                    : (() => {
+                        if (!nowMs) return s.status.UPCOMING;
+                        const m = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(
+                          med.scheduledTime.trim()
+                        );
+                        if (!m) return s.status.UPCOMING;
+                        let h = parseInt(m[1], 10);
+                        const min = parseInt(m[2], 10);
+                        if (m[3]) {
+                          const p = m[3].toUpperCase();
+                          if (h === 12) h = p === 'AM' ? 0 : 12;
+                          else if (p === 'PM') h += 12;
+                        }
+                        const d = new Date(nowMs);
+                        const target = new Date(
+                          d.getFullYear(),
+                          d.getMonth(),
+                          d.getDate(),
+                          h,
+                          min,
+                          0
+                        ).getTime();
+                        const diffSec = Math.max(
+                          0,
+                          Math.ceil((target - nowMs) / 1000)
+                        );
+                        if (diffSec === 0) return s.status.DUE;
+                        const hrs = Math.floor(diffSec / 3600);
+                        const mins = Math.floor((diffSec % 3600) / 60);
+                        const secs = diffSec % 60;
+                        if (hrs > 0) return `${s.status.UPCOMING} · ${hrs}h ${mins}m`;
+                        return `${s.status.UPCOMING} · ${String(mins).padStart(
+                          2,
+                          '0'
+                        )}:${String(secs).padStart(2, '0')}`;
+                      })()}
                 </button>
               </li>
             );
@@ -381,6 +422,33 @@ export function ElderView({
       ) : (
         /* State C: Active Due / Snoozed / Missed Dose */
         <>
+          {activeReminderBanner && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--primary)] bg-[var(--primary-subtle)] p-4 text-[var(--text-87)]"
+            >
+              <div className="flex items-center gap-3">
+                <Clock
+                  className="h-5 w-5 shrink-0 text-[var(--primary-ink)]"
+                  aria-hidden="true"
+                />
+                <p className="text-sm font-bold text-[var(--primary-ink)]">
+                  {activeReminderBanner}
+                </p>
+              </div>
+              {onDismissReminderBanner && (
+                <button
+                  type="button"
+                  onClick={onDismissReminderBanner}
+                  className="shrink-0 cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-bold text-[var(--primary-ink)] hover:opacity-90"
+                >
+                  Dismiss
+                </button>
+              )}
+            </div>
+          )}
+
           {simulateMiss && (
             <div
               role="alert"

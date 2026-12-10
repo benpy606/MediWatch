@@ -193,15 +193,24 @@ export default function HomePage() {
   }, []);
 
   const voice = useVoiceAssistant(language);
-
-  // 1-second ticker while any medication has an active snooze countdown
-  const hasActiveSnooze = Object.keys(snoozeUntilMap).length > 0;
+  const voiceSpeakRef = useRef(voice.speak);
   useEffect(() => {
-    if (!hasActiveSnooze) return;
+    voiceSpeakRef.current = voice.speak;
+  }, [voice.speak]);
+  const [activeReminderBanner, setActiveReminderBanner] = useState<string | null>(
+    null
+  );
+
+  // 1-second ticker while any medication has an active snooze or upcoming dose
+  const hasActiveTimer =
+    Object.keys(snoozeUntilMap).length > 0 ||
+    medications.some((m) => m.status === 'UPCOMING');
+  useEffect(() => {
+    if (!hasActiveTimer) return;
     setNowMs(Date.now());
     const id = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [hasActiveSnooze]);
+  }, [hasActiveTimer]);
 
   // Schedule reminder, 10-minute snooze wakeup, and 15-minute overdue escalation
   useEffect(() => {
@@ -280,6 +289,9 @@ export default function HomePage() {
         const wokenMed = medications.find((m) => m.id === firstWakeId);
         if (wokenMed && (!remindedMedsRef.current.has(wokenMed.id) || dueToWakeIds.includes(wokenMed.id))) {
           remindedMedsRef.current.add(wokenMed.id);
+          setActiveReminderBanner(
+            `${wokenMed.name} (${wokenMed.scheduledTime}) is due now!`
+          );
           playReminderChime();
           const s = APP_I18N[language];
           const loc = translateMedFields(
@@ -288,7 +300,7 @@ export default function HomePage() {
             wokenMed.timingNote,
             wokenMed.pillCue.label
           );
-          void voice.speak(
+          void voiceSpeakRef.current(
             s.elder.spokenPromptTemplate(
               wokenMed.name,
               loc.dosage,
@@ -301,7 +313,7 @@ export default function HomePage() {
     };
 
     checkTimers();
-    const timer = setInterval(checkTimers, 10000);
+    const timer = setInterval(checkTimers, 5000);
     return () => clearInterval(timer);
   }, [
     medications,
@@ -310,7 +322,6 @@ export default function HomePage() {
     language,
     triggerEscalation,
     playReminderChime,
-    voice,
   ]);
 
   const handleUpdatePatientProfile = (next: PatientProfile) => {
@@ -982,6 +993,8 @@ export default function HomePage() {
             onOpenCaregiver={() => setActiveView('caregiver')}
             snoozeUntilMap={snoozeUntilMap}
             nowMs={nowMs}
+            activeReminderBanner={activeReminderBanner}
+            onDismissReminderBanner={() => setActiveReminderBanner(null)}
             isSyncing={isSyncing}
             onUnpair={() => {
               localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
