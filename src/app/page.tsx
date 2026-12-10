@@ -704,7 +704,9 @@ export default function HomePage() {
     const strings = APP_I18N[language];
     setLockoutWarning(null);
     voice.startListening((result) => {
-      if (result.confidence < 0.7 || result.intent === 'UNKNOWN') {
+      const hasLowExplicitConfidence =
+        result.confidence > 0 && result.confidence < 0.7;
+      if (result.intent === 'UNKNOWN' || hasLowExplicitConfidence) {
         voice.setVoiceNotice(strings.elder.voiceNotUnderstood);
         return;
       }
@@ -828,7 +830,7 @@ export default function HomePage() {
 
   const handleMarkNotTaken = (medId: string, speakConfirm = false) => {
     const target = medications.find((m) => m.id === medId);
-    if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
+    if (!target) return;
 
     setLockoutWarning(null);
     stopAlarm();
