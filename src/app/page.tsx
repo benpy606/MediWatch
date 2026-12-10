@@ -325,7 +325,7 @@ export default function HomePage() {
       });
     };
 
-    const intervalId = setInterval(refreshFromSupabase, 5000);
+    const intervalId = setInterval(refreshFromSupabase, 2000);
 
     const unsubscribe = subscribeToPatientSync(caregiverId, patientId, {
       deviceId: syncContext.deviceId,
@@ -837,7 +837,11 @@ export default function HomePage() {
             onClearScan={handleClearScan}
             onRefillStock={handleRefillStock}
             onAddMedication={(med) => {
-              setMedications((prev) => [...prev, med]);
+              setMedications((prev) =>
+                prev.some((m) => m.id === med.id)
+                  ? prev.map((m) => (m.id === med.id ? med : m))
+                  : [...prev, med]
+              );
               if (syncContext) {
                 void upsertSingleMedicationToSupabase(
                   syncContext.caregiverId,

@@ -90,6 +90,7 @@ export function CaregiverConsole({
   };
   const s = APP_I18N[language];
   const [showAddMed, setShowAddMed] = useState(false);
+  const [editingMedId, setEditingMedId] = useState<string | null>(null);
   const [newMedName, setNewMedName] = useState('');
   const [newMedDosage, setNewMedDosage] = useState('1 Tablet');
   const [newMedTime, setNewMedTime] = useState('08:00');
@@ -100,25 +101,28 @@ export function CaregiverConsole({
     e.preventDefault();
     const trimmed = newMedName.trim();
     if (!trimmed) return;
+    const existing = editingMedId ? medications.find((m) => m.id === editingMedId) : null;
     const med: Medication = {
-      id: `med-${Date.now()}`,
+      id: existing ? existing.id : `med-${Date.now()}`,
       name: trimmed,
       dosage: newMedDosage.trim() || '1 Tablet',
       timingNote: newMedTimingNote.trim() || 'After Meal',
       scheduledTime: newMedTime || '08:00',
-      pillCue: {
+      pillCue: existing?.pillCue ?? {
         shape: 'oval',
         label: 'White Oval',
         swatchHex: '#f8fafc',
         highlightTag: 'bk',
       },
-      stripCode: `MW-${Math.floor(1000 + Math.random() * 9000)}`,
+      stripCode: existing?.stripCode ?? `MW-${Math.floor(1000 + Math.random() * 9000)}`,
       stockLeft: Math.max(1, Number(newMedStock) || 10),
-      lowStockThreshold: 3,
-      status: 'DUE',
+      lowStockThreshold: existing?.lowStockThreshold ?? 3,
+      status: existing?.status ?? 'DUE',
+      lockedUntil: existing?.lockedUntil,
     };
     onAddMedication(med);
     setNewMedName('');
+    setEditingMedId(null);
     setShowAddMed(false);
   };
   const cg = s.caregiver;
@@ -592,7 +596,33 @@ export function CaregiverConsole({
                           )}
                         </td>
                         <td className="px-4 py-3.5 text-right">
-                          {renderStatusBadge(med)}
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {renderStatusBadge(med)}
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingMedId(med.id);
+                                setNewMedName(med.name);
+                                setNewMedDosage(med.dosage);
+                                setNewMedTime(med.scheduledTime);
+                                setNewMedTimingNote(med.timingNote);
+                                setNewMedStock(med.stockLeft);
+                                setShowAddMed(true);
+                              }}
+                              aria-label={`Edit ${med.name}`}
+                              className="inline-flex min-h-[28px] cursor-pointer items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
+                            >
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => onDeleteMedication(med.id)}
+                              aria-label={`Delete ${med.name}`}
+                              className="inline-flex min-h-[28px] cursor-pointer items-center rounded-md border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-400 hover:bg-red-500/20"
+                            >
+                              <Trash2 className="h-3 w-3" aria-hidden="true" />
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );
