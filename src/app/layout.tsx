@@ -18,6 +18,7 @@ export const metadata: Metadata = {
   title: "MediWatch — Elder Medication Adherence & Caregiver Console",
   description:
     "Zero-clutter elder medication assistant and real-time caregiver adherence console with multilingual voice readiness, Rx OCR, and refill escalation.",
+  manifest: "/manifest.json",
 };
 
 export const viewport: Viewport = {
