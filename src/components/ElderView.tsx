@@ -190,6 +190,51 @@ export function ElderView({
     .filter((m) => m.id !== effectiveMed?.id && m.status !== 'TAKEN')
     .slice(0, 3);
 
+  const scheduledDiff = (() => {
+    if (!effectiveMed || !nowMs) return null;
+    const trimmed = effectiveMed.scheduledTime.trim();
+    let schedMinutes: number | null = null;
+    const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+    if (match24) {
+      const h = parseInt(match24[1], 10);
+      const m = parseInt(match24[2], 10);
+      if (h >= 0 && h < 24 && m >= 0 && m < 60) schedMinutes = h * 60 + m;
+    } else {
+      const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
+      if (match12) {
+        let h = parseInt(match12[1], 10);
+        const m = parseInt(match12[2], 10);
+        const period = match12[3].toUpperCase();
+        if (h === 12) h = period === 'AM' ? 0 : 12;
+        else if (period === 'PM') h += 12;
+        if (h >= 0 && h < 24 && m >= 0 && m < 60) schedMinutes = h * 60 + m;
+      }
+    }
+    if (schedMinutes === null) return null;
+    const now = new Date(nowMs);
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    return schedMinutes - nowMinutes;
+  })();
+
+  const isEarlyLocked =
+    !isShowingPreview &&
+    Boolean(effectiveMed) &&
+    effectiveMed?.status !== 'SNOOZED' &&
+    effectiveMed?.status !== 'NOT_TAKEN' &&
+    !simulateMiss &&
+    scheduledDiff !== null &&
+    scheduledDiff > 30;
+
+  const isTimeOverdue =
+    !isShowingPreview &&
+    Boolean(effectiveMed) &&
+    effectiveMed?.status !== 'SNOOZED' &&
+    effectiveMed?.status !== 'NOT_TAKEN' &&
+    scheduledDiff !== null &&
+    scheduledDiff < -15;
+
+  const isOverdue = (simulateMiss || isTimeOverdue) && !isShowingPreview;
+
   const activeUndo = lastUndo ?? previewUndo;
   const undoBannerText = activeUndo
     ? `${activeUndo.medName} — ${
@@ -433,7 +478,7 @@ export function ElderView({
       {(formattedPatientName || nowMs) && (
         <div className="flex items-center justify-between gap-3 px-1">
           {formattedPatientName ? (
-            <p className="text-base font-semibold text-[var(--text-87)]">
+            <p className="text-2xl font-semibold text-[var(--text-87)] sm:text-3xl">
               {t.greetingPrefix}{' '}
               <span className="text-[var(--primary-ink)]">
                 {formattedPatientName}
@@ -693,8 +738,10 @@ export function ElderView({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-bold tracking-wider ${
-                  simulateMiss && !isShowingPreview
+                  isOverdue
                     ? 'border-[var(--error)] bg-[var(--error-strong)] text-[var(--error-ink)]'
+                    : isEarlyLocked
+                    ? 'border-[var(--jeans)] bg-[var(--jeans-subtle)] text-[var(--jeans-ink)]'
                     : effectiveMed.status === 'SNOOZED'
                     ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
                     : effectiveMed.status === 'NOT_TAKEN'
@@ -702,8 +749,11 @@ export function ElderView({
                     : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
                 }`}
               >
-                {simulateMiss && !isShowingPreview
+                {isEarlyLocked && <Lock className="h-3.5 w-3.5" aria-hidden="true" />}
+                {isOverdue
                   ? s.status.missedOverdue
+                  : isEarlyLocked
+                  ? s.status.LOCKED
                   : effectiveMed.status === 'SNOOZED'
                   ? (() => {
                       const until = snoozeUntilMap?.[effectiveMed.id];
@@ -782,12 +832,6 @@ export function ElderView({
                     {effectiveMed.stripCode}
                   </p>
                 </div>
-                <span
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--jeans-ink)]"
-                  aria-hidden="true"
-                >
-                  <ScanLine className="h-5 w-5" />
-                </span>
               </div>
             </div>
 
@@ -911,7 +955,12 @@ export function ElderView({
             <button
               type="button"
               onClick={handleEffectiveTaken}
-              className="flex h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[var(--success)] px-6 text-xl font-bold tracking-wide text-[var(--success-on-solid)] transition-colors duration-200 hover:opacity-95"
+              disabled={isEarlyLocked}
+              className={`flex h-16 w-full items-center justify-center gap-3 rounded-2xl bg-[var(--success)] px-6 text-xl font-bold tracking-wide text-[var(--success-on-solid)] transition-colors duration-200 ${
+                isEarlyLocked
+                  ? 'cursor-not-allowed opacity-50'
+                  : 'cursor-pointer hover:opacity-95'
+              }`}
             >
               <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
               <span>{t.iTookThis}</span>

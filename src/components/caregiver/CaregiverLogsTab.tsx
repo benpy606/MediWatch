@@ -1,15 +1,20 @@
 'use client';
 
-import { Terminal } from 'lucide-react';
+import { Terminal, Trash2 } from 'lucide-react';
 import { APP_I18N } from '@/lib/i18n';
 import type { AdherenceLogEntry, LanguageCode } from '@/lib/mockMeds';
 
 interface CaregiverLogsTabProps {
   language: LanguageCode;
   logs: AdherenceLogEntry[];
+  onClearLogs: () => void;
 }
 
-export function CaregiverLogsTab({ language, logs }: CaregiverLogsTabProps) {
+export function CaregiverLogsTab({
+  language,
+  logs,
+  onClearLogs,
+}: CaregiverLogsTabProps) {
   const s = APP_I18N[language];
   const cg = s.caregiver;
 
@@ -22,9 +27,21 @@ export function CaregiverLogsTab({ language, logs }: CaregiverLogsTabProps) {
             {cg.logTitle}
           </h2>
         </div>
-        <span className="font-mono text-xs text-[var(--text-60)]">
-          {cg.liveStreamEvents(logs.length)}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="font-mono text-xs text-[var(--text-60)]">
+            {cg.liveStreamEvents(logs.length)}
+          </span>
+          {logs.length > 0 && (
+            <button
+              type="button"
+              onClick={onClearLogs}
+              className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs font-semibold text-[var(--text-87)] transition-colors hover:border-[var(--error)] hover:bg-[var(--error-subtle)] hover:text-[var(--error-ink)]"
+            >
+              <Trash2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Clear Logs</span>
+            </button>
+          )}
+        </div>
       </div>
 
       <div className="max-h-[460px] overflow-y-auto rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-4 font-mono text-xs">

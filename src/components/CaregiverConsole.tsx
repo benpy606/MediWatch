@@ -56,6 +56,7 @@ interface CaregiverConsoleProps {
   onDeleteMedication: (medId: string) => void;
   onResetSchedule: () => void;
   onClearSchedule: () => void;
+  onClearLogs: () => void;
 }
 
 export function CaregiverConsole({
@@ -78,6 +79,7 @@ export function CaregiverConsole({
   onDeleteMedication,
   onResetSchedule,
   onClearSchedule,
+  onClearLogs,
 }: CaregiverConsoleProps) {
   const s = APP_I18N[language];
   const cg = s.caregiver;
@@ -213,7 +215,7 @@ export function CaregiverConsole({
       id: 'medications',
       label: 'Medications',
       icon: Pill,
-      badge: attentionCount > 0 ? attentionCount : undefined,
+      badge: medications.length > 0 ? medications.length : undefined,
     },
     { id: 'patient', label: 'Patient & Pairing', icon: UserCog },
     {
@@ -377,7 +379,11 @@ export function CaregiverConsole({
       )}
 
       {activeTab === 'logs' && (
-        <CaregiverLogsTab language={language} logs={logs} />
+        <CaregiverLogsTab
+          language={language}
+          logs={logs}
+          onClearLogs={onClearLogs}
+        />
       )}
 
       {/* Add / Edit Medication Modal */}

@@ -1303,6 +1303,7 @@ export default function HomePage() {
             }}
             onResetSchedule={handleResetSchedule}
             onClearSchedule={handleClearSchedule}
+            onClearLogs={() => setLogs([])}
           />
         )}
       </main>
