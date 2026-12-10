@@ -44,12 +44,11 @@ export function Navbar({
         {/* Left: Wordmark + Active Mode Badge + Patient Token */}
         <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5">
           <div className="flex items-center gap-2">
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]"
-              aria-hidden="true"
-            >
-              <Activity className="h-5 w-5" />
-            </span>
+            <img
+              src="/icon-512.jpg"
+              alt="MediWatch logo"
+              className="h-9 w-9 shrink-0 rounded-lg border border-[var(--border-subtle)] object-cover"
+            />
             <span className="whitespace-nowrap text-lg font-bold tracking-tight text-[var(--text-87)]">
               MediWatch
             </span>

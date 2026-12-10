@@ -15,9 +15,11 @@ export function ModeSelector({
     <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 py-12 text-[var(--text-87)]">
       <div className="w-full max-w-2xl space-y-8">
         <div className="flex flex-col items-center text-center">
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]">
-            <Activity className="h-7 w-7" />
-          </div>
+          <img
+            src="/icon-512.jpg"
+            alt="MediWatch logo"
+            className="mb-4 h-16 w-16 rounded-2xl border border-[var(--border-subtle)] object-cover shadow-sm"
+          />
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
             MediWatch
           </h1>
