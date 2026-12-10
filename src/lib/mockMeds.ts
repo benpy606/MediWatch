@@ -186,8 +186,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-cardiac-ecosprin',
         name: 'Tablet Ecosprin 75mg',
         dosage: '1 Tablet',
-        timingNote: 'After Lunch',
-        scheduledTime: '01:30 PM',
+        timingNote: 'Morning',
+        scheduledTime: '08:00 AM',
         pillCue: {
           shape: 'round',
           label: 'Yellow Enteric Round Tablet',
@@ -206,8 +206,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-cardiac-telma',
         name: 'Tablet Telma 40mg',
         dosage: '1 Tablet',
-        timingNote: 'Before Dinner',
-        scheduledTime: '08:00 PM',
+        timingNote: 'Evening',
+        scheduledTime: '06:00 PM',
         pillCue: {
           shape: 'round',
           label: 'Small White Round Tablet',
@@ -227,8 +227,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-cardiac-atorva',
         name: 'Tablet Atorva 10mg',
         dosage: '1 Tablet',
-        timingNote: 'Bedtime',
-        scheduledTime: '10:00 PM',
+        timingNote: 'Night',
+        scheduledTime: '09:00 PM',
         pillCue: {
           shape: 'oval',
           label: 'White Oval Film-Coated',
@@ -257,8 +257,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-fever-dolo',
         name: 'Tablet Dolo 650mg',
         dosage: '1 Tablet',
-        timingNote: 'After Lunch',
-        scheduledTime: '01:30 PM',
+        timingNote: 'Morning',
+        scheduledTime: '08:00 AM',
         pillCue: {
           shape: 'oval',
           label: 'White Oval Tablet',
@@ -277,8 +277,8 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-fever-pan-d',
         name: 'Cap. Pan-D',
         dosage: '1 Capsule',
-        timingNote: 'Before Dinner',
-        scheduledTime: '07:30 PM',
+        timingNote: 'Evening',
+        scheduledTime: '06:00 PM',
         pillCue: {
           shape: 'capsule',
           label: 'Amber & Cream Capsule',
@@ -297,7 +297,7 @@ export const RX_PRESETS: RxPreset[] = [
         id: 'rx-fever-becosules',
         name: 'Cap. Becosules-Z',
         dosage: '1 Capsule',
-        timingNote: 'After Dinner',
+        timingNote: 'Night',
         scheduledTime: '09:00 PM',
         pillCue: {
           shape: 'capsule',

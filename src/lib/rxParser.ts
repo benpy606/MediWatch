@@ -11,22 +11,22 @@ const FREQUENCY_PATTERNS: Array<{
   {
     regex: /\b(1\s*[-/]\s*1\s*[-/]\s*1|tds|tid|thrice\s+daily)\b/i,
     times: ['08:00 AM', '01:30 PM', '09:00 PM'],
-    label: '1-1-1 (TDS)',
+    label: 'Morning, Evening, Night',
   },
   {
     regex: /\b(1\s*[-/]\s*0\s*[-/]\s*1|bd|bid|twice\s+daily)\b/i,
     times: ['08:00 AM', '09:00 PM'],
-    label: '1-0-1 (BD)',
+    label: 'Morning, Night',
   },
   {
     regex: /\b(0\s*[-/]\s*0\s*[-/]\s*1|hs|bedtime|night\s+only)\b/i,
     times: ['09:00 PM'],
-    label: '0-0-1 (Night)',
+    label: 'Night',
   },
   {
     regex: /\b(1\s*[-/]\s*0\s*[-/]\s*0|od|once\s+daily|morning)\b/i,
     times: ['08:00 AM'],
-    label: '1-0-0 (OD)',
+    label: 'Morning',
   },
   {
     regex: /\b(sos|as\s+needed|when\s+required)\b/i,

@@ -1243,12 +1243,6 @@ export default function HomePage() {
             onUndoLastAction={handleUndoLastAction}
             onAlertFamily={handleAlertFamily}
             onCancelAlertFamily={handleCancelAlertFamily}
-            onOpenCaregiver={() => {
-              stopAlarm();
-              voice.stopSpeaking();
-              voice.stopListening();
-              setActiveView('caregiver');
-            }}
             snoozeUntilMap={snoozeUntilMap}
             nowMs={nowMs}
             activeReminderBanner={isElderModeActive ? activeReminderBanner : null}

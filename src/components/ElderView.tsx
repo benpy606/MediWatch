@@ -101,7 +101,6 @@ interface ElderViewProps {
   onUndoLastAction: () => void;
   onAlertFamily: () => void;
   onCancelAlertFamily: () => void;
-  onOpenCaregiver: () => void;
   onUnpair?: () => void;
   snoozeUntilMap?: Record<string, number>;
   nowMs?: number;
@@ -138,7 +137,6 @@ export function ElderView({
   onUndoLastAction,
   onAlertFamily,
   onCancelAlertFamily,
-  onOpenCaregiver,
   onUnpair,
   snoozeUntilMap,
   nowMs,
@@ -580,14 +578,6 @@ export function ElderView({
               >
                 <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{t.previewDoseButton}</span>
-              </button>
-              <button
-                type="button"
-                onClick={onOpenCaregiver}
-                className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
-              >
-                <Lock className="h-4 w-4 shrink-0 text-[var(--jeans-ink)]" aria-hidden="true" />
-                <span>{t.openCaregiverAction}</span>
               </button>
             </div>
           </article>
