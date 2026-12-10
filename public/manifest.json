@@ -1,26 +1,33 @@
 {
   "id": "/",
-  "name": "MediWatch — Elder Medication Adherence & Caregiver Console",
+  "name": "MediWatch",
   "short_name": "MediWatch",
   "description": "Zero-clutter elder medication assistant and real-time caregiver adherence console with multilingual voice readiness, Rx OCR, and refill escalation.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F1F2F6",
-  "theme_color": "#2673DD",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["medical", "health", "utilities"],
   "icons": [
     {
-      "src": "/icon-512.jpg",
-      "sizes": "512x512",
-      "type": "image/jpeg",
-      "purpose": "any maskable"
-    }
-  ],
-  "screenshots": [
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
     {
-      "src": "/sample-rx-cardiac.png",
+      "src": "/icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
