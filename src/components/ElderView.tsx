@@ -1,0 +1,524 @@
+'use client';
+
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  Lock,
+  Mic,
+  PhoneCall,
+  RotateCcw,
+  ScanLine,
+  Volume2,
+  WifiOff,
+  XCircle,
+} from 'lucide-react';
+import { APP_I18N, LANGUAGE_OPTIONS, translateMedFields } from '@/lib/i18n';
+import type { LanguageCode, Medication } from '@/lib/mockMeds';
+import { PillGlyph } from './PillIllustration';
+
+export interface UndoBannerInfo {
+  medName: string;
+  actionType: 'taken' | 'snoozed' | 'not_taken';
+}
+
+interface ElderViewProps {
+  medications: Medication[];
+  language: LanguageCode;
+  onChangeLanguage: (lang: LanguageCode) => void;
+  simulateMiss: boolean;
+  isOffline: boolean;
+  isSpeaking: boolean;
+  isListeningStub: boolean;
+  voiceNotice: string | null;
+  emergencySent: boolean;
+  lastUndo: UndoBannerInfo | null;
+  onReadAloud: (med: Medication) => void;
+  onToggleListenStub: () => void;
+  onMarkTaken: (medId: string) => void;
+  onSnooze: (medId: string) => void;
+  onMarkNotTaken: (medId: string) => void;
+  onUndoLastAction: () => void;
+  onAlertFamily: () => void;
+  onCancelAlertFamily: () => void;
+  onOpenCaregiver: () => void;
+}
+
+export function ElderView({
+  medications,
+  language,
+  onChangeLanguage,
+  simulateMiss,
+  isOffline,
+  isSpeaking,
+  isListeningStub,
+  voiceNotice,
+  emergencySent,
+  lastUndo,
+  onReadAloud,
+  onToggleListenStub,
+  onMarkTaken,
+  onSnooze,
+  onMarkNotTaken,
+  onUndoLastAction,
+  onAlertFamily,
+  onCancelAlertFamily,
+  onOpenCaregiver,
+}: ElderViewProps) {
+  const s = APP_I18N[language];
+  const t = s.elder;
+
+  const currentMed = medications.find((m) =>
+    ['DUE', 'SNOOZED', 'MISSED', 'NOT_TAKEN'].includes(m.status)
+  );
+
+  const upcomingMeds = medications
+    .filter((m) => m.id !== currentMed?.id && m.status !== 'TAKEN')
+    .slice(0, 3);
+
+  const undoBannerText = lastUndo
+    ? `${lastUndo.medName} — ${
+        lastUndo.actionType === 'taken'
+          ? s.status.TAKEN
+          : lastUndo.actionType === 'snoozed'
+          ? s.status.snoozed10m
+          : s.status.NOT_TAKEN
+      }`
+    : null;
+
+  const renderEmergencyFooter = () => (
+    <div className="pt-1">
+      <button
+        type="button"
+        onClick={onAlertFamily}
+        disabled={emergencySent}
+        className={`flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl border px-5 py-3.5 text-base font-bold tracking-wide transition-colors duration-200 ${
+          emergencySent
+            ? 'cursor-default border-[var(--error)] bg-[var(--error)] text-[var(--error-on-solid)]'
+            : 'cursor-pointer border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)] hover:bg-[var(--error-strong)]'
+        }`}
+      >
+        <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <span>{t.alertFamily}</span>
+      </button>
+
+      {emergencySent && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--error)] bg-[var(--error-subtle)] p-3.5"
+        >
+          <div className="min-w-0 text-left">
+            <p className="text-sm font-bold text-[var(--error-ink)]">
+              {t.alertSentTitle}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--text-60)]">
+              {t.alertSentBody}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onCancelAlertFamily}
+            className="min-h-[40px] shrink-0 cursor-pointer rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-1.5 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+          >
+            {t.cancelAlert}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+
+  const renderUpcomingSection = () =>
+    upcomingMeds.length > 0 ? (
+      <section
+        aria-label={t.upcomingToday}
+        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5"
+      >
+        <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-60)]">
+          {t.upcomingToday}
+        </h2>
+        <ul className="divide-y divide-[var(--border-subtle)]">
+          {upcomingMeds.map((med) => {
+            const locked = med.status === 'LOCKED';
+            const medLoc = translateMedFields(
+              language,
+              med.dosage,
+              med.timingNote,
+              med.pillCue.label
+            );
+            return (
+              <li
+                key={med.id}
+                className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  <PillGlyph
+                    shape={med.pillCue.shape}
+                    swatchHex={med.pillCue.swatchHex}
+                    size="sm"
+                  />
+                  <div className="min-w-0">
+                    <p
+                      className="truncate text-base font-semibold text-[var(--text-87)]"
+                      title={med.name}
+                    >
+                      {med.name}
+                    </p>
+                    <p className="font-mono text-xs tabular-nums text-[var(--text-60)]">
+                      {med.scheduledTime} • {medLoc.timingNote}
+                    </p>
+                  </div>
+                </div>
+
+                <span
+                  className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-xs font-semibold ${
+                    locked
+                      ? 'bg-[var(--jeans-subtle)] text-[var(--jeans-ink)]'
+                      : 'bg-[var(--bg-elevated)] text-[var(--text-60)]'
+                  }`}
+                >
+                  {locked && <Lock className="h-3 w-3" aria-hidden="true" />}
+                  {locked ? s.status.LOCKED : s.status.UPCOMING}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    ) : null;
+
+  const currentMedLoc = currentMed
+    ? translateMedFields(
+        language,
+        currentMed.dosage,
+        currentMed.timingNote,
+        currentMed.pillCue.label
+      )
+    : null;
+
+  return (
+    <section
+      aria-label={s.navbar.elderView}
+      className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 py-6 sm:py-8"
+    >
+      {/* Mobile Language Bar */}
+      <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 md:hidden">
+        <span className="px-2 text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
+          {s.common.languageLabel}
+        </span>
+        <div
+          className="flex items-center gap-1"
+          role="group"
+          aria-label={s.common.languageLabel}
+        >
+          {LANGUAGE_OPTIONS.map((opt) => (
+            <button
+              key={opt.code}
+              type="button"
+              onClick={() => onChangeLanguage(opt.code)}
+              aria-pressed={language === opt.code}
+              className={`min-h-[44px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors duration-200 ${
+                language === opt.code
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'text-[var(--text-60)] hover:bg-[var(--bg-hover)]'
+              }`}
+            >
+              {opt.short}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Offline Status Banner */}
+      {isOffline && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center gap-3 rounded-xl border border-[var(--warning)] bg-[var(--warning-subtle)] px-4 py-3 text-sm"
+        >
+          <WifiOff
+            className="h-5 w-5 shrink-0 text-[var(--warning-ink)]"
+            aria-hidden="true"
+          />
+          <span className="font-medium text-[var(--warning-ink)]">
+            {t.offlineBanner}
+          </span>
+        </div>
+      )}
+
+      {/* Undo Banner */}
+      {undoBannerText && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="flex items-center justify-between gap-3 rounded-xl border border-[var(--success)] bg-[var(--success-subtle)] px-4 py-3"
+        >
+          <div className="flex min-w-0 items-center gap-2.5">
+            <CheckCircle2
+              className="h-5 w-5 shrink-0 text-[var(--success-ink)]"
+              aria-hidden="true"
+            />
+            <span className="truncate text-sm font-semibold text-[var(--text-87)]">
+              {undoBannerText}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onUndoLastAction}
+            className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            {s.common.undo}
+          </button>
+        </div>
+      )}
+
+      {/* State A: Empty Schedule */}
+      {medications.length === 0 ? (
+        <>
+          <article className="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center">
+            <span
+              className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--jeans-ink)]"
+              aria-hidden="true"
+            >
+              <ScanLine className="h-6 w-6" />
+            </span>
+            <h1 className="text-2xl font-bold text-[var(--text-87)]">
+              {t.emptyScheduleTitle}
+            </h1>
+            <p className="mt-2 max-w-md text-base leading-relaxed text-[var(--text-60)]">
+              {t.emptyScheduleBody}
+            </p>
+            <button
+              type="button"
+              onClick={onOpenCaregiver}
+              className="mt-5 inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-white transition-colors duration-200 hover:opacity-95"
+            >
+              <span>{t.openCaregiverAction}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </article>
+          {renderEmergencyFooter()}
+        </>
+      ) : !currentMed || !currentMedLoc ? (
+        /* State B: All Current Doses Complete */
+        <>
+          <article className="rounded-2xl border border-[var(--success)] bg-[var(--bg-panel)] p-6 text-center">
+            <span
+              className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success-ink)]"
+              aria-hidden="true"
+            >
+              <CheckCircle2 className="h-6 w-6" />
+            </span>
+            <h1 className="text-2xl font-bold text-[var(--text-87)] sm:text-3xl">
+              {t.allCaughtUpTitle}
+            </h1>
+            <p className="mt-2 text-base leading-relaxed text-[var(--text-60)]">
+              {t.allCaughtUpBody}
+            </p>
+          </article>
+
+          {renderUpcomingSection()}
+          {renderEmergencyFooter()}
+        </>
+      ) : (
+        /* State C: Active Due / Snoozed / Missed Dose */
+        <>
+          {simulateMiss && (
+            <div
+              role="alert"
+              aria-live="assertive"
+              className="flex items-start gap-3 rounded-2xl border border-[var(--error)] bg-[var(--error-subtle)] p-4 text-[var(--text-87)]"
+            >
+              <AlertTriangle
+                className="mt-0.5 h-6 w-6 shrink-0 text-[var(--error-ink)]"
+                aria-hidden="true"
+              />
+              <div className="space-y-1">
+                <p className="text-base font-bold text-[var(--error-ink)]">
+                  {t.escalationBannerTitle}
+                </p>
+                <p className="text-sm leading-relaxed text-[var(--text-60)]">
+                  {t.escalationBannerBody}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Current Due Dose Card */}
+          <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-bold tracking-wider ${
+                  simulateMiss
+                    ? 'border-[var(--error)] bg-[var(--error-strong)] text-[var(--error-ink)]'
+                    : currentMed.status === 'SNOOZED'
+                    ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
+                    : currentMed.status === 'NOT_TAKEN'
+                    ? 'border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)]'
+                    : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
+                }`}
+              >
+                {simulateMiss
+                  ? s.status.missedOverdue
+                  : currentMed.status === 'SNOOZED'
+                  ? s.status.snoozed10m
+                  : currentMed.status === 'NOT_TAKEN'
+                  ? s.status.NOT_TAKEN
+                  : s.status.DUE}
+              </span>
+              <span className="font-mono text-lg font-bold tabular-nums text-[var(--text-87)]">
+                {currentMed.scheduledTime}
+              </span>
+            </div>
+
+            <div className="mt-4 space-y-1.5">
+              <h1 className="break-words text-3xl font-bold leading-tight tracking-tight text-[var(--text-87)] sm:text-4xl">
+                {currentMed.name}
+              </h1>
+              <p className="text-lg font-medium text-[var(--text-60)] sm:text-xl">
+                {currentMedLoc.dosage} • {currentMedLoc.timingNote}
+              </p>
+            </div>
+
+            {currentMed.stockLeft === 0 && (
+              <div
+                role="alert"
+                className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--warning)] bg-[var(--warning-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--warning-ink)]"
+              >
+                <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t.outOfStockWarning}</span>
+              </div>
+            )}
+
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3">
+                <PillGlyph
+                  shape={currentMed.pillCue.shape}
+                  swatchHex={currentMed.pillCue.swatchHex}
+                  size="md"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
+                    {t.visualCue}
+                  </p>
+                  <p
+                    className="truncate text-sm font-semibold text-[var(--text-87)]"
+                    title={currentMedLoc.pillLabel}
+                  >
+                    {currentMedLoc.pillLabel}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
+                    {t.stripMatch}
+                  </p>
+                  <p
+                    className="truncate font-mono text-sm font-semibold text-[var(--text-87)]"
+                    title={currentMed.stripCode}
+                  >
+                    {currentMed.stripCode}
+                  </p>
+                </div>
+                <span
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--jeans-ink)]"
+                  aria-hidden="true"
+                >
+                  <ScanLine className="h-5 w-5" />
+                </span>
+              </div>
+            </div>
+
+            {/* TODO: BRANCH_FEATURE feat/voice-and-lockout */}
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => onReadAloud(currentMed)}
+                className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-base font-semibold transition-colors duration-200 ${
+                  isSpeaking
+                    ? 'border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-ink)]'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
+                }`}
+              >
+                <Volume2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{isSpeaking ? t.readingAloud : t.readAloud}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={onToggleListenStub}
+                aria-pressed={isListeningStub}
+                className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-base font-semibold transition-colors duration-200 ${
+                  isListeningStub
+                    ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
+                    : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)] hover:bg-[var(--primary-strong)]'
+                }`}
+              >
+                <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{t.tapToSpeak}</span>
+              </button>
+            </div>
+
+            {isListeningStub && (
+              <p
+                aria-live="polite"
+                className="mt-3 rounded-lg border border-[var(--primary)] bg-[var(--primary-subtle)] px-3 py-2 text-center text-sm font-medium text-[var(--primary-ink)]"
+              >
+                {t.listeningHint}
+              </p>
+            )}
+
+            {voiceNotice && (
+              <p
+                role="status"
+                aria-live="polite"
+                className="mt-3 rounded-lg border border-[var(--warning)] bg-[var(--warning-subtle)] px-3 py-2 text-center text-xs font-medium text-[var(--warning-ink)]"
+              >
+                {voiceNotice}
+              </p>
+            )}
+          </article>
+
+          {/* Primary Giant Action Stack */}
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => onMarkTaken(currentMed.id)}
+              className="flex h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[var(--success)] px-6 text-xl font-bold tracking-wide text-[var(--success-on-solid)] transition-colors duration-200 hover:opacity-95"
+            >
+              <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
+              <span>{t.iTookThis}</span>
+            </button>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => onSnooze(currentMed.id)}
+                className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-4 py-3 text-base font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+              >
+                <Clock className="h-5 w-5 shrink-0 text-[var(--warning-ink)]" aria-hidden="true" />
+                <span>{t.remindMeLater}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onMarkNotTaken(currentMed.id)}
+                className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-4 py-3 text-base font-semibold text-[var(--error-ink)] transition-colors duration-200 hover:bg-[var(--error-subtle)]"
+              >
+                <XCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <span>{t.notTaken}</span>
+              </button>
+            </div>
+          </div>
+
+          {renderUpcomingSection()}
+          {renderEmergencyFooter()}
+        </>
+      )}
+    </section>
+  );
+}

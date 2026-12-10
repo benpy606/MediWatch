@@ -1,0 +1,954 @@
+import type { LanguageCode, MedStatus, PillShape } from './mockMeds';
+
+export type LogMessageKey =
+  | 'init_taken'
+  | 'init_low_stock'
+  | 'init_due'
+  | 'miss_on'
+  | 'miss_off'
+  | 'med_taken'
+  | 'med_low_stock_warn'
+  | 'med_snoozed'
+  | 'med_not_taken'
+  | 'med_undo'
+  | 'emergency_sent'
+  | 'emergency_cancelled'
+  | 'preset_loaded'
+  | 'file_staged'
+  | 'scan_cleared'
+  | 'refill_added'
+  | 'demo_reset'
+  | 'schedule_cleared';
+
+export interface AppStrings {
+  languageName: string;
+  nativeLabel: string;
+  bcp47: string;
+  common: {
+    languageLabel: string;
+    localModeBadge: string;
+    yearsSuffix: string;
+    resetDemo: string;
+    clear: string;
+    undo: string;
+    dismiss: string;
+  };
+  navbar: {
+    elderView: string;
+    caregiverConsole: string;
+    simulateMissFull: string;
+    simulateMissShort: string;
+    themeLabels: {
+      amoled: string;
+      dark: string;
+      light: string;
+    };
+    themeSwitchAria: {
+      amoled: string;
+      dark: string;
+      light: string;
+    };
+  };
+  status: Record<MedStatus, string> & {
+    missedOverdue: string;
+    snoozed10m: string;
+  };
+  elder: {
+    visualCue: string;
+    stripMatch: string;
+    readAloud: string;
+    readingAloud: string;
+    tapToSpeak: string;
+    listeningHint: string;
+    voiceUnavailable: string;
+    iTookThis: string;
+    takenConfirmed: string;
+    remindMeLater: string;
+    notTaken: string;
+    upcomingToday: string;
+    alertFamily: string;
+    alertSentTitle: string;
+    alertSentBody: string;
+    cancelAlert: string;
+    escalationBannerTitle: string;
+    escalationBannerBody: string;
+    allCaughtUpTitle: string;
+    allCaughtUpBody: string;
+    emptyScheduleTitle: string;
+    emptyScheduleBody: string;
+    openCaregiverAction: string;
+    offlineBanner: string;
+    outOfStockWarning: string;
+    spokenPromptTemplate: (medName: string, dosage: string, timingNote: string) => string;
+  };
+  caregiver: {
+    monitoredPatient: string;
+    caregiverLabel: string;
+    inventoryTitle: string;
+    inventorySubtitle: string;
+    activeMedsBadge: (count: number) => string;
+    filterLabel: string;
+    filters: {
+      all: string;
+      attention: string;
+      low_stock: string;
+    };
+    emptyTitle: string;
+    emptyBody: string;
+    loadSampleSchedule: string;
+    noMatchTitle: string;
+    noMatchBody: string;
+    showAllMeds: string;
+    table: {
+      medication: string;
+      schedule: string;
+      visualCue: string;
+      stockLeft: string;
+      status: string;
+    };
+    outOfStockBadge: string;
+    lowStockBadge: (count: number) => string;
+    tabsCount: (count: number) => string;
+    refillButton: string;
+    refillTitle: string;
+    logTitle: string;
+    liveStreamEvents: (count: number) => string;
+    emptyLogText: string;
+    escalationCardTitle: string;
+    dispatchedSimulated: string;
+    escalationSmsBody: (patientId: string, patientName: string) => string;
+  };
+  scanner: {
+    title: string;
+    ocrReady: string;
+    parsingBadge: string;
+    subtitle: string;
+    dropPrompt: string;
+    parsingPrompt: string;
+    dropHint: string;
+    invalidFileError: (fileName: string) => string;
+    fileTooLargeError: string;
+    parsedBadge: string;
+    stagedBadge: string;
+    stagedNote: string;
+    quickPresetsLabel: string;
+    presetCardiac: string;
+    presetFever: string;
+    presetCardiacSummary: string;
+    presetFeverSummary: string;
+  };
+  medText: {
+    dosage: Record<string, string>;
+    timing: Record<string, string>;
+    pillLabel: Record<string, string>;
+    shapeName: Record<PillShape, string>;
+  };
+  formatLog: (key: LogMessageKey, params?: Record<string, string | number>) => string;
+}
+
+export const LANGUAGE_OPTIONS: { code: LanguageCode; short: string; label: string }[] = [
+  { code: 'en', short: 'EN', label: 'English' },
+  { code: 'hi', short: 'HI', label: 'हिन्दी' },
+  { code: 'mr', short: 'MR', label: 'मराठी' },
+  { code: 'ta', short: 'TA', label: 'தமிழ்' },
+];
+
+export const APP_I18N: Record<LanguageCode, AppStrings> = {
+  en: {
+    languageName: 'English',
+    nativeLabel: 'English',
+    bcp47: 'en-IN',
+    common: {
+      languageLabel: 'Language',
+      localModeBadge: 'LOCAL',
+      yearsSuffix: 'yrs',
+      resetDemo: 'RESET DEMO',
+      clear: 'CLEAR',
+      undo: 'UNDO',
+      dismiss: 'Dismiss',
+    },
+    navbar: {
+      elderView: 'ELDER VIEW',
+      caregiverConsole: 'CAREGIVER CONSOLE',
+      simulateMissFull: 'SIMULATE 15-MIN MISS',
+      simulateMissShort: '15M MISS',
+      themeLabels: {
+        amoled: 'AMOLED',
+        dark: 'DARK',
+        light: 'LIGHT',
+      },
+      themeSwitchAria: {
+        amoled: 'AMOLED Pure Black active. Switch to Soft Dark mode',
+        dark: 'Soft Dark active. Switch to Light mode',
+        light: 'Light mode active. Switch to AMOLED Pure Black',
+      },
+    },
+    status: {
+      DUE: 'DUE NOW',
+      TAKEN: 'TAKEN',
+      NOT_TAKEN: 'NOT TAKEN',
+      SNOOZED: 'SNOOZED',
+      UPCOMING: 'UPCOMING',
+      LOCKED: 'LOCKED',
+      MISSED: 'MISSED',
+      missedOverdue: 'MISSED — 15M OVERDUE',
+      snoozed10m: 'SNOOZED 10 MIN',
+    },
+    elder: {
+      visualCue: 'Visual Cue',
+      stripMatch: 'Strip Match',
+      readAloud: 'READ ALOUD',
+      readingAloud: 'SPEAKING...',
+      tapToSpeak: 'TAP TO SPEAK',
+      listeningHint: 'Say "Taken", "Not taken", or "Remind me later"',
+      voiceUnavailable: 'Voice audio is unavailable on this device — use the large buttons below.',
+      iTookThis: 'I TOOK THIS',
+      takenConfirmed: 'DOSE LOGGED AS TAKEN',
+      remindMeLater: 'REMIND ME LATER (10M)',
+      notTaken: 'NOT TAKEN',
+      upcomingToday: 'UPCOMING TODAY',
+      alertFamily: 'FEEL DIZZY / ALERT FAMILY',
+      alertSentTitle: 'Family Emergency Alert Sent',
+      alertSentBody: 'Caregiver notified immediately with your location & current medication log.',
+      cancelAlert: 'Cancel Alert',
+      escalationBannerTitle: '15-Minute Missed Dose Alert Active',
+      escalationBannerBody: 'Caregiver WhatsApp & SMS notification triggered. Please confirm your dose below.',
+      allCaughtUpTitle: 'All Current Doses Complete',
+      allCaughtUpBody: 'No dose is due right now. Your next scheduled medicines are listed below.',
+      emptyScheduleTitle: 'No Medications Scheduled',
+      emptyScheduleBody: 'Ask your caregiver to scan a prescription or load a sample schedule to begin.',
+      openCaregiverAction: 'Open Caregiver Console',
+      offlineBanner: 'Offline mode — dose actions are saved locally on this device.',
+      outOfStockWarning: '0 tablets remaining in inventory — ask caregiver for a refill.',
+      spokenPromptTemplate: (med, dosage, timing) =>
+        `Time for ${med}. Please take ${dosage}, ${timing}. Say Taken, Not taken, or Remind me later.`,
+    },
+    caregiver: {
+      monitoredPatient: 'Monitored Patient',
+      caregiverLabel: 'Caregiver',
+      inventoryTitle: 'Live Adherence & Refill Inventory',
+      inventorySubtitle: 'Real-time dose lockouts, visual pill cues, and strip stock levels.',
+      activeMedsBadge: (n) => `${n} ACTIVE MEDS`,
+      filterLabel: 'Filter:',
+      filters: {
+        all: 'All',
+        attention: 'Needs Attention',
+        low_stock: 'Low / Out of Stock',
+      },
+      emptyTitle: 'No medications on this schedule yet',
+      emptyBody: 'Upload a prescription photo or click a sample preset in the scanner on the left to populate active doses.',
+      loadSampleSchedule: 'Load Sample Patient Schedule',
+      noMatchTitle: 'No medications match this filter',
+      noMatchBody: 'All doses are either taken or well stocked right now.',
+      showAllMeds: 'Show All Medications',
+      table: {
+        medication: 'Medication',
+        schedule: 'Schedule',
+        visualCue: 'Visual Cue',
+        stockLeft: 'Stock Left',
+        status: 'Status',
+      },
+      outOfStockBadge: 'OUT OF STOCK',
+      lowStockBadge: (n) => `LOW STOCK: ${n} LEFT`,
+      tabsCount: (n) => `${n} tabs`,
+      refillButton: '+15',
+      refillTitle: 'Log 15-tablet refill',
+      logTitle: 'Escalation & Alert Log',
+      liveStreamEvents: (n) => `LIVE STREAM • ${n} EVENTS`,
+      emptyLogText: 'No activity events recorded yet. Actions from Elder View and Rx Scanner appear here.',
+      escalationCardTitle: 'WhatsApp / SMS Escalation Preview (15-Min Missed Dose)',
+      dispatchedSimulated: 'DISPATCHED (SIMULATED)',
+      escalationSmsBody: (id, name) =>
+        `[VitalPulse Alert • ${id}] ${name} missed their scheduled dose by 15+ minutes. Tap to call or check medication status.`,
+    },
+    scanner: {
+      title: 'Prescription & Strip Scanner',
+      ocrReady: 'OCR READY',
+      parsingBadge: 'PARSING...',
+      subtitle: 'Upload an Rx photo or blister strip to auto-populate elder schedules.',
+      dropPrompt: 'Drop Prescription or Pill-Strip Photo',
+      parsingPrompt: 'Extracting medicine names & timings...',
+      dropHint: 'JPG, PNG, or WebP up to 10 MB',
+      invalidFileError: (name) =>
+        `"${name}" is not a supported image. Please choose a JPG, PNG, or WebP photo.`,
+      fileTooLargeError: 'Photo is larger than 10 MB. Please capture or upload a smaller image.',
+      parsedBadge: 'PARSED',
+      stagedBadge: 'STAGED',
+      stagedNote: 'Photo validated and staged for feat/rx-ocr extraction.',
+      quickPresetsLabel: 'Quick Demo Presets',
+      presetCardiac: 'Sample 1: Cardiac Rx',
+      presetFever: 'Sample 2: Fever Rx',
+      presetCardiacSummary: '3 items parsed • BP & Lipid maintenance schedule',
+      presetFeverSummary: '3 items parsed • 5-day antipyretic & gastro-protection',
+    },
+    medText: {
+      dosage: {
+        '1 Tablet': '1 Tablet',
+        '1 Capsule': '1 Capsule',
+      },
+      timing: {
+        'Before Breakfast': 'Before Breakfast',
+        'After Lunch': 'After Lunch',
+        'Before Dinner': 'Before Dinner',
+        'After Dinner': 'After Dinner',
+        Bedtime: 'Bedtime',
+      },
+      pillLabel: {
+        'Amber & Cream Capsule': 'Amber & Cream Capsule',
+        'White Oval Tablet': 'White Oval Tablet',
+        'Small White Round Tablet': 'Small White Round Tablet',
+        'Off-White Coated Tablet': 'Off-White Coated Tablet',
+        'Yellow Enteric Round Tablet': 'Yellow Enteric Round Tablet',
+        'White Oval Film-Coated': 'White Oval Film-Coated',
+        'Magenta-Amber Vitamin Capsule': 'Magenta-Amber Vitamin Capsule',
+      },
+      shapeName: {
+        oval: 'Oval',
+        round: 'Round',
+        capsule: 'Capsule',
+      },
+    },
+    formatLog: (key, p = {}) => {
+      switch (key) {
+        case 'init_taken':
+          return 'Morning Cap. Pan-D marked TAKEN (verbal + button confirmed).';
+        case 'init_low_stock':
+          return 'Inventory check: Tab. Telma 40mg has 3 tablets left (LOW STOCK threshold <= 5).';
+        case 'init_due':
+          return 'Afternoon Tab. Dolo 650mg window opened for PAT-8841-IN.';
+        case 'miss_on':
+          return '15-MIN MISS escalation triggered — WhatsApp/SMS alert preview active.';
+        case 'miss_off':
+          return '15-MIN MISS escalation cleared.';
+        case 'med_taken':
+          return `${p.name} marked TAKEN (${p.stock} tablets remaining).`;
+        case 'med_low_stock_warn':
+          return `Refill warning: ${p.name} dropped to ${p.stock} remaining.`;
+        case 'med_snoozed':
+          return `${p.name} snoozed for 10 minutes by elder.`;
+        case 'med_not_taken':
+          return `${p.name} marked NOT TAKEN by elder.`;
+        case 'med_undo':
+          return `Undid action for ${p.name}.`;
+        case 'emergency_sent':
+          return 'EMERGENCY: Elder tapped "FEEL DIZZY / ALERT FAMILY". Immediate alert queued.';
+        case 'emergency_cancelled':
+          return 'Emergency alert cancelled by elder.';
+        case 'preset_loaded':
+          return `Loaded ${p.label} (${p.count} medications synced to schedule).`;
+        case 'file_staged':
+          return `Prescription image "${p.fileName}" validated & staged for feat/rx-ocr.`;
+        case 'scan_cleared':
+          return 'Cleared scanned prescription preview.';
+        case 'refill_added':
+          return `Caregiver logged +15 refill for ${p.name} (${p.stock} tabs in stock).`;
+        case 'demo_reset':
+          return 'Demo schedule reset to initial baseline.';
+        case 'schedule_cleared':
+          return 'Medication schedule cleared (empty state active).';
+      }
+    },
+  },
+
+  hi: {
+    languageName: 'Hindi',
+    nativeLabel: 'हिन्दी',
+    bcp47: 'hi-IN',
+    common: {
+      languageLabel: 'भाषा',
+      localModeBadge: 'लोकल',
+      yearsSuffix: 'वर्ष',
+      resetDemo: 'डेमो रीसेट करें',
+      clear: 'साफ़ करें',
+      undo: 'वापस लें',
+      dismiss: 'बंद करें',
+    },
+    navbar: {
+      elderView: 'बुज़ुर्ग स्क्रीन',
+      caregiverConsole: 'केयरगिवर कंसोल',
+      simulateMissFull: '15-मिनट चूक दिखाएं',
+      simulateMissShort: '15मि चूक',
+      themeLabels: {
+        amoled: 'AMOLED',
+        dark: 'डार्क',
+        light: 'लाइट',
+      },
+      themeSwitchAria: {
+        amoled: 'AMOLED प्योर ब्लैक चालू है। सॉफ्ट डार्क मोड में बदलें',
+        dark: 'सॉफ्ट डार्क चालू है। लाइट मोड में बदलें',
+        light: 'लाइट मोड चालू है। AMOLED प्योर ब्लैक में बदलें',
+      },
+    },
+    status: {
+      DUE: 'अभी समय है',
+      TAKEN: 'ले ली गई',
+      NOT_TAKEN: 'नहीं ली गई',
+      SNOOZED: '10 मि. बाद',
+      UPCOMING: 'आने वाली',
+      LOCKED: 'लॉक है',
+      MISSED: 'चूक हुई',
+      missedOverdue: 'चूक हुई — 15 मिनट देरी',
+      snoozed10m: '10 मिनट बाद याद दिलाएं',
+    },
+    elder: {
+      visualCue: 'दवा की पहचान',
+      stripMatch: 'पत्ता मिलान',
+      readAloud: 'ज़ोर से सुनें',
+      readingAloud: 'बोल रहा है...',
+      tapToSpeak: 'बोलकर बताएं',
+      listeningHint: 'बोलें: "दवा ले ली", "नहीं ली", या "बाद में याद दिलाएं"',
+      voiceUnavailable: 'इस डिवाइस पर आवाज़ उपलब्ध नहीं है — कृपया नीचे दिए बड़े बटन दबाएं।',
+      iTookThis: 'मैंने दवा ले ली',
+      takenConfirmed: 'दवा दर्ज हो गई',
+      remindMeLater: '10 मिनट बाद याद दिलाएं',
+      notTaken: 'अभी नहीं ली',
+      upcomingToday: 'आज की अगली दवाइयां',
+      alertFamily: 'चक्कर आ रहा है / परिवार को बताएं',
+      alertSentTitle: 'परिवार को आपात संदेश भेजा गया',
+      alertSentBody: 'आपके परिवार को तुरंत आपकी दवा की जानकारी के साथ सूचना भेज दी गई है।',
+      cancelAlert: 'संदेश रद्द करें',
+      escalationBannerTitle: '15 मिनट देरी की चेतावनी सक्रिय',
+      escalationBannerBody: 'परिवार को WhatsApp/SMS सूचना भेजी गई है। कृपया नीचे अपनी दवा की पुष्टि करें।',
+      allCaughtUpTitle: 'अभी की सभी दवाइयां पूरी हो गईं',
+      allCaughtUpBody: 'इस समय कोई दवा बाकी नहीं है। आज की अगली दवाइयां नीचे दी गई हैं।',
+      emptyScheduleTitle: 'कोई दवा सूची में नहीं है',
+      emptyScheduleBody: 'शुरू करने के लिए केयरगिवर से पर्चा स्कैन करने या सैंपल लोड करने को कहें।',
+      openCaregiverAction: 'केयरगिवर कंसोल खोलें',
+      offlineBanner: 'ऑफ़लाइन मोड — दवा का रिकॉर्ड इसी फ़ोन में सुरक्षित है।',
+      outOfStockWarning: 'स्टॉक ख़त्म हो गया है (0 बची) — कृपया परिवार से नई दवा मंगाएं।',
+      spokenPromptTemplate: (med, dosage, timing) =>
+        `${med} लेने का समय हो गया है। कृपया ${timing}, ${dosage} लें। बोलें: दवा ले ली, या बाद में।`,
+    },
+    caregiver: {
+      monitoredPatient: 'मरीज़ का विवरण',
+      caregiverLabel: 'देखभालकर्ता',
+      inventoryTitle: 'दवा की नियमितता और स्टॉक स्थिति',
+      inventorySubtitle: 'लाइव डोज़ लॉकआउट, दवा की पहचान और बची हुई गोलियां।',
+      activeMedsBadge: (n) => `${n} सक्रिय दवाएं`,
+      filterLabel: 'फ़िल्टर:',
+      filters: {
+        all: 'सभी',
+        attention: 'ध्यान ज़रूरी',
+        low_stock: 'कम / ख़त्म स्टॉक',
+      },
+      emptyTitle: 'अभी इस सूची में कोई दवा नहीं है',
+      emptyBody: 'बायीं ओर स्कैनर में पर्चे की फ़ोटो डालें या सैंपल चुनें।',
+      loadSampleSchedule: 'सैंपल समय-सारणी लोड करें',
+      noMatchTitle: 'इस फ़िल्टर में कोई दवा नहीं मिली',
+      noMatchBody: 'फ़िलहाल सभी दवाएं ली जा चुकी हैं या स्टॉक पर्याप्त है।',
+      showAllMeds: 'सभी दवाएं दिखाएं',
+      table: {
+        medication: 'दवा का नाम',
+        schedule: 'समय',
+        visualCue: 'पहचान',
+        stockLeft: 'बचा स्टॉक',
+        status: 'स्थिति',
+      },
+      outOfStockBadge: 'स्टॉक ख़त्म',
+      lowStockBadge: (n) => `कम स्टॉक: ${n} बची`,
+      tabsCount: (n) => `${n} गोलियां`,
+      refillButton: '+15',
+      refillTitle: '15 गोलियां स्टॉक में जोड़ें',
+      logTitle: 'अलर्ट और गतिविधि लॉग',
+      liveStreamEvents: (n) => `लाइव लॉग • ${n} घटनाएं`,
+      emptyLogText: 'अभी कोई गतिविधि दर्ज नहीं हुई है। बुज़ुर्ग स्क्रीन और स्कैनर के अपडेट यहां दिखेंगे।',
+      escalationCardTitle: 'WhatsApp / SMS अलर्ट प्रीव्यू (15 मिनट देरी)',
+      dispatchedSimulated: 'भेजा गया (डेमो)',
+      escalationSmsBody: (id, name) =>
+        `[VitalPulse अलर्ट • ${id}] ${name} ने तय समय से 15 मिनट बाद भी दवा नहीं ली है। कृपया फ़ोन करें या स्थिति जांचें।`,
+    },
+    scanner: {
+      title: 'पर्चा और दवा पत्ता स्कैनर',
+      ocrReady: 'OCR तैयार',
+      parsingBadge: 'पढ़ा जा रहा है...',
+      subtitle: 'दवाओं का समय अपने-आप भरने के लिए पर्चे या पत्ते की फ़ोटो अपलोड करें।',
+      dropPrompt: 'पर्चे या दवा के पत्ते की फ़ोटो यहां डालें',
+      parsingPrompt: 'दवाओं के नाम और समय निकाले जा रहे हैं...',
+      dropHint: 'JPG, PNG या WebP फ़ोटो (अधिकतम 10 MB)',
+      invalidFileError: (name) =>
+        `"${name}" मान्य फ़ोटो नहीं है। कृपया JPG, PNG या WebP फ़ोटो चुनें।`,
+      fileTooLargeError: 'फ़ोटो 10 MB से बड़ी है। कृपया छोटी फ़ोटो अपलोड करें।',
+      parsedBadge: 'पढ़ लिया गया',
+      stagedBadge: 'तैयार',
+      stagedNote: 'फ़ोटो जांची जा चुकी है और OCR के लिए तैयार है।',
+      quickPresetsLabel: 'त्वरित डेमो सैंपल',
+      presetCardiac: 'सैंपल 1: हृदय रोग पर्चा',
+      presetFever: 'सैंपल 2: बुख़ार का पर्चा',
+      presetCardiacSummary: '3 दवाएं मिलीं • बीपी और कोलेस्ट्रॉल की नियमित समय-सारणी',
+      presetFeverSummary: '3 दवाएं मिलीं • 5 दिन की बुख़ार और गैस सुरक्षा खुराक',
+    },
+    medText: {
+      dosage: {
+        '1 Tablet': '1 गोली',
+        '1 Capsule': '1 कैप्सूल',
+      },
+      timing: {
+        'Before Breakfast': 'नाश्ते से पहले',
+        'After Lunch': 'दोपहर के खाने के बाद',
+        'Before Dinner': 'रात के खाने से पहले',
+        'After Dinner': 'रात के खाने के बाद',
+        Bedtime: 'सोने से पहले',
+      },
+      pillLabel: {
+        'Amber & Cream Capsule': 'केसरिया और क्रीम कैप्सूल',
+        'White Oval Tablet': 'सफ़ेद अंडाकार गोली',
+        'Small White Round Tablet': 'छोटी सफ़ेद गोल गोली',
+        'Off-White Coated Tablet': 'हल्की सफ़ेद कोटेड गोली',
+        'Yellow Enteric Round Tablet': 'पीली गोल गोली',
+        'White Oval Film-Coated': 'सफ़ेद अंडाकार कोटेड गोली',
+        'Magenta-Amber Vitamin Capsule': 'गुलाबी-केसरिया विटामिन कैप्सूल',
+      },
+      shapeName: {
+        oval: 'अंडाकार',
+        round: 'गोल',
+        capsule: 'कैप्सूल',
+      },
+    },
+    formatLog: (key, p = {}) => {
+      switch (key) {
+        case 'init_taken':
+          return 'सुबह की Cap. Pan-D ली गई के रूप में दर्ज हुई (बोलकर + बटन द्वारा पुष्टि)।';
+        case 'init_low_stock':
+          return 'स्टॉक जांच: Tab. Telma 40mg की केवल 3 गोलियां बची हैं (सीमा <= 5)।';
+        case 'init_due':
+          return 'PAT-8841-IN के लिए दोपहर की Tab. Dolo 650mg का समय शुरू हुआ।';
+        case 'miss_on':
+          return '15-मिनट देरी का अलर्ट चालू हुआ — WhatsApp/SMS प्रीव्यू सक्रिय।';
+        case 'miss_off':
+          return '15-मिनट देरी का अलर्ट बंद किया गया।';
+        case 'med_taken':
+          return `${p.name} "दवा ले ली" के रूप में दर्ज (${p.stock} गोलियां बचीं)।`;
+        case 'med_low_stock_warn':
+          return `रीफिल चेतावनी: ${p.name} का स्टॉक घटकर ${p.stock} रह गया है।`;
+        case 'med_snoozed':
+          return `${p.name} को बुज़ुर्ग द्वारा 10 मिनट के लिए टाला गया।`;
+        case 'med_not_taken':
+          return `${p.name} को "नहीं ली गई" के रूप में दर्ज किया गया।`;
+        case 'med_undo':
+          return `${p.name} की पिछली कार्रवाई वापस ली गई।`;
+        case 'emergency_sent':
+          return 'आपातकाल: बुज़ुर्ग ने "चक्कर आ रहा है / परिवार को बताएं" दबाया। तुरंत अलर्ट भेजा गया।';
+        case 'emergency_cancelled':
+          return 'आपातकालीन संदेश बुज़ुर्ग द्वारा रद्द किया गया।';
+        case 'preset_loaded':
+          return `${p.label} लोड किया गया (${p.count} दवाएं समय-सारणी में जुड़ीं)।`;
+        case 'file_staged':
+          return `पर्चे की फ़ोटो "${p.fileName}" जांची गई और OCR के लिए तैयार है।`;
+        case 'scan_cleared':
+          return 'स्कैन किए गए पर्चे का प्रीव्यू हटाया गया।';
+        case 'refill_added':
+          return `केयरगिवर ने ${p.name} में +15 गोलियां जोड़ीं (कुल ${p.stock} बचीं)।`;
+        case 'demo_reset':
+          return 'डेमो समय-सारणी को शुरुआती स्थिति में रीसेट किया गया।';
+        case 'schedule_cleared':
+          return 'दवाइयों की सूची साफ़ की गई (खाली स्थिति)।';
+      }
+    },
+  },
+
+  mr: {
+    languageName: 'Marathi',
+    nativeLabel: 'मराठी',
+    bcp47: 'mr-IN',
+    common: {
+      languageLabel: 'भाषा',
+      localModeBadge: 'लोकल',
+      yearsSuffix: 'वर्षे',
+      resetDemo: 'डेमो रीसेट करा',
+      clear: 'रिकामे करा',
+      undo: 'मागे घ्या',
+      dismiss: 'बंद करा',
+    },
+    navbar: {
+      elderView: 'ज्येष्ठ स्क्रीन',
+      caregiverConsole: 'काळजीवाहक कंसोल',
+      simulateMissFull: '15-मिनिट उशीर दाखवा',
+      simulateMissShort: '15मि उशीर',
+      themeLabels: {
+        amoled: 'AMOLED',
+        dark: 'डार्क',
+        light: 'लाइट',
+      },
+      themeSwitchAria: {
+        amoled: 'AMOLED शुद्ध काळा मोड सुरू आहे. सॉफ्ट डार्क मोड निवडा',
+        dark: 'सॉफ्ट डार्क मोड सुरू आहे. लाइट मोड निवडा',
+        light: 'लाइट मोड सुरू आहे. AMOLED शुद्ध काळा मोड निवडा',
+      },
+    },
+    status: {
+      DUE: 'आता वेळ झाली',
+      TAKEN: 'घेतले',
+      NOT_TAKEN: 'घेतले नाही',
+      SNOOZED: '10 मि. नंतर',
+      UPCOMING: 'पुढील',
+      LOCKED: 'लॉक आहे',
+      MISSED: 'चुकले',
+      missedOverdue: 'उशीर झाला — 15 मिनिटे',
+      snoozed10m: '10 मिनिटांनी आठवण',
+    },
+    elder: {
+      visualCue: 'गोळीची ओळख',
+      stripMatch: 'पत्ता जुळणी',
+      readAloud: 'मोठ्याने ऐका',
+      readingAloud: 'बोलत आहे...',
+      tapToSpeak: 'बोलून सांगा',
+      listeningHint: 'म्हणा: "घेतली", "नाही घेतली", किंवा "नंतर आठवण करा"',
+      voiceUnavailable: 'या उपकरणावर आवाज उपलब्ध नाही — कृपया खालील मोठी बटणे दाबा.',
+      iTookThis: 'मी औषध घेतले',
+      takenConfirmed: 'औषधाची नोंद झाली',
+      remindMeLater: '10 मिनिटांनी आठवण करा',
+      notTaken: 'घेतले नाही',
+      upcomingToday: 'आजची पुढील औषधे',
+      alertFamily: 'चक्कर येत आहे / कुटुंबाला कळवा',
+      alertSentTitle: 'कुटुंबाला तातडीचा संदेश पाठवला',
+      alertSentBody: 'तुमच्या काळजीवाहकाला तात्काळ लोकेशन आणि औषधाच्या नोंदीसह कळवले आहे.',
+      cancelAlert: 'संदेश रद्द करा',
+      escalationBannerTitle: '15 मिनिटे उशीर इशारा सुरू आहे',
+      escalationBannerBody: 'कुटुंबाला WhatsApp/SMS संदेश पाठवला आहे. कृपया खाली औषधाची नोंद करा.',
+      allCaughtUpTitle: 'सध्याची सर्व औषधे घेतली आहेत',
+      allCaughtUpBody: 'सध्या कोणतेही औषध बाकी नाही. आजचे पुढील वेळापत्रक खाली पहा.',
+      emptyScheduleTitle: 'कोणतेही औषध नोंदवलेले नाही',
+      emptyScheduleBody: 'सुरू करण्यासाठी काळजीवाहकाला प्रिस्क्रिप्शन स्कॅन करण्यास सांगा.',
+      openCaregiverAction: 'काळजीवाहक कंसोल उघडा',
+      offlineBanner: 'ऑफलाइन मोड — सर्व नोंदी याच उपकरणावर जतन केल्या आहेत.',
+      outOfStockWarning: 'औषधाचा साठा संपला आहे (0 शिल्लक) — कृपया कुटुंबाकडे नवीन औषध मागा.',
+      spokenPromptTemplate: (med, dosage, timing) =>
+        `${med} घेण्याची वेळ झाली आहे. कृपया ${timing}, ${dosage} घ्या. म्हणा: घेतली किंवा नंतर.`,
+    },
+    caregiver: {
+      monitoredPatient: 'रुग्णाची माहिती',
+      caregiverLabel: 'काळजीवाहक',
+      inventoryTitle: 'थेट औषध पालन आणि साठा तपशील',
+      inventorySubtitle: 'औषधांचे लॉकआउट, गोळीची ओळख आणि शिल्लक साठा.',
+      activeMedsBadge: (n) => `${n} सक्रिय औषधे`,
+      filterLabel: 'फिल्टर:',
+      filters: {
+        all: 'सर्व',
+        attention: 'लक्ष आवश्यक',
+        low_stock: 'कमी / संपलेला साठा',
+      },
+      emptyTitle: 'या वेळापत्रकात अद्याप औषधे नाहीत',
+      emptyBody: 'डावीकडील स्कॅनरमध्ये प्रिस्क्रिप्शन फोटो टाका किंवा सैंपल निवडा.',
+      loadSampleSchedule: 'नमुना वेळापत्रक लोड करा',
+      noMatchTitle: 'या फिल्टरमध्ये कोणतेही औषध नाही',
+      noMatchBody: 'सध्या सर्व औषधे घेतली आहेत किंवा साठा पुरेसा आहे.',
+      showAllMeds: 'सर्व औषधे दाखवा',
+      table: {
+        medication: 'औषध',
+        schedule: 'वेळ',
+        visualCue: 'ओळख',
+        stockLeft: 'शिल्लक साठा',
+        status: 'स्थिती',
+      },
+      outOfStockBadge: 'साठा संपला',
+      lowStockBadge: (n) => `कमी साठा: ${n} शिल्लक`,
+      tabsCount: (n) => `${n} गोळ्या`,
+      refillButton: '+15',
+      refillTitle: '15 गोळ्या साठ्यात भरा',
+      logTitle: 'इशारे आणि नोंदींचा लॉग',
+      liveStreamEvents: (n) => `थेट लॉग • ${n} नोंदी`,
+      emptyLogText: 'अद्याप कोणतीही नोंद नाही. ज्येष्ठ स्क्रीन व स्कॅनरमधील कृती येथे दिसतील.',
+      escalationCardTitle: 'WhatsApp / SMS इशारा पूर्वावलोकन (15 मिनिटे उशीर)',
+      dispatchedSimulated: 'पाठवले (डेमो)',
+      escalationSmsBody: (id, name) =>
+        `[VitalPulse इशारा • ${id}] ${name} यांनी ठरलेल्या वेळेपेक्षा 15+ मिनिटे उलटूनही औषध घेतलेले नाही. कृपया संपर्क साधा.`,
+    },
+    scanner: {
+      title: 'प्रिस्क्रिप्शन व पत्ता स्कॅनर',
+      ocrReady: 'OCR तयार',
+      parsingBadge: 'वाचत आहे...',
+      subtitle: 'वेळापत्रक आपोआप तयार करण्यासाठी प्रिस्क्रिप्शन किंवा पत्त्याचा फोटो अपलोड करा.',
+      dropPrompt: 'प्रिस्क्रिप्शन किंवा गोळ्यांच्या पत्त्याचा फोटो येथे टाका',
+      parsingPrompt: 'औषधांची नावे व वेळा काढल्या जात आहेत...',
+      dropHint: 'JPG, PNG किंवा WebP (कमाल 10 MB)',
+      invalidFileError: (name) =>
+        `"${name}" ही वैध इमेज नाही. कृपया JPG, PNG किंवा WebP फोटो निवडा.`,
+      fileTooLargeError: 'फोटो 10 MB पेक्षा मोठा आहे. कृपया लहान फोटो अपलोड करा.',
+      parsedBadge: 'वाचले',
+      stagedBadge: 'तयार',
+      stagedNote: 'फोटो तपासला असून OCR प्रक्रियेसाठी तयार आहे.',
+      quickPresetsLabel: 'झटपट डेमो नमुने',
+      presetCardiac: 'नमुना 1: हृदयविकार Rx',
+      presetFever: 'नमुना 2: तापाचे Rx',
+      presetCardiacSummary: '3 औषधे मिळाली • बीपी व कोलेस्ट्रॉल नियमित वेळापत्रक',
+      presetFeverSummary: '3 औषधे मिळाली • 5 दिवसांचे ताप आणि पोटाचे औषध',
+    },
+    medText: {
+      dosage: {
+        '1 Tablet': '1 गोळी',
+        '1 Capsule': '1 कॅप्सूल',
+      },
+      timing: {
+        'Before Breakfast': 'नाश्त्यापूर्वी',
+        'After Lunch': 'दुपारच्या जेवणानंतर',
+        'Before Dinner': 'रात्रीच्या जेवणापूर्वी',
+        'After Dinner': 'रात्रीच्या जेवणानंतर',
+        Bedtime: 'झोपण्यापूर्वी',
+      },
+      pillLabel: {
+        'Amber & Cream Capsule': 'केशरी व क्रीम कॅप्सूल',
+        'White Oval Tablet': 'पांढरी लांबट गोळी',
+        'Small White Round Tablet': 'लहान पांढरी गोल गोळी',
+        'Off-White Coated Tablet': 'फिकट पांढरी कोटेड गोळी',
+        'Yellow Enteric Round Tablet': 'पिवळी गोल गोळी',
+        'White Oval Film-Coated': 'पांढरी लांबट कोटेड गोळी',
+        'Magenta-Amber Vitamin Capsule': 'गुलाबी-केशरी व्हिटॅमिन कॅप्सूल',
+      },
+      shapeName: {
+        oval: 'लांबट',
+        round: 'गोल',
+        capsule: 'कॅप्सूल',
+      },
+    },
+    formatLog: (key, p = {}) => {
+      switch (key) {
+        case 'init_taken':
+          return 'सकाळची Cap. Pan-D घेतली म्हणून नोंदवली (बोलून + बटणाद्वारे खात्री).';
+        case 'init_low_stock':
+          return 'साठा तपासणी: Tab. Telma 40mg च्या फक्त 3 गोळ्या शिल्लक आहेत (मर्यादा <= 5).';
+        case 'init_due':
+          return 'PAT-8841-IN साठी दुपारच्या Tab. Dolo 650mg ची वेळ सुरू झाली.';
+        case 'miss_on':
+          return '15-मिनिट उशीर इशारा सुरू झाला — WhatsApp/SMS संदेश तयार.';
+        case 'miss_off':
+          return '15-मिनिट उशीर इशारा बंद करण्यात आला.';
+        case 'med_taken':
+          return `${p.name} घेतली म्हणून नोंदवली (${p.stock} गोळ्या शिल्लक).`;
+        case 'med_low_stock_warn':
+          return `साठा इशारा: ${p.name} चा साठा फक्त ${p.stock} वर आला आहे.`;
+        case 'med_snoozed':
+          return `${p.name} 10 मिनिटांसाठी पुढे ढकलले.`;
+        case 'med_not_taken':
+          return `${p.name} "घेतले नाही" म्हणून नोंदवले.`;
+        case 'med_undo':
+          return `${p.name} ची मागील कृती मागे घेतली.`;
+        case 'emergency_sent':
+          return 'तातडीचा संदेश: ज्येष्ठांनी "चक्कर येत आहे / कुटुंबाला कळवा" दाबले.';
+        case 'emergency_cancelled':
+          return 'तातडीचा संदेश ज्येष्ठांनी रद्द केला.';
+        case 'preset_loaded':
+          return `${p.label} लोड केले (${p.count} औषधे वेळापत्रकात जोडली).`;
+        case 'file_staged':
+          return `प्रिस्क्रिप्शन फोटो "${p.fileName}" तपासला असून OCR साठी सज्ज आहे.`;
+        case 'scan_cleared':
+          return 'स्कॅन केलेले प्रिस्क्रिप्शन काढून टाकले.';
+        case 'refill_added':
+          return `काळजीवाहकाने ${p.name} मध्ये +15 गोळ्या भरल्या (एकूण ${p.stock} शिल्लक).`;
+        case 'demo_reset':
+          return 'डेमो वेळापत्रक मूळ स्थितीवर आणले.';
+        case 'schedule_cleared':
+          return 'औषधांची यादी रिकामी केली (रिकामी स्थिती सक्रिय).';
+      }
+    },
+  },
+
+  ta: {
+    languageName: 'Tamil',
+    nativeLabel: 'தமிழ்',
+    bcp47: 'ta-IN',
+    common: {
+      languageLabel: 'மொழி',
+      localModeBadge: 'உள்ளூர்',
+      yearsSuffix: 'வயது',
+      resetDemo: 'டெமோ மீட்டமை',
+      clear: 'அழி',
+      undo: 'திரும்பப் பெறு',
+      dismiss: 'மூடு',
+    },
+    navbar: {
+      elderView: 'முதியோர் திரை',
+      caregiverConsole: 'பராமரிப்பாளர் பக்கம்',
+      simulateMissFull: '15-நிமிட தாமதம் காட்டு',
+      simulateMissShort: '15நி தாமதம்',
+      themeLabels: {
+        amoled: 'AMOLED',
+        dark: 'இருள்',
+        light: 'ஒளி',
+      },
+      themeSwitchAria: {
+        amoled: 'AMOLED கருப்பு தீம் இயக்கத்தில் உள்ளது. மென் இருள் முறைக்கு மாற்றவும்',
+        dark: 'மென் இருள் முறை இயக்கத்தில் உள்ளது. ஒளி முறைக்கு மாற்றவும்',
+        light: 'ஒளி முறை இயக்கத்தில் உள்ளது. AMOLED கருப்பு முறைக்கு மாற்றவும்',
+      },
+    },
+    status: {
+      DUE: 'இப்போது நேரம்',
+      TAKEN: 'எடுத்தாச்சு',
+      NOT_TAKEN: 'எடுக்கவில்லை',
+      SNOOZED: '10 நிமிடம்',
+      UPCOMING: 'அடுத்தது',
+      LOCKED: 'பூட்டப்பட்டது',
+      MISSED: 'தவறியது',
+      missedOverdue: 'தவறியது — 15 நிமிடம் தாமதம்',
+      snoozed10m: '10 நிமிடம் கழித்து',
+    },
+    elder: {
+      visualCue: 'மாத்திரை அடையாளம்',
+      stripMatch: 'அட்டைப் பொருத்தம்',
+      readAloud: 'சத்தமாகக் கேட்க',
+      readingAloud: 'பேசுகிறது...',
+      tapToSpeak: 'பேசிப் பதிவு செய்',
+      listeningHint: '"எடுத்துக்கொண்டேன்", "இல்லை", அல்லது "பிறகு நினைவூட்டு" எனக் கூறவும்',
+      voiceUnavailable: 'இந்தச் சாதனத்தில் குரல் வசதி இல்லை — கீழே உள்ள பெரிய பொத்தான்களைப் பயன்படுத்தவும்.',
+      iTookThis: 'நான் மாத்திரை எடுத்துக்கொண்டேன்',
+      takenConfirmed: 'மாத்திரை பதிவு செய்யப்பட்டது',
+      remindMeLater: '10 நிமிடம் கழித்து நினைவூட்டு',
+      notTaken: 'எடுக்கவில்லை',
+      upcomingToday: 'இன்றைய அடுத்த மாத்திரைகள்',
+      alertFamily: 'மயக்கமாக உள்ளது / குடும்பத்திற்கு அறிவி',
+      alertSentTitle: 'குடும்பத்திற்கு அவசர தகவல் அனுப்பப்பட்டது',
+      alertSentBody: 'உங்கள் பராமரிப்பாளருக்கு உடனடியாக உங்கள் விவரங்களுடன் தகவல் அனுப்பப்பட்டது.',
+      cancelAlert: 'தகவலை ரத்து செய்',
+      escalationBannerTitle: '15 நிமிட தாமத எச்சரிக்கை செயலில் உள்ளது',
+      escalationBannerBody: 'குடும்பத்திற்கு WhatsApp/SMS தகவல் அனுப்பப்பட்டது. கீழே உறுதிப்படுத்தவும்.',
+      allCaughtUpTitle: 'தற்போதைய மாத்திரைகள் முடிந்தன',
+      allCaughtUpBody: 'இப்போது எடுக்க வேண்டிய மாத்திரை இல்லை. அடுத்த நேரங்கள் கீழே உள்ளன.',
+      emptyScheduleTitle: 'மாத்திரை அட்டவணை இல்லை',
+      emptyScheduleBody: 'தொடங்க பராமரிப்பாளரிடம் மருந்துச்சீட்டை ஸ்கேன் செய்யச் சொல்லவும்.',
+      openCaregiverAction: 'பராமரிப்பாளர் பக்கத்தைத் திற',
+      offlineBanner: 'இணையம் இல்லை — பதிவுகள் இந்தச் சாதனத்தில் சேமிக்கப்படுகின்றன.',
+      outOfStockWarning: 'மாத்திரை கையிருப்பு 0 — பராமரிப்பாளரிடம் புதிய மாத்திரை கேட்கவும்.',
+      spokenPromptTemplate: (med, dosage, timing) =>
+        `${med} எடுக்கும் நேரம். தயவுசெய்து ${timing}, ${dosage} எடுத்துக்கொள்ளவும்.`,
+    },
+    caregiver: {
+      monitoredPatient: 'நோயாளி விவரம்',
+      caregiverLabel: 'பராமரிப்பாளர்',
+      inventoryTitle: 'நேரடி மாத்திரை கண்காணிப்பு & கையிருப்பு',
+      inventorySubtitle: 'பாதுகாப்பு பூட்டுகள், மாத்திரை அடையாளம் மற்றும் மீதமுள்ள கையிருப்பு.',
+      activeMedsBadge: (n) => `${n} செயலில் உள்ளவை`,
+      filterLabel: 'வடிகட்டி:',
+      filters: {
+        all: 'அனைத்தும்',
+        attention: 'கவனம் தேவை',
+        low_stock: 'குறைவு / தீர்ந்தது',
+      },
+      emptyTitle: 'இந்த அட்டவணையில் மாத்திரைகள் இல்லை',
+      emptyBody: 'இடதுபுறம் மருந்துச்சீட்டு படத்தை இடவும் அல்லது மாதிரி சீட்டைத் தேர்ந்தெடுக்கவும்.',
+      loadSampleSchedule: 'மாதிரி அட்டவணையை ஏற்று',
+      noMatchTitle: 'இந்த வடிகட்டியில் மாத்திரைகள் இல்லை',
+      noMatchBody: 'தற்போது அனைத்து மாத்திரைகளும் எடுக்கப்பட்டுவிட்டன அல்லது போதிய கையிருப்பு உள்ளது.',
+      showAllMeds: 'அனைத்து மாத்திரைகளையும் காட்டு',
+      table: {
+        medication: 'மாத்திரை',
+        schedule: 'நேரம்',
+        visualCue: 'அடையாளம்',
+        stockLeft: 'மீதம்',
+        status: 'நிலை',
+      },
+      outOfStockBadge: 'கையிருப்பு இல்லை',
+      lowStockBadge: (n) => `குறைவு: ${n} உள்ளன`,
+      tabsCount: (n) => `${n} மாத்திரை`,
+      refillButton: '+15',
+      refillTitle: '15 மாத்திரைகள் சேர்க்கவும்',
+      logTitle: 'எச்சரிக்கை & செயல் பதிவு',
+      liveStreamEvents: (n) => `நேரடி பதிவு • ${n} நிகழ்வுகள்`,
+      emptyLogText: 'இதுவரை பதிவுகள் இல்லை. முதியோர் திரை மற்றும் ஸ்கேனர் செயல்கள் இங்கே தோன்றும்.',
+      escalationCardTitle: 'WhatsApp / SMS எச்சரிக்கை முன்னோட்டம் (15 நிமிட தாமதம்)',
+      dispatchedSimulated: 'அனுப்பப்பட்டது (டெமோ)',
+      escalationSmsBody: (id, name) =>
+        `[VitalPulse எச்சரிக்கை • ${id}] ${name} திட்டமிட்ட நேரத்தை விட 15+ நிமிடங்கள் கடந்தும் மாத்திரை எடுக்கவில்லை. தயவுசெய்து தொடர்பு கொள்ளவும்.`,
+    },
+    scanner: {
+      title: 'மருந்துச்சீட்டு & அட்டை ஸ்கேனர்',
+      ocrReady: 'OCR தயார்',
+      parsingBadge: 'படிக்கிறது...',
+      subtitle: 'நேர அட்டவணையை தானாக நிரப்ப மருந்துச்சீட்டு அல்லது மாத்திரை அட்டைப் படத்தை பதிவேற்றவும்.',
+      dropPrompt: 'மருந்துச்சீட்டு அல்லது மாத்திரை அட்டைப் படத்தை இங்கே இடவும்',
+      parsingPrompt: 'மாத்திரை பெயர்கள் மற்றும் நேரங்கள் எடுக்கப்படுகின்றன...',
+      dropHint: 'JPG, PNG அல்லது WebP (அதிகபட்சம் 10 MB)',
+      invalidFileError: (name) =>
+        `"${name}" சரியான படக் கோப்பு அல்ல. JPG, PNG அல்லது WebP படத்தைத் தேர்ந்தெடுக்கவும்.`,
+      fileTooLargeError: 'படம் 10 MB-க்கு மேல் உள்ளது. சிறிய படத்தைப் பதிவேற்றவும்.',
+      parsedBadge: 'படிக்கப்பட்டது',
+      stagedBadge: 'தயார்',
+      stagedNote: 'படம் சரிபார்க்கப்பட்டு OCR செயலாக்கத்திற்கு தயாராக உள்ளது.',
+      quickPresetsLabel: 'விரைவு டெமோ மாதிரிகள்',
+      presetCardiac: 'மாதிரி 1: இதய மருந்துச்சீட்டு',
+      presetFever: 'மாதிரி 2: காய்ச்சல் மருந்துச்சீட்டு',
+      presetCardiacSummary: '3 மாத்திரைகள் • ரத்த அழுத்தம் & கொழுப்பு அட்டவணை',
+      presetFeverSummary: '3 மாத்திரைகள் • 5 நாள் காய்ச்சல் மற்றும் வயிற்றுப் பாதுகாப்பு',
+    },
+    medText: {
+      dosage: {
+        '1 Tablet': '1 மாத்திரை',
+        '1 Capsule': '1 கேப்சூல்',
+      },
+      timing: {
+        'Before Breakfast': 'காலை உணவுக்கு முன்',
+        'After Lunch': 'மதிய உணவுக்குப் பிறகு',
+        'Before Dinner': 'இரவு உணவுக்கு முன்',
+        'After Dinner': 'இரவு உணவுக்குப் பிறகு',
+        Bedtime: 'தூங்கும் முன்',
+      },
+      pillLabel: {
+        'Amber & Cream Capsule': 'ஆரஞ்சு & கிரீம் கேப்சூல்',
+        'White Oval Tablet': 'வெள்ளை நீள்வட்ட மாத்திரை',
+        'Small White Round Tablet': 'சிறிய வெள்ளை வட்ட மாத்திரை',
+        'Off-White Coated Tablet': 'இளவெள்ளை கோட்டட் மாத்திரை',
+        'Yellow Enteric Round Tablet': 'மஞ்சள் வட்ட மாத்திரை',
+        'White Oval Film-Coated': 'வெள்ளை நீள்வட்ட கோட்டட் மாத்திரை',
+        'Magenta-Amber Vitamin Capsule': 'இளஞ்சிவப்பு-ஆரஞ்சு வைட்டமின் கேப்சூல்',
+      },
+      shapeName: {
+        oval: 'நீள்வட்டம்',
+        round: 'வட்டம்',
+        capsule: 'கேப்சூல்',
+      },
+    },
+    formatLog: (key, p = {}) => {
+      switch (key) {
+        case 'init_taken':
+          return 'காலை Cap. Pan-D எடுக்கப்பட்டதாகப் பதிவானது (குரல் + பொத்தான் உறுதி).';
+        case 'init_low_stock':
+          return 'கையிருப்பு ஆய்வு: Tab. Telma 40mg-ல் 3 மாத்திரைகள் மட்டுமே உள்ளன (குறைவு <= 5).';
+        case 'init_due':
+          return 'PAT-8841-IN-க்கு மதியம் Tab. Dolo 650mg நேரம் தொடங்கியது.';
+        case 'miss_on':
+          return '15-நிமிட தாமத எச்சரிக்கை இயக்கப்பட்டது — WhatsApp/SMS முன்னோட்டம் தயார்.';
+        case 'miss_off':
+          return '15-நிமிட தாமத எச்சரிக்கை நிறுத்தப்பட்டது.';
+        case 'med_taken':
+          return `${p.name} எடுத்ததாகப் பதிவானது (மீதம் ${p.stock} மாத்திரைகள்).`;
+        case 'med_low_stock_warn':
+          return `கையிருப்பு எச்சரிக்கை: ${p.name} எண்ணிக்கை ${p.stock}-ஆக குறைந்துள்ளது.`;
+        case 'med_snoozed':
+          return `${p.name} 10 நிமிடங்களுக்கு ஒத்திவைக்கப்பட்டது.`;
+        case 'med_not_taken':
+          return `${p.name} எடுக்கவில்லை எனப் பதிவானது.`;
+        case 'med_undo':
+          return `${p.name}-க்கான முந்தைய செயல் திரும்பப் பெறப்பட்டது.`;
+        case 'emergency_sent':
+          return 'அவசர நிலை: முதியவர் "மயக்கமாக உள்ளது / குடும்பத்திற்கு அறிவி" பொத்தானை அழுத்தினார்.';
+        case 'emergency_cancelled':
+          return 'அவசரத் தகவல் முதியவரால் ரத்து செய்யப்பட்டது.';
+        case 'preset_loaded':
+          return `${p.label} ஏற்றப்பட்டது (${p.count} மாத்திரைகள் அட்டவணையில் சேர்க்கப்பட்டன).`;
+        case 'file_staged':
+          return `மருந்துச்சீட்டு படம் "${p.fileName}" சரிபார்க்கப்பட்டு OCR-க்கு தயாராக உள்ளது.`;
+        case 'scan_cleared':
+          return 'ஸ்கேன் செய்யப்பட்ட மருந்துச்சீட்டு முன்னோட்டம் நீக்கப்பட்டது.';
+        case 'refill_added':
+          return `பராமரிப்பாளர் ${p.name}-க்கு +15 மாத்திரைகள் சேர்த்தார் (மொத்தம் ${p.stock}).`;
+        case 'demo_reset':
+          return 'டெமோ அட்டவணை ஆரம்ப நிலைக்கு மீட்டமைக்கப்பட்டது.';
+        case 'schedule_cleared':
+          return 'மாத்திரை அட்டவணை அழிக்கப்பட்டது (காலி நிலை).';
+      }
+    },
+  },
+};
+
+export function translateMedFields(
+  lang: LanguageCode,
+  dosage: string,
+  timingNote: string,
+  pillLabel: string
+) {
+  const dict = APP_I18N[lang].medText;
+  return {
+    dosage: dict.dosage[dosage] ?? dosage,
+    timingNote: dict.timing[timingNote] ?? timingNote,
+    pillLabel: dict.pillLabel[pillLabel] ?? pillLabel,
+  };
+}

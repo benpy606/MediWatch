@@ -1,0 +1,195 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+
+  /* Light Mode — Refined Palette */
+  --bg-canvas: #F1F2F6;
+  --bg-panel: #FAFAFA;
+  --bg-elevated: #FFFFFF;
+  --bg-sunken: #E8EAEE;
+  --bg-hover: #EFEFEF;
+  --border-subtle: #E8E8E8;
+  --border-strong: #D4D4D8;
+
+  --text-87: rgba(0, 0, 0, 0.87);
+  --text-60: rgba(0, 0, 0, 0.60);
+  --text-38: rgba(0, 0, 0, 0.38);
+
+  --primary: #2673DD;
+  --primary-ink: #1D5BB3;
+  --primary-strong: rgba(38, 115, 221, 0.20);
+  --primary-subtle: rgba(38, 115, 221, 0.05);
+
+  --warning: #FFBD00;
+  --warning-ink: #7A5400;
+  --warning-on-solid: rgba(0, 0, 0, 0.87);
+  --warning-strong: rgba(255, 189, 0, 0.30);
+  --warning-subtle: rgba(255, 189, 0, 0.09);
+
+  --error: #EE2C4C;
+  --error-ink: #C11C38;
+  --error-on-solid: #FFFFFF;
+  --error-strong: rgba(238, 44, 76, 0.20);
+  --error-subtle: rgba(238, 44, 76, 0.05);
+
+  --success: #42CD77;
+  --success-ink: #147239;
+  --success-on-solid: #062814;
+  --success-strong: rgba(66, 205, 119, 0.30);
+  --success-subtle: rgba(66, 205, 119, 0.09);
+
+  --jeans: #648BA7;
+  --jeans-ink: #375A73;
+  --jeans-strong: rgba(100, 139, 167, 0.30);
+  --jeans-subtle: rgba(100, 139, 167, 0.09);
+
+  --highlight-bk: rgba(255, 132, 85, 0.87);
+  --highlight-ck: rgba(255, 219, 38, 0.87);
+  --highlight-sk: rgba(255, 94, 218, 0.87);
+}
+
+.dark {
+  color-scheme: dark;
+
+  /* Soft Dark Mode — Elevation Levels 0-5 */
+  --bg-level-0: #121212;
+  --bg-level-1: #1E1E1E;
+  --bg-level-2: #242424;
+  --bg-level-3: #272727;
+  --bg-level-4: #2C2C2C;
+  --bg-level-5: #333333;
+
+  --bg-canvas: var(--bg-level-0);
+  --bg-panel: #222222;
+  --bg-elevated: var(--bg-level-3);
+  --bg-sunken: var(--bg-level-1);
+  --bg-hover: var(--bg-level-4);
+  --border-subtle: rgba(255, 255, 255, 0.09);
+  --border-strong: rgba(255, 255, 255, 0.16);
+
+  --text-87: rgba(255, 255, 255, 0.87);
+  --text-60: rgba(255, 255, 255, 0.60);
+  --text-38: rgba(255, 255, 255, 0.38);
+
+  --primary: #2673DD;
+  --primary-ink: #72AEFF;
+  --primary-strong: rgba(38, 115, 221, 0.30);
+  --primary-subtle: rgba(38, 115, 221, 0.14);
+
+  --warning: #B48201;
+  --warning-ink: #F7C948;
+  --warning-on-solid: #121212;
+  --warning-strong: #443310;
+  --warning-subtle: #27210E;
+
+  --error: #A62732;
+  --error-ink: #F47A84;
+  --error-on-solid: #FFFFFF;
+  --error-strong: #3F1B19;
+  --error-subtle: #291417;
+
+  --success: #309052;
+  --success-ink: #63D98C;
+  --success-on-solid: #FFFFFF;
+  --success-strong: #1A3925;
+  --success-subtle: #16231A;
+
+  --jeans: #53768F;
+  --jeans-ink: #97BDD8;
+  --jeans-strong: #272F35;
+  --jeans-subtle: #1C2023;
+
+  --highlight-bk: rgba(255, 132, 85, 0.87);
+  --highlight-ck: rgba(255, 219, 38, 0.87);
+  --highlight-sk: rgba(255, 94, 218, 0.87);
+}
+
+.amoled {
+  color-scheme: dark;
+
+  /* AMOLED Pure Black Mode — True #000000 Pixel-Off Canvas + Anti-Halation Ergonomics */
+  --bg-level-0: #000000;
+  --bg-level-1: #050505;
+  --bg-level-2: #09090B;
+  --bg-level-3: #121214;
+  --bg-level-4: #18181B;
+  --bg-level-5: #202024;
+
+  --bg-canvas: var(--bg-level-0);
+  --bg-sunken: var(--bg-level-1);
+  --bg-panel: var(--bg-level-2);
+  --bg-elevated: var(--bg-level-3);
+  --bg-hover: var(--bg-level-4);
+  --border-subtle: #27272A;
+  --border-strong: #3F3F46;
+
+  /* Off-white ~92% prevents corneal halation on pitch-black #000000 */
+  --text-87: rgba(244, 244, 245, 0.92);
+  --text-60: #A1A1AA;
+  --text-38: rgba(255, 255, 255, 0.42);
+
+  /* Luminance-balanced accents prevent chromatic vibration on #000000 */
+  --primary: #2673DD;
+  --primary-ink: #60A5FA;
+  --primary-strong: rgba(38, 115, 221, 0.26);
+  --primary-subtle: rgba(38, 115, 221, 0.12);
+
+  --warning: #F59E0B;
+  --warning-ink: #FBBF24;
+  --warning-on-solid: #181002;
+  --warning-strong: rgba(245, 158, 11, 0.24);
+  --warning-subtle: rgba(245, 158, 11, 0.10);
+
+  --error: #DC2626;
+  --error-ink: #F87171;
+  --error-on-solid: #FFFFFF;
+  --error-strong: rgba(239, 68, 68, 0.26);
+  --error-subtle: rgba(239, 68, 68, 0.11);
+
+  --success: #10B981;
+  --success-ink: #34D399;
+  --success-on-solid: #031A10;
+  --success-strong: rgba(16, 185, 129, 0.24);
+  --success-subtle: rgba(16, 185, 129, 0.10);
+
+  --jeans: #53768F;
+  --jeans-ink: #93B4CE;
+  --jeans-strong: rgba(83, 118, 143, 0.28);
+  --jeans-subtle: rgba(83, 118, 143, 0.12);
+
+  --highlight-bk: rgba(255, 132, 85, 0.87);
+  --highlight-ck: rgba(255, 219, 38, 0.87);
+  --highlight-sk: rgba(255, 94, 218, 0.87);
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-87);
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
+    outline: 2px solid var(--primary-ink);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
