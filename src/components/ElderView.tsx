@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
-  Bot,
   CheckCircle2,
   Clock,
   Eye,
@@ -163,17 +162,6 @@ export function ElderView({
     setLocatorMed(med);
     onLocateMedication(med);
   };
-
-  const renderAskMediWatchButton = () => (
-    <button
-      type="button"
-      onClick={() => setAskSheetOpen(true)}
-      className="flex min-h-[56px] w-full cursor-pointer items-center justify-center gap-2.5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-5 py-3.5 text-base font-bold tracking-wide text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
-    >
-      <Bot className="h-5 w-5 shrink-0" aria-hidden="true" />
-      <span>{t.askMediWatchButton}</span>
-    </button>
-  );
 
   const currentMed = medications.find((m) =>
     ['DUE', 'SNOOZED', 'MISSED', 'NOT_TAKEN'].includes(m.status)
@@ -591,7 +579,6 @@ export function ElderView({
               </button>
             </div>
           </article>
-          {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
         </>
       ) : !effectiveMed || !effectiveMedLoc ? (
@@ -626,7 +613,6 @@ export function ElderView({
           </article>
 
           {renderUpcomingSection()}
-          {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
         </>
       ) : (
@@ -951,7 +937,6 @@ export function ElderView({
           </div>
 
           {renderUpcomingSection()}
-          {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
           {onUnpair && (
             <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-2.5 text-xs text-[var(--text-60)] transition-opacity duration-200">
