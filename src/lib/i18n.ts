@@ -345,9 +345,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'Morning Cap. Pan-D marked TAKEN (verbal + button confirmed).';
         case 'init_low_stock':
-          return 'Inventory check: Tab. Telma 40mg has 3 tablets left (LOW STOCK threshold <= 5).';
+          return 'Inventory check: Tablet Telma 40mg has 3 tablets left (LOW STOCK threshold <= 5).';
         case 'init_due':
-          return 'Afternoon Tab. Dolo 650mg window opened for PAT-8841-IN.';
+          return 'Afternoon Tablet Dolo 650mg window opened for PAT-8841-IN.';
         case 'miss_on':
           return '15-MIN MISS escalation triggered — WhatsApp/SMS alert preview active.';
         case 'miss_off':
@@ -562,9 +562,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'सुबह की Cap. Pan-D ली गई के रूप में दर्ज हुई (बोलकर + बटन द्वारा पुष्टि)।';
         case 'init_low_stock':
-          return 'स्टॉक जांच: Tab. Telma 40mg की केवल 3 गोलियां बची हैं (सीमा <= 5)।';
+          return 'स्टॉक जांच: Tablet Telma 40mg की केवल 3 गोलियां बची हैं (सीमा <= 5)।';
         case 'init_due':
-          return 'PAT-8841-IN के लिए दोपहर की Tab. Dolo 650mg का समय शुरू हुआ।';
+          return 'PAT-8841-IN के लिए दोपहर की Tablet Dolo 650mg का समय शुरू हुआ।';
         case 'miss_on':
           return '15-मिनट देरी का अलर्ट चालू हुआ — WhatsApp/SMS प्रीव्यू सक्रिय।';
         case 'miss_off':
@@ -779,9 +779,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'सकाळची Cap. Pan-D घेतली म्हणून नोंदवली (बोलून + बटणाद्वारे खात्री).';
         case 'init_low_stock':
-          return 'साठा तपासणी: Tab. Telma 40mg च्या फक्त 3 गोळ्या शिल्लक आहेत (मर्यादा <= 5).';
+          return 'साठा तपासणी: Tablet Telma 40mg च्या फक्त 3 गोळ्या शिल्लक आहेत (मर्यादा <= 5).';
         case 'init_due':
-          return 'PAT-8841-IN साठी दुपारच्या Tab. Dolo 650mg ची वेळ सुरू झाली.';
+          return 'PAT-8841-IN साठी दुपारच्या Tablet Dolo 650mg ची वेळ सुरू झाली.';
         case 'miss_on':
           return '15-मिनिट उशीर इशारा सुरू झाला — WhatsApp/SMS संदेश तयार.';
         case 'miss_off':
@@ -996,9 +996,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'காலை Cap. Pan-D எடுக்கப்பட்டதாகப் பதிவானது (குரல் + பொத்தான் உறுதி).';
         case 'init_low_stock':
-          return 'கையிருப்பு ஆய்வு: Tab. Telma 40mg-ல் 3 மாத்திரைகள் மட்டுமே உள்ளன (குறைவு <= 5).';
+          return 'கையிருப்பு ஆய்வு: Tablet Telma 40mg-ல் 3 மாத்திரைகள் மட்டுமே உள்ளன (குறைவு <= 5).';
         case 'init_due':
-          return 'PAT-8841-IN-க்கு மதியம் Tab. Dolo 650mg நேரம் தொடங்கியது.';
+          return 'PAT-8841-IN-க்கு மதியம் Tablet Dolo 650mg நேரம் தொடங்கியது.';
         case 'miss_on':
           return '15-நிமிட தாமத எச்சரிக்கை இயக்கப்பட்டது — WhatsApp/SMS முன்னோட்டம் தயார்.';
         case 'miss_off':

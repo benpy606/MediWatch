@@ -84,7 +84,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
   },
   {
     id: 'med-dolo-650',
-    name: 'Tab. Dolo 650mg',
+    name: 'Tablet Dolo 650mg',
     dosage: '1 Tablet',
     timingNote: 'After Lunch',
     scheduledTime: '01:30 PM',
@@ -101,7 +101,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
   },
   {
     id: 'med-telma-40',
-    name: 'Tab. Telma 40mg',
+    name: 'Tablet Telma 40mg',
     dosage: '1 Tablet',
     timingNote: 'Before Dinner',
     scheduledTime: '08:00 PM',
@@ -119,7 +119,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
   },
   {
     id: 'med-shelcal-500',
-    name: 'Tab. Shelcal 500',
+    name: 'Tablet Shelcal 500',
     dosage: '1 Tablet',
     timingNote: 'After Dinner',
     scheduledTime: '09:30 PM',
@@ -169,7 +169,7 @@ export const RX_PRESETS: RxPreset[] = [
     medications: [
       {
         id: 'rx-cardiac-ecosprin',
-        name: 'Tab. Ecosprin 75mg',
+        name: 'Tablet Ecosprin 75mg',
         dosage: '1 Tablet',
         timingNote: 'After Lunch',
         scheduledTime: '01:30 PM',
@@ -186,7 +186,7 @@ export const RX_PRESETS: RxPreset[] = [
       },
       {
         id: 'rx-cardiac-telma',
-        name: 'Tab. Telma 40mg',
+        name: 'Tablet Telma 40mg',
         dosage: '1 Tablet',
         timingNote: 'Before Dinner',
         scheduledTime: '08:00 PM',
@@ -204,7 +204,7 @@ export const RX_PRESETS: RxPreset[] = [
       },
       {
         id: 'rx-cardiac-atorva',
-        name: 'Tab. Atorva 10mg',
+        name: 'Tablet Atorva 10mg',
         dosage: '1 Tablet',
         timingNote: 'Bedtime',
         scheduledTime: '10:00 PM',
@@ -231,7 +231,7 @@ export const RX_PRESETS: RxPreset[] = [
     medications: [
       {
         id: 'rx-fever-dolo',
-        name: 'Tab. Dolo 650mg',
+        name: 'Tablet Dolo 650mg',
         dosage: '1 Tablet',
         timingNote: 'After Lunch',
         scheduledTime: '01:30 PM',
