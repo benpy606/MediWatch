@@ -16,6 +16,7 @@ grant select, update on public.pairing_codes to anon;
 grant select, insert, update on public.pairing_codes to authenticated;
 
 -- Caregivers can insert their own pairing codes
+drop policy if exists "Caregivers can create pairing codes" on public.pairing_codes;
 create policy "Caregivers can create pairing codes"
   on public.pairing_codes
   for insert
@@ -23,6 +24,7 @@ create policy "Caregivers can create pairing codes"
   with check (auth.uid() = caregiver_id);
 
 -- Caregivers can view their own pairing codes
+drop policy if exists "Caregivers can view own pairing codes" on public.pairing_codes;
 create policy "Caregivers can view own pairing codes"
   on public.pairing_codes
   for select
@@ -30,6 +32,7 @@ create policy "Caregivers can view own pairing codes"
   using (auth.uid() = caregiver_id);
 
 -- Elderly devices (anon) can verify an unused, non-expired pairing code
+drop policy if exists "Anyone can verify active pairing code" on public.pairing_codes;
 create policy "Anyone can verify active pairing code"
   on public.pairing_codes
   for select
@@ -37,6 +40,7 @@ create policy "Anyone can verify active pairing code"
   using (is_used = false and expires_at > now());
 
 -- Elderly devices (anon) can mark a valid pairing code as used (one-time)
+drop policy if exists "Anyone can consume active pairing code" on public.pairing_codes;
 create policy "Anyone can consume active pairing code"
   on public.pairing_codes
   for update
