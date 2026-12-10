@@ -52,6 +52,8 @@ interface ElderViewProps {
   onAlertFamily: () => void;
   onCancelAlertFamily: () => void;
   onOpenCaregiver: () => void;
+  onUnpair?: () => void;
+  isSyncing?: boolean;
 }
 
 export function ElderView({
@@ -80,6 +82,8 @@ export function ElderView({
   onAlertFamily,
   onCancelAlertFamily,
   onOpenCaregiver,
+  onUnpair,
+  isSyncing = false,
 }: ElderViewProps) {
   const s = APP_I18N[language];
   const t = s.elder;
@@ -596,6 +600,30 @@ export function ElderView({
 
           {renderUpcomingSection()}
           {renderEmergencyFooter()}
+          {onUnpair && (
+            <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-2.5 text-xs text-[var(--text-60)] transition-opacity duration-200">
+              <span className="inline-flex items-center gap-2">
+                <span
+                  className={`h-2 w-2 rounded-full ${
+                    isOffline
+                      ? 'bg-[var(--warning)]'
+                      : isSyncing
+                        ? 'animate-pulse bg-[var(--primary)] motion-reduce:animate-none'
+                        : 'bg-[var(--success)]'
+                  }`}
+                  aria-hidden="true"
+                />
+                {isOffline ? 'Offline mode' : isSyncing ? 'Syncing with caregiver…' : 'Paired & live'}
+              </span>
+              <button
+                type="button"
+                onClick={onUnpair}
+                className="cursor-pointer font-semibold text-[var(--text-60)] underline-offset-2 transition-colors hover:text-[var(--error-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]"
+              >
+                Unpair Device
+              </button>
+            </div>
+          )}
         </>
       )}
     </section>

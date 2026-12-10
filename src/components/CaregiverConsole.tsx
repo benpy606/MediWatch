@@ -29,6 +29,14 @@ import { RxScanner } from './RxScanner';
 
 type InventoryFilter = 'all' | 'attention' | 'low_stock';
 
+export interface EscalationStatus {
+  delivered: boolean;
+  mode: 'live' | 'sandbox';
+  previewMessage: string;
+  timestamp: string;
+  type: 'missed_dose' | 'low_stock' | 'emergency';
+}
+
 interface CaregiverConsoleProps {
   language: LanguageCode;
   medications: Medication[];
@@ -36,6 +44,7 @@ interface CaregiverConsoleProps {
   patientProfile: PatientProfile;
   onUpdatePatientProfile: (profile: PatientProfile) => void;
   simulateMiss: boolean;
+  escalationStatus?: EscalationStatus | null;
   isScanning: boolean;
   activePresetId: string | null;
   uploadedFileName: string | null;
@@ -54,6 +63,7 @@ export function CaregiverConsole({
   patientProfile,
   onUpdatePatientProfile,
   simulateMiss,
+  escalationStatus,
   isScanning,
   activePresetId,
   uploadedFileName,
@@ -155,7 +165,7 @@ export function CaregiverConsole({
       className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"
     >
       <div className="mb-6">
-        <PairingCodeCard />
+        <PairingCodeCard patientProfile={patientProfile} />
       </div>
 
       {/* Top Patient Summary Strip */}
@@ -496,7 +506,6 @@ export function CaregiverConsole({
         </div>
 
         {/* Bottom Panel — Escalation & Alert Log */}
-        {/* TODO: BRANCH_FEATURE feat/refill-escalation */}
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 lg:col-span-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -513,7 +522,7 @@ export function CaregiverConsole({
             </span>
           </div>
 
-          {simulateMiss && (
+          {(simulateMiss || escalationStatus) && (
             <div
               role="alert"
               aria-live="assertive"
@@ -530,14 +539,19 @@ export function CaregiverConsole({
                   </span>
                 </div>
                 <span className="rounded-md bg-[var(--error)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-on-solid)]">
-                  {cg.dispatchedSimulated}
+                  {escalationStatus?.mode === 'live' && escalationStatus.delivered
+                    ? 'SENT'
+                    : escalationStatus?.mode === 'sandbox'
+                    ? 'SANDBOX'
+                    : cg.dispatchedSimulated}
                 </span>
               </div>
               <p className="mt-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3 font-mono text-xs leading-relaxed text-[var(--text-87)]">
-                {cg.escalationSmsBody(
-                  patientProfile.patientId,
-                  patientProfile.patientName
-                )}
+                {escalationStatus?.previewMessage ||
+                  cg.escalationSmsBody(
+                    patientProfile.patientId,
+                    patientProfile.patientName
+                  )}
               </p>
             </div>
           )}

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { CaregiverConsole } from '@/components/CaregiverConsole';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { CaregiverConsole, type EscalationStatus } from '@/components/CaregiverConsole';
 import { CaregiverLogin } from '@/components/CaregiverLogin';
 import {
   ELDER_PAIRING_STORAGE_KEY,
@@ -18,6 +18,15 @@ import {
   syncPatientProfileToSupabase,
   type PatientProfile,
 } from '@/lib/patientProfile';
+import {
+  fetchAdherenceLogsFromSupabase,
+  fetchMedicationsFromSupabase,
+  insertAdherenceLogToSupabase,
+  replaceMedicationsInSupabase,
+  seedCaregiverDataIfEmpty,
+  subscribeToPatientSync,
+  updateMedicationStatusInSupabase,
+} from '@/lib/syncService';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
 import {
@@ -76,9 +85,78 @@ export default function HomePage() {
   const [lockoutWarning, setLockoutWarning] = useState<string | null>(null);
   const [emergencySent, setEmergencySent] = useState(false);
   const [lastUndo, setLastUndo] = useState<UndoSnapshot | null>(null);
+  const [syncContext, setSyncContext] = useState<{
+    caregiverId: string;
+    patientId: string;
+  } | null>(null);
+  const [isSyncing, setIsSyncing] = useState(false);
   const [patientProfile, setPatientProfile] = useState<PatientProfile>(() =>
     loadPatientProfile()
   );
+  const [escalationStatus, setEscalationStatus] = useState<EscalationStatus | null>(null);
+  const escalatedMedsRef = useRef<Set<string>>(new Set());
+
+  const triggerEscalation = useCallback(
+    async (payload: {
+      type: 'missed_dose' | 'low_stock' | 'emergency';
+      medicationName?: string;
+      dosage?: string;
+      scheduledTime?: string;
+      stockLeft?: number;
+      lowStockThreshold?: number;
+      overdueMinutes?: number;
+    }) => {
+      try {
+        const res = await fetch('/api/escalate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...payload,
+            patientId: patientProfile.patientId,
+            patientName: patientProfile.patientName,
+          }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as Omit<EscalationStatus, 'type'>;
+        setEscalationStatus({ ...data, type: payload.type });
+      } catch {
+        // Non-blocking in demo mode
+      }
+    },
+    [patientProfile.patientId, patientProfile.patientName]
+  );
+
+  // Real 15-minute overdue escalation detector
+  useEffect(() => {
+    const checkOverdue = () => {
+      const now = new Date();
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+      for (const med of medications) {
+        if (med.status !== 'DUE') continue;
+        if (escalatedMedsRef.current.has(med.id)) continue;
+        const match = /^(\d{1,2}):(\d{2})$/.exec(med.scheduledTime.trim());
+        if (!match) continue;
+        const schedMinutes = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+        const overdueMinutes = nowMinutes - schedMinutes;
+        if (overdueMinutes >= 15) {
+          escalatedMedsRef.current.add(med.id);
+          void triggerEscalation({
+            type: 'missed_dose',
+            medicationName: med.name,
+            dosage: med.dosage,
+            scheduledTime: med.scheduledTime,
+            overdueMinutes,
+          });
+          break;
+        }
+      }
+    };
+
+    checkOverdue();
+    const timer = setInterval(checkOverdue, 30000);
+    return () => clearInterval(timer);
+  }, [medications, triggerEscalation]);
 
   const handleUpdatePatientProfile = (next: PatientProfile) => {
     setPatientProfile(next);
@@ -117,13 +195,22 @@ export default function HomePage() {
               patientId?: string;
             };
             if (parsed.caregiverId) {
-              const remote = await fetchPatientProfileFromSupabase(
-                parsed.caregiverId,
-                parsed.patientId
-              );
+              const pid = parsed.patientId || patientProfile.patientId;
+              setSyncContext({ caregiverId: parsed.caregiverId, patientId: pid });
+              const [remote, remoteMeds, remoteLogs] = await Promise.all([
+                fetchPatientProfileFromSupabase(parsed.caregiverId, pid),
+                fetchMedicationsFromSupabase(parsed.caregiverId, pid),
+                fetchAdherenceLogsFromSupabase(parsed.caregiverId, pid),
+              ]);
               if (remote && mounted) {
                 setPatientProfile(remote);
                 savePatientProfile(remote);
+              }
+              if (remoteMeds && remoteMeds.length > 0 && mounted) {
+                setMedications(remoteMeds);
+              }
+              if (remoteLogs && remoteLogs.length > 0 && mounted) {
+                setLogs(remoteLogs);
               }
             }
           } catch {
@@ -147,6 +234,23 @@ export default function HomePage() {
             ),
           ]);
           if (session && mounted) {
+            const caregiverId = session.user.id;
+            const pid = patientProfile.patientId;
+            setSyncContext({ caregiverId, patientId: pid });
+            const [remoteProfile, seeded] = await Promise.all([
+              fetchPatientProfileFromSupabase(caregiverId, pid),
+              seedCaregiverDataIfEmpty(caregiverId, pid, INITIAL_MEDICATIONS, INITIAL_LOGS),
+            ]);
+            if (remoteProfile && mounted) {
+              setPatientProfile(remoteProfile);
+              savePatientProfile(remoteProfile);
+            }
+            if (seeded.meds.length > 0 && mounted) {
+              setMedications(seeded.meds);
+            }
+            if (seeded.logs.length > 0 && mounted) {
+              setLogs(seeded.logs);
+            }
             setActiveView('caregiver');
             setAppStage('caregiver');
             return;
@@ -179,6 +283,35 @@ export default function HomePage() {
     };
   }, []);
 
+  // Real-time Supabase sync when paired or signed in
+  useEffect(() => {
+    if (!syncContext) return;
+    const { caregiverId, patientId } = syncContext;
+
+    return subscribeToPatientSync(caregiverId, patientId, {
+      onProfileChange: (nextProfile) => {
+        setPatientProfile(nextProfile);
+        savePatientProfile(nextProfile);
+      },
+      onMedicationsChange: () => {
+        setIsSyncing(true);
+        void fetchMedicationsFromSupabase(caregiverId, patientId).then((remoteMeds) => {
+          if (remoteMeds && remoteMeds.length > 0) {
+            setMedications(remoteMeds);
+          }
+          setIsSyncing(false);
+        });
+      },
+      onLogsChange: () => {
+        void fetchAdherenceLogsFromSupabase(caregiverId, patientId).then((remoteLogs) => {
+          if (remoteLogs) {
+            setLogs(remoteLogs);
+          }
+        });
+      },
+    });
+  }, [syncContext]);
+
   const cycleTheme = () => {
     setTheme((prev) =>
       prev === 'amoled' ? 'dark' : prev === 'dark' ? 'light' : 'amoled'
@@ -198,12 +331,33 @@ export default function HomePage() {
       severity,
     };
     setLogs((prev) => [entry, ...prev]);
+    if (syncContext) {
+      void insertAdherenceLogToSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        entry
+      );
+    }
   };
 
   const handleToggleSimulateMiss = () => {
     const next = !simulateMiss;
     setSimulateMiss(next);
     appendLog(next ? 'miss_on' : 'miss_off', next ? 'error' : 'info');
+    if (next) {
+      const target =
+        medications.find((m) => m.status === 'DUE') ??
+        medications.find((m) => m.status !== 'TAKEN');
+      void triggerEscalation({
+        type: 'missed_dose',
+        medicationName: target?.name,
+        dosage: target?.dosage,
+        scheduledTime: target?.scheduledTime,
+        overdueMinutes: 15,
+      });
+    } else if (escalationStatus?.type === 'missed_dose') {
+      setEscalationStatus(null);
+    }
   };
 
   const handleReadAloud = (med: Medication) => {
@@ -278,6 +432,15 @@ export default function HomePage() {
           : m
       )
     );
+    if (syncContext) {
+      setIsSyncing(true);
+      void updateMedicationStatusInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        medId,
+        { status: 'TAKEN', stockLeft: nextStock, lockedUntil }
+      ).finally(() => setIsSyncing(false));
+    }
     setSimulateMiss(false);
     voice.stopListening();
     appendLog('med_taken', 'success', { name: target.name, stock: nextStock });
@@ -285,6 +448,13 @@ export default function HomePage() {
       appendLog('med_low_stock_warn', 'warning', {
         name: target.name,
         stock: nextStock,
+      });
+      void triggerEscalation({
+        type: 'low_stock',
+        medicationName: target.name,
+        dosage: target.dosage,
+        stockLeft: nextStock,
+        lowStockThreshold: target.lowStockThreshold,
       });
     }
     if (speakConfirm) {
@@ -307,6 +477,15 @@ export default function HomePage() {
     setMedications((prev) =>
       prev.map((m) => (m.id === medId ? { ...m, status: 'SNOOZED' } : m))
     );
+    if (syncContext) {
+      setIsSyncing(true);
+      void updateMedicationStatusInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        medId,
+        { status: 'SNOOZED' }
+      ).finally(() => setIsSyncing(false));
+    }
     voice.stopListening();
     appendLog('med_snoozed', 'warning', { name: target.name });
     if (speakConfirm) {
@@ -358,6 +537,7 @@ export default function HomePage() {
     if (emergencySent) return;
     setEmergencySent(true);
     appendLog('emergency_sent', 'error');
+    void triggerEscalation({ type: 'emergency' });
   };
 
   const handleCancelAlertFamily = () => {
@@ -400,7 +580,7 @@ export default function HomePage() {
   const handleRefillStock = (medId: string) => {
     const target = medications.find((m) => m.id === medId);
     if (!target) return;
-    const nextStock = target.stockLeft + 15;
+    const nextStock = target.stockLeft + 10;
     setMedications((prev) =>
       prev.map((m) => (m.id === medId ? { ...m, stockLeft: nextStock } : m))
     );
@@ -416,6 +596,8 @@ export default function HomePage() {
     setUploadedFileName(null);
     setSimulateMiss(false);
     setEmergencySent(false);
+    setEscalationStatus(null);
+    escalatedMedsRef.current.clear();
     setLastUndo(null);
     setLockoutWarning(null);
     appendLog('demo_reset', 'info');
@@ -426,6 +608,8 @@ export default function HomePage() {
     setActivePresetId(null);
     setUploadedFileName(null);
     setLastUndo(null);
+    setEscalationStatus(null);
+    escalatedMedsRef.current.clear();
     appendLog('schedule_cleared', 'warning');
   };
 
@@ -450,29 +634,28 @@ export default function HomePage() {
     return (
       <ElderPairingScreen
         onBack={() => setAppStage('select')}
-        onPaired={() => {
-          try {
-            const raw = localStorage.getItem(ELDER_PAIRING_STORAGE_KEY);
-            if (raw) {
-              const parsed = JSON.parse(raw) as {
-                caregiverId?: string;
-                patientId?: string;
-              };
-              if (parsed.caregiverId) {
-                void fetchPatientProfileFromSupabase(
-                  parsed.caregiverId,
-                  parsed.patientId
-                ).then((remote) => {
-                  if (remote) {
-                    setPatientProfile(remote);
-                    savePatientProfile(remote);
-                  }
-                });
+        onPaired={(pairingData) => {
+          const pid = pairingData.patientId || patientProfile.patientId;
+          setSyncContext({ caregiverId: pairingData.caregiverId, patientId: pid });
+          setIsSyncing(true);
+          void Promise.all([
+            fetchPatientProfileFromSupabase(pairingData.caregiverId, pid),
+            fetchMedicationsFromSupabase(pairingData.caregiverId, pid),
+            fetchAdherenceLogsFromSupabase(pairingData.caregiverId, pid),
+          ])
+            .then(([remote, remoteMeds, remoteLogs]) => {
+              if (remote) {
+                setPatientProfile(remote);
+                savePatientProfile(remote);
               }
-            }
-          } catch {
-            // Ignore malformed pairing cache
-          }
+              if (remoteMeds && remoteMeds.length > 0) {
+                setMedications(remoteMeds);
+              }
+              if (remoteLogs && remoteLogs.length > 0) {
+                setLogs(remoteLogs);
+              }
+            })
+            .finally(() => setIsSyncing(false));
           setActiveView('elder');
           setAppStage('elder');
         }}
@@ -540,6 +723,12 @@ export default function HomePage() {
             onAlertFamily={handleAlertFamily}
             onCancelAlertFamily={handleCancelAlertFamily}
             onOpenCaregiver={() => setActiveView('caregiver')}
+            isSyncing={isSyncing}
+            onUnpair={() => {
+              localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
+              setSyncContext(null);
+              setAppStage('select');
+            }}
           />
         ) : (
           <CaregiverConsole
@@ -549,6 +738,7 @@ export default function HomePage() {
             patientProfile={patientProfile}
             onUpdatePatientProfile={handleUpdatePatientProfile}
             simulateMiss={simulateMiss}
+            escalationStatus={escalationStatus}
             isScanning={isScanning}
             activePresetId={activePresetId}
             uploadedFileName={uploadedFileName}

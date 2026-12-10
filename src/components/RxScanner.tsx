@@ -10,10 +10,28 @@ import {
   UploadCloud,
   X,
 } from 'lucide-react';
+import Tesseract from 'tesseract.js';
 import { APP_I18N } from '@/lib/i18n';
-import { RX_PRESETS, type LanguageCode, type RxPreset } from '@/lib/mockMeds';
+import { parseRxText } from '@/lib/rxParser';
+import {
+  RX_PRESETS,
+  type LanguageCode,
+  type Medication,
+  type RxPreset,
+} from '@/lib/mockMeds';
 
 const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+interface RxOcrResult {
+  medications: Medication[];
+  rawFields: {
+    name: string;
+    dosage: string;
+    timing: string;
+    visualCue: string;
+  };
+  source?: 'tesseract-local' | 'mock-fallback';
+}
 
 interface RxScannerProps {
   language: LanguageCode;
@@ -23,6 +41,7 @@ interface RxScannerProps {
   onSelectPreset: (preset: RxPreset) => void;
   onFileSelected: (fileName: string) => void;
   onClearScan: () => void;
+  onApplyMedications?: (medications: Medication[], sourceLabel: string) => void;
 }
 
 export function RxScanner({
@@ -33,13 +52,20 @@ export function RxScanner({
   onSelectPreset,
   onFileSelected,
   onClearScan,
+  onApplyMedications,
 }: RxScannerProps) {
   const s = APP_I18N[language];
   const sc = s.scanner;
 
   const [isDragging, setIsDragging] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isOcrLoading, setIsOcrLoading] = useState(false);
+  const [ocrResult, setOcrResult] = useState<RxOcrResult | null>(null);
+  const [ocrFileName, setOcrFileName] = useState<string | null>(null);
+  const [isApplied, setIsApplied] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const scanning = isScanning || isOcrLoading;
 
   const activePreset = RX_PRESETS.find((p) => p.id === activePresetId) ?? null;
 
@@ -49,7 +75,7 @@ export function RxScanner({
   const getPresetSummary = (preset: RxPreset) =>
     preset.id === 'cardiac' ? sc.presetCardiacSummary : sc.presetFeverSummary;
 
-  const handleFiles = (files: FileList | null) => {
+  const handleFiles = async (files: FileList | null) => {
     const file = files?.[0];
     if (!file) return;
 
@@ -66,8 +92,66 @@ export function RxScanner({
     }
 
     setValidationError(null);
+    setIsApplied(false);
+    setOcrResult(null);
+    setOcrFileName(file.name);
+    setIsOcrLoading(true);
     onFileSelected(file.name);
     if (inputRef.current) inputRef.current.value = '';
+
+    try {
+      const {
+        data: { text },
+      } = await Tesseract.recognize(file, 'eng');
+      const { medications } = parseRxText(text);
+      if (medications.length === 0) {
+        setValidationError(
+          'No structured medicine lines (e.g. 1-0-1, BD, OD, SOS) detected. Try a clearer image or use a Demo Preset below.'
+        );
+        return;
+      }
+      const first = medications[0];
+      setOcrResult({
+        medications,
+        rawFields: {
+          name: first.name,
+          dosage: first.dosage,
+          timing: first.timingNote,
+          visualCue: first.pillCue.label,
+        },
+        source: 'tesseract-local',
+      });
+    } catch {
+      setValidationError('Unable to run local OCR on this image. Please try again.');
+    } finally {
+      setIsOcrLoading(false);
+    }
+  };
+
+  const handleApplySchedule = () => {
+    if (!ocrResult) return;
+    if (onApplyMedications) {
+      onApplyMedications(ocrResult.medications, ocrFileName ?? 'Scanned Rx');
+    } else {
+      onSelectPreset({
+        id: 'cardiac',
+        label: ocrFileName ?? 'Scanned Prescription',
+        doctorName: ocrFileName ?? 'Scanned Prescription',
+        hospital: 'OCR Import',
+        rxDate: new Date().toLocaleDateString(),
+        extractedSummary: `${ocrResult.medications.length} medications extracted`,
+        medications: ocrResult.medications,
+      });
+    }
+    setIsApplied(true);
+  };
+
+  const handleClear = () => {
+    setOcrResult(null);
+    setOcrFileName(null);
+    setIsApplied(false);
+    setValidationError(null);
+    onClearScan();
   };
 
   return (
@@ -78,27 +162,26 @@ export function RxScanner({
             {sc.title}
           </h2>
           <span className="rounded-md border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--jeans-ink)]">
-            {isScanning ? sc.parsingBadge : sc.ocrReady}
+            {scanning ? sc.parsingBadge : sc.ocrReady}
           </span>
         </div>
         <p className="mt-1 text-sm text-[var(--text-60)]">{sc.subtitle}</p>
 
         {/* Dropzone */}
-        {/* TODO: BRANCH_FEATURE feat/rx-ocr */}
         <label
           htmlFor="rx-file-input"
           onDragOver={(e) => {
             e.preventDefault();
-            if (!isScanning) setIsDragging(true);
+            if (!scanning) setIsDragging(true);
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={(e) => {
             e.preventDefault();
             setIsDragging(false);
-            if (!isScanning) handleFiles(e.dataTransfer.files);
+            if (!scanning) void handleFiles(e.dataTransfer.files);
           }}
           className={`mt-4 flex min-h-[148px] flex-col items-center justify-center rounded-xl border-2 border-dashed p-5 text-center transition-colors duration-200 ${
-            isScanning
+            scanning
               ? 'cursor-wait border-[var(--primary)] bg-[var(--primary-subtle)]'
               : isDragging
               ? 'cursor-pointer border-[var(--primary)] bg-[var(--primary-subtle)]'
@@ -113,22 +196,22 @@ export function RxScanner({
             type="file"
             accept="image/*"
             capture="environment"
-            disabled={isScanning}
+            disabled={scanning}
             className="sr-only"
-            onChange={(e) => handleFiles(e.target.files)}
+            onChange={(e) => void handleFiles(e.target.files)}
           />
           <span
             className="mb-2.5 flex h-11 w-11 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--primary-ink)]"
             aria-hidden="true"
           >
-            {isScanning ? (
+            {scanning ? (
               <Loader2 className="h-5 w-5 animate-spin" />
             ) : (
               <UploadCloud className="h-5 w-5" />
             )}
           </span>
           <span className="text-sm font-semibold text-[var(--text-87)]">
-            {isScanning ? sc.parsingPrompt : sc.dropPrompt}
+            {scanning ? sc.parsingPrompt : sc.dropPrompt}
           </span>
           <span className="mt-1 text-xs text-[var(--text-60)]">{sc.dropHint}</span>
         </label>
@@ -160,7 +243,7 @@ export function RxScanner({
         )}
 
         {/* Loading Skeleton */}
-        {isScanning && (
+        {scanning && (
           <div
             aria-busy="true"
             aria-label={sc.parsingPrompt}
@@ -176,7 +259,7 @@ export function RxScanner({
         )}
 
         {/* Active Preset / File Feedback */}
-        {!isScanning && (activePreset || uploadedFileName) && (
+        {!scanning && (activePreset || uploadedFileName || ocrResult) && (
           <div className="mt-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5">
             <div className="flex items-start justify-between gap-2">
               <div className="flex min-w-0 items-center gap-2">
@@ -187,20 +270,24 @@ export function RxScanner({
                 <p
                   className="truncate text-sm font-semibold text-[var(--text-87)]"
                   title={
-                    activePreset ? activePreset.doctorName : uploadedFileName ?? undefined
+                    activePreset
+                      ? activePreset.doctorName
+                      : ocrFileName ?? uploadedFileName ?? undefined
                   }
                 >
-                  {activePreset ? activePreset.doctorName : uploadedFileName}
+                  {activePreset
+                    ? activePreset.doctorName
+                    : ocrFileName ?? uploadedFileName}
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 <span className="inline-flex items-center gap-1 rounded-md bg-[var(--success-subtle)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--success-ink)]">
                   <Check className="h-3 w-3" aria-hidden="true" />
-                  {activePreset ? sc.parsedBadge : sc.stagedBadge}
+                  {activePreset || ocrResult ? sc.parsedBadge : sc.stagedBadge}
                 </span>
                 <button
                   type="button"
-                  onClick={onClearScan}
+                  onClick={handleClear}
                   aria-label={s.common.clear}
                   title={s.common.clear}
                   className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]"
@@ -213,8 +300,58 @@ export function RxScanner({
             <p className="mt-1 text-xs text-[var(--text-60)]">
               {activePreset
                 ? `${activePreset.hospital} • ${getPresetSummary(activePreset)}`
+                : ocrResult
+                ? `${ocrResult.medications.length} medications extracted (${
+                    ocrResult.source === 'tesseract-local' ? 'Local Tesseract OCR' : 'OCR Preview'
+                  })`
                 : sc.stagedNote}
             </p>
+
+            {ocrResult && (
+              <div className="mt-3 space-y-3">
+                <div className="flex flex-wrap gap-1.5">
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#131417]"
+                    style={{ backgroundColor: 'rgba(255, 139, 94, 0.87)' }}
+                  >
+                    Name: {ocrResult.rawFields.name}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#131417]"
+                    style={{ backgroundColor: 'rgba(250, 224, 51, 0.87)' }}
+                  >
+                    Dosage: {ocrResult.rawFields.dosage}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#131417]"
+                    style={{ backgroundColor: 'rgba(255, 116, 217, 0.87)' }}
+                  >
+                    Timing: {ocrResult.rawFields.timing}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-87)]"
+                  >
+                    Cue: {ocrResult.rawFields.visualCue}
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleApplySchedule}
+                  disabled={isApplied}
+                  className={`flex min-h-[40px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors duration-200 ${
+                    isApplied
+                      ? 'cursor-default border border-[var(--success)] bg-[var(--success-subtle)] text-[var(--success-ink)]'
+                      : 'cursor-pointer bg-[var(--primary)] text-white hover:opacity-95'
+                  }`}
+                >
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>
+                    {isApplied ? 'Applied to Patient Schedule' : 'Apply to Patient Schedule'}
+                  </span>
+                </button>
+              </div>
+            )}
 
             {activePreset && (
               <div className="mt-3 flex flex-wrap gap-1.5">

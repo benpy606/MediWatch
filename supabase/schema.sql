@@ -80,3 +80,113 @@ create policy "Paired elder devices can read patient profiles"
   for select
   to anon, authenticated
   using (true);
+
+-- MediWatch Medications Schema
+create table if not exists public.medications (
+  id text not null,
+  caregiver_id uuid not null references auth.users(id) on delete cascade,
+  patient_id text not null default 'PT-4092',
+  name text not null,
+  dosage text not null default '',
+  schedule_time text not null default '',
+  meal_relation text not null default '',
+  visual_cue text not null default '',
+  pill_color text not null default 'white',
+  pill_shape text not null default 'oval',
+  strip_match_code text not null default '',
+  stock_left integer not null default 10,
+  status text not null default 'upcoming',
+  locked_until text,
+  updated_at timestamptz not null default now(),
+  primary key (id, caregiver_id, patient_id)
+);
+
+alter table public.medications enable row level security;
+
+grant select, insert, update on public.medications to anon;
+grant select, insert, update, delete on public.medications to authenticated;
+
+drop policy if exists "Caregivers can manage own medications" on public.medications;
+create policy "Caregivers can manage own medications"
+  on public.medications
+  for all
+  to authenticated
+  using (auth.uid() = caregiver_id)
+  with check (auth.uid() = caregiver_id);
+
+drop policy if exists "Paired elder devices can read and update medications" on public.medications;
+create policy "Paired elder devices can read and update medications"
+  on public.medications
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Paired elder devices can update medication status" on public.medications;
+create policy "Paired elder devices can update medication status"
+  on public.medications
+  for update
+  to anon, authenticated
+  using (true)
+  with check (true);
+
+-- MediWatch Adherence Logs Schema
+create table if not exists public.adherence_logs (
+  id text primary key,
+  caregiver_id uuid not null references auth.users(id) on delete cascade,
+  patient_id text not null default 'PT-4092',
+  timestamp text not null,
+  message_key text not null,
+  params jsonb,
+  severity text not null default 'info',
+  created_at timestamptz not null default now()
+);
+
+alter table public.adherence_logs enable row level security;
+
+grant select, insert on public.adherence_logs to anon;
+grant select, insert, delete on public.adherence_logs to authenticated;
+
+drop policy if exists "Caregivers can manage own adherence logs" on public.adherence_logs;
+create policy "Caregivers can manage own adherence logs"
+  on public.adherence_logs
+  for all
+  to authenticated
+  using (auth.uid() = caregiver_id)
+  with check (auth.uid() = caregiver_id);
+
+drop policy if exists "Paired elder devices can read adherence logs" on public.adherence_logs;
+create policy "Paired elder devices can read adherence logs"
+  on public.adherence_logs
+  for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists "Paired elder devices can insert adherence logs" on public.adherence_logs;
+create policy "Paired elder devices can insert adherence logs"
+  on public.adherence_logs
+  for insert
+  to anon, authenticated
+  with check (true);
+
+-- Enable Realtime for synced tables
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'patient_profiles'
+  ) then
+    alter publication supabase_realtime add table public.patient_profiles;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'medications'
+  ) then
+    alter publication supabase_realtime add table public.medications;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'adherence_logs'
+  ) then
+    alter publication supabase_realtime add table public.adherence_logs;
+  end if;
+end $$;

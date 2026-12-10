@@ -3,7 +3,10 @@
 import { useState } from 'react';
 import { Check, Copy, KeyRound, Loader2 } from 'lucide-react';
 import { getSupabaseClient } from '@/lib/supabase';
-import { PATIENT_META } from '@/lib/mockMeds';
+import {
+  syncPatientProfileToSupabase,
+  type PatientProfile,
+} from '@/lib/patientProfile';
 
 function generateSixDigitCode(): string {
   let result = '';
@@ -13,7 +16,11 @@ function generateSixDigitCode(): string {
   return result;
 }
 
-export function PairingCodeCard() {
+interface PairingCodeCardProps {
+  patientProfile: PatientProfile;
+}
+
+export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
   const [code, setCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -38,13 +45,15 @@ export function PairingCodeCard() {
         return;
       }
 
+      await syncPatientProfileToSupabase(patientProfile);
+
       const newCode = generateSixDigitCode();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
 
       const { error: insertError } = await supabase.from('pairing_codes').insert({
         code: newCode,
         caregiver_id: user.id,
-        patient_id: PATIENT_META.patientId,
+        patient_id: patientProfile.patientId,
         is_used: false,
         expires_at: expiresAt,
       });
