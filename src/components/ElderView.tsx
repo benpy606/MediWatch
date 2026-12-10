@@ -281,13 +281,29 @@ export function ElderView({
       className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 py-6 sm:py-8"
     >
       {/* Subtle Patient Greeting */}
-      {patientProfile.patientName && (
-        <p className="px-1 text-base font-semibold text-[var(--text-87)]">
-          {t.greetingPrefix}{' '}
-          <span className="text-[var(--primary-ink)]">
-            {patientProfile.patientName}
-          </span>
-        </p>
+      {(patientProfile.patientName || nowMs) && (
+        <div className="flex items-center justify-between gap-3 px-1">
+          {patientProfile.patientName ? (
+            <p className="text-base font-semibold text-[var(--text-87)]">
+              {t.greetingPrefix}{' '}
+              <span className="text-[var(--primary-ink)]">
+                {patientProfile.patientName}
+              </span>
+            </p>
+          ) : (
+            <span />
+          )}
+          {nowMs ? (
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-[var(--text-60)]">
+              <Clock className="h-3.5 w-3.5 text-[var(--primary-ink)]" aria-hidden="true" />
+              {new Date(nowMs).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })}
+            </span>
+          ) : null}
+        </div>
       )}
 
       {/* Mobile Language Bar */}

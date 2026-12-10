@@ -123,12 +123,26 @@ export function CaregiverConsole({
       ? medications.find((m) => m.id === editingMedId)
       : null;
 
+    // Determine initial status from device time
+    const timeStr = medTime || '08:00';
+    const [hh, mm] = timeStr.split(':').map((n) => parseInt(n, 10));
+    const now = new Date();
+    const nowMinutes = now.getHours() * 60 + now.getMinutes();
+    const schedMinutes =
+      Number.isFinite(hh) && Number.isFinite(mm) ? hh * 60 + mm : nowMinutes;
+    const computedStatus =
+      schedMinutes > nowMinutes
+        ? 'UPCOMING'
+        : existing?.status === 'TAKEN' || existing?.status === 'LOCKED'
+        ? existing.status
+        : 'DUE';
+
     const med: Medication = {
       id: existing ? existing.id : `med-${Date.now()}`,
       name: trimmed,
       dosage: medDosage.trim() || '1 Tablet',
       timingNote: medTimingNote.trim() || 'After Meal',
-      scheduledTime: medTime || '08:00',
+      scheduledTime: timeStr,
       pillCue: existing?.pillCue ?? {
         shape: 'oval',
         label: 'White Oval',
@@ -139,7 +153,7 @@ export function CaregiverConsole({
         existing?.stripCode ?? `MW-${Math.floor(1000 + Math.random() * 9000)}`,
       stockLeft: Math.max(1, Number(medStock) || 10),
       lowStockThreshold: existing?.lowStockThreshold ?? 3,
-      status: existing?.status ?? 'DUE',
+      status: computedStatus,
       lockedUntil: existing?.lockedUntil,
     };
 

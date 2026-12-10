@@ -201,8 +201,9 @@ export default function HomePage() {
     null
   );
 
-  // 1-second ticker while any medication has an active snooze or upcoming dose
+  // 1-second device clock ticker when in Elder view or when timers are active
   const hasActiveTimer =
+    activeView === 'elder' ||
     Object.keys(snoozeUntilMap).length > 0 ||
     medications.some((m) => m.status === 'UPCOMING');
   useEffect(() => {
@@ -241,12 +242,39 @@ export default function HomePage() {
           continue;
         }
 
-        // 3. Check 15-minute overdue escalation for DUE meds
-        if (med.status === 'DUE' && !escalatedMedsRef.current.has(med.id)) {
+        // 3. Fire due-time reminder for DUE meds that just reached scheduledTime, and 15-min overdue escalation
+        if (med.status === 'DUE') {
           const schedMinutes = parseScheduledMinutes(med.scheduledTime);
           if (schedMinutes === null) continue;
           const overdueMinutes = nowMinutes - schedMinutes;
-          if (overdueMinutes >= 15) {
+
+          if (
+            overdueMinutes >= 0 &&
+            overdueMinutes <= 1 &&
+            !remindedMedsRef.current.has(med.id)
+          ) {
+            remindedMedsRef.current.add(med.id);
+            setActiveReminderBanner(
+              `${med.name} (${med.scheduledTime}) is due now!`
+            );
+            playReminderChime();
+            const s = APP_I18N[language];
+            const loc = translateMedFields(
+              language,
+              med.dosage,
+              med.timingNote,
+              med.pillCue.label
+            );
+            void voiceSpeakRef.current(
+              s.elder.spokenPromptTemplate(med.name, loc.dosage, loc.timingNote),
+              language
+            );
+          }
+
+          if (
+            !escalatedMedsRef.current.has(med.id) &&
+            overdueMinutes >= 15
+          ) {
             escalatedMedsRef.current.add(med.id);
             void triggerEscalation({
               type: 'missed_dose',
