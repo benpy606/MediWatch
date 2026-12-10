@@ -7,10 +7,12 @@ import {
   FileText,
   Loader2,
   Pill,
+  Trash2,
   UploadCloud,
   X,
 } from 'lucide-react';
 import Tesseract from 'tesseract.js';
+import { VisualTimePicker } from './VisualTimePicker';
 import { APP_I18N } from '@/lib/i18n';
 import { parseRxText } from '@/lib/rxParser';
 import {
@@ -303,30 +305,122 @@ export function RxScanner({
 
             {ocrResult && (
               <div className="mt-3 space-y-3">
-                <div className="flex flex-wrap gap-1.5">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#131417]"
-                    style={{ backgroundColor: 'rgba(255, 139, 94, 0.87)' }}
-                  >
-                    Name: {ocrResult.rawFields.name}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#131417]"
-                    style={{ backgroundColor: 'rgba(250, 224, 51, 0.87)' }}
-                  >
-                    Dosage: {ocrResult.rawFields.dosage}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 font-mono text-[11px] font-semibold text-[#131417]"
-                    style={{ backgroundColor: 'rgba(255, 116, 217, 0.87)' }}
-                  >
-                    Timing: {ocrResult.rawFields.timing}
-                  </span>
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2 py-1 font-mono text-[11px] font-medium text-[var(--text-87)]"
-                  >
-                    Cue: {ocrResult.rawFields.visualCue}
-                  </span>
+                <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
+                  {ocrResult.medications.map((med, idx) => (
+                    <div
+                      key={med.id}
+                      className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-2.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[var(--text-60)]">
+                          #{idx + 1} · {med.pillCue.label}
+                        </span>
+                        {ocrResult.medications.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOcrResult((prev) =>
+                                prev
+                                  ? {
+                                      ...prev,
+                                      medications: prev.medications.filter(
+                                        (m) => m.id !== med.id
+                                      ),
+                                    }
+                                  : prev
+                              )
+                            }
+                            aria-label={`Remove ${med.name}`}
+                            className="cursor-pointer rounded p-1 text-[var(--text-60)] hover:bg-[var(--error-subtle)] hover:text-[var(--error-ink)]"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          value={med.name}
+                          onChange={(e) =>
+                            setOcrResult((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    medications: prev.medications.map((m) =>
+                                      m.id === med.id ? { ...m, name: e.target.value } : m
+                                    ),
+                                  }
+                                : prev
+                            )
+                          }
+                          placeholder="Medication name"
+                          aria-label="Medication name"
+                          className="min-h-[36px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+                        />
+                        <input
+                          type="text"
+                          value={med.dosage}
+                          onChange={(e) =>
+                            setOcrResult((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    medications: prev.medications.map((m) =>
+                                      m.id === med.id ? { ...m, dosage: e.target.value } : m
+                                    ),
+                                  }
+                                : prev
+                            )
+                          }
+                          placeholder="Dosage (e.g. 1 Tablet)"
+                          aria-label="Dosage"
+                          className="min-h-[36px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                        <input
+                          type="text"
+                          value={med.timingNote}
+                          onChange={(e) =>
+                            setOcrResult((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    medications: prev.medications.map((m) =>
+                                      m.id === med.id
+                                        ? { ...m, timingNote: e.target.value }
+                                        : m
+                                    ),
+                                  }
+                                : prev
+                            )
+                          }
+                          placeholder="Timing (e.g. Morning • After Breakfast)"
+                          aria-label="Timing note"
+                          className="min-h-[36px] w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-2.5 py-1.5 text-xs font-medium text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+                        />
+                        <VisualTimePicker
+                          value={med.scheduledTime}
+                          onChange={(nextTime) =>
+                            setOcrResult((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    medications: prev.medications.map((m) =>
+                                      m.id === med.id
+                                        ? { ...m, scheduledTime: nextTime }
+                                        : m
+                                    ),
+                                  }
+                                : prev
+                            )
+                          }
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
 
                 <button
