@@ -663,6 +663,13 @@ export default function HomePage() {
     setEscalationStatus(null);
     escalatedMedsRef.current.clear();
     appendLog('schedule_cleared', 'warning');
+    if (syncContext) {
+      void replaceMedicationsInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        []
+      );
+    }
   };
 
   if (appStage === 'loading') {

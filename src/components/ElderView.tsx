@@ -350,14 +350,6 @@ export function ElderView({
             <p className="mt-2 max-w-md text-base leading-relaxed text-[var(--text-60)]">
               {t.emptyScheduleBody}
             </p>
-            <button
-              type="button"
-              onClick={onOpenCaregiver}
-              className="mt-5 inline-flex min-h-[48px] cursor-pointer items-center gap-2 rounded-xl bg-[var(--primary)] px-5 py-3 text-sm font-bold text-white transition-colors duration-200 hover:opacity-95"
-            >
-              <span>{t.openCaregiverAction}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
           </article>
           {renderEmergencyFooter()}
         </>
