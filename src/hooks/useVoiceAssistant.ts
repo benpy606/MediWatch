@@ -7,6 +7,13 @@ import { parseVoiceIntent, type VoiceIntentResult } from '@/lib/voiceIntent';
 
 export type VoiceEngine = 'edge-neural' | 'browser' | null;
 
+const PREFERRED_VOICE_BY_LANG: Record<LanguageCode, string> = {
+  en: 'neerja',
+  hi: 'swara',
+  mr: 'aarohi',
+  ta: 'pallavi',
+};
+
 interface SpeechRecognitionAlternativeLike {
   transcript: string;
   confidence: number;
@@ -116,13 +123,29 @@ export function useVoiceAssistant(language: LanguageCode) {
         utterance.rate = 1.0;
 
         const voices = window.speechSynthesis.getVoices();
+        const preferredName = PREFERRED_VOICE_BY_LANG[lang];
+        const targetLang = strings.bcp47.toLowerCase();
         const exactMatch =
+          voices.find((v) => {
+            const name = v.name.toLowerCase();
+            return (
+              v.lang.toLowerCase() === targetLang &&
+              name.includes(preferredName) &&
+              !name.includes('expressive')
+            );
+          }) ??
           voices.find(
             (v) =>
-              v.lang.toLowerCase() === strings.bcp47.toLowerCase() &&
+              v.lang.toLowerCase() === targetLang &&
+              v.name.toLowerCase().includes(preferredName)
+          ) ??
+          voices.find((v) => v.name.toLowerCase().includes(preferredName)) ??
+          voices.find(
+            (v) =>
+              v.lang.toLowerCase() === targetLang &&
               v.name.toLowerCase().includes('natural')
           ) ??
-          voices.find((v) => v.lang.toLowerCase() === strings.bcp47.toLowerCase()) ??
+          voices.find((v) => v.lang.toLowerCase() === targetLang) ??
           voices.find((v) =>
             v.lang.toLowerCase().startsWith(lang.toLowerCase())
           );

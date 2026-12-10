@@ -38,6 +38,8 @@ export interface AppStrings {
   navbar: {
     elderView: string;
     caregiverConsole: string;
+    caretakerToggle: string;
+    elderToggle: string;
     simulateMissFull: string;
     simulateMissShort: string;
     themeLabels: {
@@ -121,6 +123,10 @@ export interface AppStrings {
     askPlaceholder: string;
     askSend: string;
     askChips: [string, string, string];
+    previewDoseButton: string;
+    previewDoseBadge: string;
+    exitPreview: string;
+    listeningActiveHint: string;
   };
   caregiver: {
     monitoredPatient: string;
@@ -222,6 +228,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     navbar: {
       elderView: 'ELDER VIEW',
       caregiverConsole: 'CAREGIVER CONSOLE',
+      caretakerToggle: 'Caretaker View',
+      elderToggle: 'Elder View',
       simulateMissFull: 'SIMULATE 15-MIN MISS',
       simulateMissShort: '15M MISS',
       themeLabels: {
@@ -322,6 +330,10 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         'Did I already take my pills?',
         'Where is my medicine box?',
       ],
+      previewDoseButton: 'Test / Preview Upcoming Dose',
+      previewDoseBadge: 'PREVIEW MODE',
+      exitPreview: 'Exit Preview',
+      listeningActiveHint: 'Listening… ask a question or say "Taken"',
     },
     caregiver: {
       monitoredPatient: 'Patient',
@@ -479,6 +491,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     navbar: {
       elderView: 'बुज़ुर्ग स्क्रीन',
       caregiverConsole: 'केयरगिवर कंसोल',
+      caretakerToggle: 'केयरटेकर मोड',
+      elderToggle: 'बुज़ुर्ग स्क्रीन',
       simulateMissFull: '15-मिनट चूक दिखाएं',
       simulateMissShort: '15मि चूक',
       themeLabels: {
@@ -579,6 +593,10 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         'क्या मैंने अपनी दवा ले ली है?',
         'मेरा दवा बॉक्स कहाँ है?',
       ],
+      previewDoseButton: 'आने वाली दवा का प्रीव्यू देखें',
+      previewDoseBadge: 'प्रीव्यू मोड',
+      exitPreview: 'प्रीव्यू बंद करें',
+      listeningActiveHint: 'सुन रहा है… सवाल पूछें या "दवा ले ली" बोलें',
     },
     caregiver: {
       monitoredPatient: 'मरीज़ का विवरण',
@@ -736,6 +754,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     navbar: {
       elderView: 'ज्येष्ठ स्क्रीन',
       caregiverConsole: 'काळजीवाहक कंसोल',
+      caretakerToggle: 'काळजीवाहक मोड',
+      elderToggle: 'ज्येष्ठ स्क्रीन',
       simulateMissFull: '15-मिनिट उशीर (अॅलर्ट)',
       simulateMissShort: '15मि उशीर',
       themeLabels: {
@@ -836,6 +856,10 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         'मी माझी गोळी घेतली आहे का?',
         'माझा औषधाचा बॉक्स कुठे आहे?',
       ],
+      previewDoseButton: 'पुढील औषधाचा प्रीव्ह्यू पहा',
+      previewDoseBadge: 'प्रीव्ह्यू मोड',
+      exitPreview: 'प्रीव्ह्यू बंद करा',
+      listeningActiveHint: 'ऐकत आहे… प्रश्न विचारा किंवा "घेतली" म्हणा',
     },
     caregiver: {
       monitoredPatient: 'रुग्णाची माहिती',
@@ -993,6 +1017,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     navbar: {
       elderView: 'முதியோர் திரை',
       caregiverConsole: 'பராமரிப்பாளர் பக்கம்',
+      caretakerToggle: 'பராமரிப்பாளர்',
+      elderToggle: 'முதியோர் திரை',
       simulateMissFull: '15-நிமிட தாமதம் காட்டு',
       simulateMissShort: '15நி தாமதம்',
       themeLabels: {
@@ -1093,6 +1119,10 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         'நான் ஏற்கனவே மாத்திரை எடுத்துக்கொண்டேனா?',
         'எனது மாத்திரை பெட்டி எங்கே உள்ளது?',
       ],
+      previewDoseButton: 'அடுத்த மாத்திரை முன்னோட்டம்',
+      previewDoseBadge: 'முன்னோட்ட நிலை',
+      exitPreview: 'முன்னோட்டத்தை மூடு',
+      listeningActiveHint: 'கேட்கிறது… கேள்வி கேட்கவும் அல்லது "எடுத்துக்கொண்டேன்" கூறவும்',
     },
     caregiver: {
       monitoredPatient: 'நோயாளி விவரம்',

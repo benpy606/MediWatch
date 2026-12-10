@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
-  ArrowRight,
   Bot,
   CheckCircle2,
   Clock,
+  Eye,
   Info,
   Lock,
   MapPin,
@@ -14,6 +14,7 @@ import {
   PhoneCall,
   RotateCcw,
   ScanLine,
+  Sparkles,
   Square,
   Volume2,
   WifiOff,
@@ -24,9 +25,49 @@ import type { VoiceEngine } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, LANGUAGE_OPTIONS, translateMedFields } from '@/lib/i18n';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
 import type { PatientProfile } from '@/lib/patientProfile';
+import { parseVoiceIntent } from '@/lib/voiceIntent';
 import { AskMediWatchSheet } from './AskMediWatchSheet';
 import { PillGlyph } from './PillIllustration';
 import { VisualPillStrip } from './VisualPillStrip';
+
+function formatDisplayName(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
+
+const PREVIEW_SAMPLE_MED: Medication = {
+  id: '__preview_med__',
+  name: 'Tablet Shelcal 500',
+  dosage: '1 Yellow Tablet',
+  timingNote: 'After Food',
+  scheduledTime: '09:30 PM',
+  pillCue: {
+    shape: 'oval',
+    label: 'Yellow Oval Tablet',
+    swatchHex: '#FACC15',
+    highlightTag: 'ck',
+  },
+  stripCode: 'SHELCAL • Ca+D3',
+  stockLeft: 8,
+  lowStockThreshold: 3,
+  status: 'DUE',
+  purpose: 'Calcium & Vitamin D3 for bone strength',
+  foodSafetyRule: 'Take 1 yellow tablet after food with a full glass of water',
+  storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
+};
+
+function isLikelyQuestion(transcript: string): boolean {
+  const q = transcript.trim().toLowerCase();
+  if (!q) return false;
+  if (q.includes('?')) return true;
+  return /^(what|when|where|which|who|why|how|did|do|does|is|are|can|could|tell|explain|kya|kab|kahan|kidhar|kaun|kaise|kuthe|eppo|enna|yaar)\b/.test(
+    q
+  );
+}
 
 export interface UndoBannerInfo {
   medName: string;
@@ -111,6 +152,12 @@ export function ElderView({
 
   const [locatorMed, setLocatorMed] = useState<Medication | null>(null);
   const [askSheetOpen, setAskSheetOpen] = useState(false);
+  const [isPreviewActive, setIsPreviewActive] = useState(false);
+  const [previewUndo, setPreviewUndo] = useState<UndoBannerInfo | null>(null);
+  const [queuedVoiceQuestion, setQueuedVoiceQuestion] = useState<{
+    id: number;
+    text: string;
+  } | null>(null);
 
   const openLocatorFor = (med: Medication) => {
     setLocatorMed(med);
@@ -132,19 +179,89 @@ export function ElderView({
     ['DUE', 'SNOOZED', 'MISSED', 'NOT_TAKEN'].includes(m.status)
   );
 
+  const nextUpcomingCandidate = medications.find(
+    (m) => m.status === 'UPCOMING' || m.status === 'LOCKED'
+  );
+  const previewMed: Medication = nextUpcomingCandidate
+    ? { ...nextUpcomingCandidate, status: 'DUE' }
+    : PREVIEW_SAMPLE_MED;
+  const isShowingPreview = !currentMed && isPreviewActive;
+  const effectiveMed = currentMed ?? (isShowingPreview ? previewMed : undefined);
+
   const upcomingMeds = medications
-    .filter((m) => m.id !== currentMed?.id && m.status !== 'TAKEN')
+    .filter((m) => m.id !== effectiveMed?.id && m.status !== 'TAKEN')
     .slice(0, 3);
 
-  const undoBannerText = lastUndo
-    ? `${lastUndo.medName} — ${
-        lastUndo.actionType === 'taken'
+  const activeUndo = lastUndo ?? previewUndo;
+  const undoBannerText = activeUndo
+    ? `${activeUndo.medName} — ${
+        activeUndo.actionType === 'taken'
           ? s.status.TAKEN
-          : lastUndo.actionType === 'snoozed'
+          : activeUndo.actionType === 'snoozed'
           ? s.status.snoozed10m
           : s.status.NOT_TAKEN
       }`
     : null;
+
+  const handleEffectiveTaken = () => {
+    if (!effectiveMed) return;
+    if (isShowingPreview) {
+      setPreviewUndo({ medName: effectiveMed.name, actionType: 'taken' });
+      setIsPreviewActive(false);
+      onStopSpeaking();
+      onSpeakText(t.spokenConfirmTaken(effectiveMed.name));
+      return;
+    }
+    onMarkTaken(effectiveMed.id);
+  };
+
+  const handleEffectiveSnooze = () => {
+    if (!effectiveMed) return;
+    if (isShowingPreview) {
+      setPreviewUndo({ medName: effectiveMed.name, actionType: 'snoozed' });
+      setIsPreviewActive(false);
+      onStopSpeaking();
+      onSpeakText(t.spokenConfirmSnooze(effectiveMed.name));
+      return;
+    }
+    onSnooze(effectiveMed.id);
+  };
+
+  const handleEffectiveNotTaken = () => {
+    if (!effectiveMed) return;
+    if (isShowingPreview) {
+      setPreviewUndo({ medName: effectiveMed.name, actionType: 'not_taken' });
+      setIsPreviewActive(false);
+      onStopSpeaking();
+      onSpeakText(t.spokenConfirmNotTaken(effectiveMed.name));
+      return;
+    }
+    onMarkNotTaken(effectiveMed.id);
+  };
+
+  const handleFabVoicePress = () => {
+    onStartFreeformListen((transcript) => {
+      const cleaned = transcript.trim();
+      if (!cleaned) return;
+      if (effectiveMed && !isLikelyQuestion(cleaned)) {
+        const parsed = parseVoiceIntent(cleaned);
+        if (parsed.intent === 'TAKEN') {
+          handleEffectiveTaken();
+          return;
+        }
+        if (parsed.intent === 'REMIND_LATER') {
+          handleEffectiveSnooze();
+          return;
+        }
+        if (parsed.intent === 'NOT_TAKEN') {
+          handleEffectiveNotTaken();
+          return;
+        }
+      }
+      setQueuedVoiceQuestion({ id: Date.now(), text: cleaned });
+      setAskSheetOpen(true);
+    });
+  };
 
   const renderEmergencyFooter = () => (
     <div className="space-y-2.5 pt-1">
@@ -298,28 +415,30 @@ export function ElderView({
       </section>
     ) : null;
 
-  const currentMedLoc = currentMed
+  const effectiveMedLoc = effectiveMed
     ? translateMedFields(
         language,
-        currentMed.dosage,
-        currentMed.timingNote,
-        currentMed.pillCue.label
+        effectiveMed.dosage,
+        effectiveMed.timingNote,
+        effectiveMed.pillCue.label
       )
     : null;
+
+  const formattedPatientName = formatDisplayName(patientProfile.patientName);
 
   return (
     <section
       aria-label={s.navbar.elderView}
-      className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 py-6 sm:py-8"
+      className="mx-auto flex w-full max-w-[640px] flex-col gap-5 px-4 pt-6 pb-40 sm:pt-8 sm:pb-44"
     >
       {/* Subtle Patient Greeting */}
-      {(patientProfile.patientName || nowMs) && (
+      {(formattedPatientName || nowMs) && (
         <div className="flex items-center justify-between gap-3 px-1">
-          {patientProfile.patientName ? (
+          {formattedPatientName ? (
             <p className="text-base font-semibold text-[var(--text-87)]">
               {t.greetingPrefix}{' '}
               <span className="text-[var(--primary-ink)]">
-                {patientProfile.patientName}
+                {formattedPatientName}
               </span>
             </p>
           ) : (
@@ -418,7 +537,14 @@ export function ElderView({
           </div>
           <button
             type="button"
-            onClick={onUndoLastAction}
+            onClick={() => {
+              if (lastUndo) {
+                onUndoLastAction();
+              } else if (previewUndo) {
+                setPreviewUndo(null);
+                setIsPreviewActive(true);
+              }
+            }}
             className="inline-flex min-h-[40px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3 py-1.5 font-mono text-xs font-bold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
           >
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -427,8 +553,8 @@ export function ElderView({
         </div>
       )}
 
-      {/* State A: Empty Schedule */}
-      {medications.length === 0 ? (
+      {/* State A: Empty Schedule (unless Preview is active) */}
+      {medications.length === 0 && !isShowingPreview ? (
         <>
           <article className="flex flex-col items-center rounded-2xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-panel)] p-8 text-center">
             <span
@@ -443,11 +569,32 @@ export function ElderView({
             <p className="mt-2 max-w-md text-base leading-relaxed text-[var(--text-60)]">
               {t.emptyScheduleBody}
             </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewUndo(null);
+                  setIsPreviewActive(true);
+                }}
+                className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--primary)] bg-[var(--primary-subtle)] px-4 py-2.5 text-sm font-bold text-[var(--primary-ink)] transition-colors hover:bg-[var(--primary-strong)]"
+              >
+                <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t.previewDoseButton}</span>
+              </button>
+              <button
+                type="button"
+                onClick={onOpenCaregiver}
+                className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2.5 text-sm font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
+              >
+                <Lock className="h-4 w-4 shrink-0 text-[var(--jeans-ink)]" aria-hidden="true" />
+                <span>{t.openCaregiverAction}</span>
+              </button>
+            </div>
           </article>
           {renderAskMediWatchButton()}
           {renderEmergencyFooter()}
         </>
-      ) : !currentMed || !currentMedLoc ? (
+      ) : !effectiveMed || !effectiveMedLoc ? (
         /* State B: All Current Doses Complete */
         <>
           <article className="rounded-2xl border border-[var(--success)] bg-[var(--bg-panel)] p-6 text-center">
@@ -463,6 +610,19 @@ export function ElderView({
             <p className="mt-2 text-base leading-relaxed text-[var(--text-60)]">
               {upcomingMeds.length > 0 ? t.allCaughtUpBody : t.allCaughtUpNoUpcomingBody}
             </p>
+            <div className="mt-5 flex justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setPreviewUndo(null);
+                  setIsPreviewActive(true);
+                }}
+                className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--primary)] bg-[var(--primary-subtle)] px-5 py-2.5 text-sm font-bold text-[var(--primary-ink)] transition-colors hover:bg-[var(--primary-strong)]"
+              >
+                <Eye className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{t.previewDoseButton}</span>
+              </button>
+            </div>
           </article>
 
           {renderUpcomingSection()}
@@ -470,8 +630,28 @@ export function ElderView({
           {renderEmergencyFooter()}
         </>
       ) : (
-        /* State C: Active Due / Snoozed / Missed Dose */
+        /* State C: Active Due / Snoozed / Missed Dose (or Test/Upcoming Preview) */
         <>
+          {isShowingPreview && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-[var(--primary)] bg-[var(--primary-subtle)] px-4 py-3">
+              <div className="flex items-center gap-2">
+                <Eye className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" aria-hidden="true" />
+                <span className="font-mono text-xs font-bold tracking-wider text-[var(--primary-ink)]">
+                  {t.previewDoseBadge}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  onStopSpeaking();
+                  setIsPreviewActive(false);
+                }}
+                className="cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--bg-panel)] px-3 py-1 text-xs font-bold text-[var(--primary-ink)] hover:bg-[var(--bg-hover)]"
+              >
+                {t.exitPreview}
+              </button>
+            </div>
+          )}
           {activeReminderBanner && (
             <div
               role="alert"
@@ -525,20 +705,20 @@ export function ElderView({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-bold tracking-wider ${
-                  simulateMiss
+                  simulateMiss && !isShowingPreview
                     ? 'border-[var(--error)] bg-[var(--error-strong)] text-[var(--error-ink)]'
-                    : currentMed.status === 'SNOOZED'
+                    : effectiveMed.status === 'SNOOZED'
                     ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
-                    : currentMed.status === 'NOT_TAKEN'
+                    : effectiveMed.status === 'NOT_TAKEN'
                     ? 'border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)]'
                     : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
                 }`}
               >
-                {simulateMiss
+                {simulateMiss && !isShowingPreview
                   ? s.status.missedOverdue
-                  : currentMed.status === 'SNOOZED'
+                  : effectiveMed.status === 'SNOOZED'
                   ? (() => {
-                      const until = snoozeUntilMap?.[currentMed.id];
+                      const until = snoozeUntilMap?.[effectiveMed.id];
                       const currentNow = nowMs ?? 0;
                       if (until && until > currentNow) {
                         const remSec = Math.max(
@@ -554,25 +734,25 @@ export function ElderView({
                       }
                       return s.status.snoozed10m;
                     })()
-                  : currentMed.status === 'NOT_TAKEN'
+                  : effectiveMed.status === 'NOT_TAKEN'
                   ? s.status.NOT_TAKEN
                   : s.status.DUE}
               </span>
               <span className="font-mono text-lg font-bold tabular-nums text-[var(--text-87)]">
-                {currentMed.scheduledTime}
+                {effectiveMed.scheduledTime}
               </span>
             </div>
 
             <div className="mt-4 space-y-1.5">
               <h1 className="break-words text-3xl font-bold leading-tight tracking-tight text-[var(--text-87)] sm:text-4xl">
-                {currentMed.name}
+                {effectiveMed.name}
               </h1>
               <p className="text-lg font-medium text-[var(--text-60)] sm:text-xl">
-                {currentMedLoc.dosage} • {currentMedLoc.timingNote}
+                {effectiveMedLoc.dosage} • {effectiveMedLoc.timingNote}
               </p>
             </div>
 
-            {currentMed.stockLeft === 0 && (
+            {effectiveMed.stockLeft === 0 && (
               <div
                 role="alert"
                 className="mt-4 flex items-center gap-2 rounded-xl border border-[var(--warning)] bg-[var(--warning-subtle)] px-3.5 py-2.5 text-xs font-semibold text-[var(--warning-ink)]"
@@ -585,8 +765,8 @@ export function ElderView({
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3">
                 <PillGlyph
-                  shape={currentMed.pillCue.shape}
-                  swatchHex={currentMed.pillCue.swatchHex}
+                  shape={effectiveMed.pillCue.shape}
+                  swatchHex={effectiveMed.pillCue.swatchHex}
                   size="md"
                 />
                 <div className="min-w-0">
@@ -595,9 +775,9 @@ export function ElderView({
                   </p>
                   <p
                     className="line-clamp-2 text-xs font-semibold leading-snug text-[var(--text-87)] sm:text-[13px]"
-                    title={currentMedLoc.pillLabel}
+                    title={effectiveMedLoc.pillLabel}
                   >
-                    {currentMedLoc.pillLabel}
+                    {effectiveMedLoc.pillLabel}
                   </p>
                 </div>
               </div>
@@ -609,9 +789,9 @@ export function ElderView({
                   </p>
                   <p
                     className="truncate font-mono text-sm font-semibold text-[var(--text-87)]"
-                    title={currentMed.stripCode}
+                    title={effectiveMed.stripCode}
                   >
-                    {currentMed.stripCode}
+                    {effectiveMed.stripCode}
                   </p>
                 </div>
                 <span
@@ -624,7 +804,7 @@ export function ElderView({
             </div>
 
             {/* Module 1: Pills Info ("What Is This For?" Card) */}
-            {(currentMed.purpose || currentMed.foodSafetyRule) && (
+            {(effectiveMed.purpose || effectiveMed.foodSafetyRule) && (
               <div className="mt-4 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-4">
                 <div className="mb-2 flex items-center gap-2">
                   <Info
@@ -635,17 +815,17 @@ export function ElderView({
                     {t.whatIsThisForTitle}
                   </h2>
                 </div>
-                {currentMed.purpose && (
+                {effectiveMed.purpose && (
                   <p className="text-lg font-bold leading-snug text-[var(--text-87)] sm:text-xl">
-                    {currentMed.purpose}
+                    {effectiveMed.purpose}
                   </p>
                 )}
-                {currentMed.foodSafetyRule && (
+                {effectiveMed.foodSafetyRule && (
                   <p className="mt-1.5 text-base font-medium leading-relaxed text-[var(--text-60)]">
                     <span className="font-semibold text-[var(--text-87)]">
                       {t.foodSafetyLabel}:{' '}
                     </span>
-                    {currentMed.foodSafetyRule}
+                    {effectiveMed.foodSafetyRule}
                   </p>
                 )}
               </div>
@@ -653,7 +833,7 @@ export function ElderView({
 
             {/* Module 3: 10-Slot Visual Foil Strip & Live Tablet Counter */}
             <div className="mt-4">
-              <VisualPillStrip med={currentMed} language={language} />
+              <VisualPillStrip med={effectiveMed} language={language} />
             </div>
 
             {/* Voice Controls + Module 2 ("WHERE IS IT?" Locator) */}
@@ -661,7 +841,7 @@ export function ElderView({
               <button
                 type="button"
                 onClick={() =>
-                  isSpeaking ? onStopSpeaking() : onReadAloud(currentMed)
+                  isSpeaking ? onStopSpeaking() : onReadAloud(effectiveMed)
                 }
                 className={`flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-3 text-base font-semibold transition-colors duration-200 ${
                   isSpeaking
@@ -679,7 +859,7 @@ export function ElderView({
 
               <button
                 type="button"
-                onClick={() => openLocatorFor(currentMed)}
+                onClick={() => openLocatorFor(effectiveMed)}
                 className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] px-3.5 py-3 text-base font-bold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
               >
                 <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -688,7 +868,7 @@ export function ElderView({
 
               <button
                 type="button"
-                onClick={() => onToggleListen(currentMed)}
+                onClick={() => onToggleListen(effectiveMed)}
                 aria-pressed={isListening}
                 className={`flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-3 text-base font-semibold transition-colors duration-200 ${
                   isListening
@@ -742,7 +922,7 @@ export function ElderView({
           <div className="flex flex-col gap-3">
             <button
               type="button"
-              onClick={() => onMarkTaken(currentMed.id)}
+              onClick={handleEffectiveTaken}
               className="flex h-16 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl bg-[var(--success)] px-6 text-xl font-bold tracking-wide text-[var(--success-on-solid)] transition-colors duration-200 hover:opacity-95"
             >
               <CheckCircle2 className="h-6 w-6 shrink-0" aria-hidden="true" />
@@ -752,7 +932,7 @@ export function ElderView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => onSnooze(currentMed.id)}
+                onClick={handleEffectiveSnooze}
                 className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-4 py-3 text-base font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
               >
                 <Clock className="h-5 w-5 shrink-0 text-[var(--warning-ink)]" aria-hidden="true" />
@@ -761,7 +941,7 @@ export function ElderView({
 
               <button
                 type="button"
-                onClick={() => onMarkNotTaken(currentMed.id)}
+                onClick={handleEffectiveNotTaken}
                 className="flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-4 py-3 text-base font-semibold text-[var(--error-ink)] transition-colors duration-200 hover:bg-[var(--error-subtle)]"
               >
                 <XCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -888,7 +1068,86 @@ export function ElderView({
         onSpeakAnswer={onSpeakText}
         onStopSpeaking={onStopSpeaking}
         onStartFreeformListen={onStartFreeformListen}
+        queuedQuestion={queuedVoiceQuestion}
       />
+
+      {/* Bottom-Middle AI Voice FAB (Glowing Cyan/Blue Orb + Breathing Pulse Ring) */}
+      <div
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-30 h-36 bg-gradient-to-t from-[var(--bg-canvas)] via-[var(--bg-canvas)]/85 to-transparent"
+        aria-hidden="true"
+      />
+      <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center">
+        {(isListening || (!effectiveMed && (voiceNotice || lastTranscript))) && (
+          <div
+            role="status"
+            aria-live="polite"
+            className={`mb-3 max-w-[90vw] truncate rounded-full border px-3.5 py-1.5 text-xs font-semibold shadow-lg backdrop-blur-md ${
+              isListening
+                ? 'border-cyan-400/60 bg-cyan-950/85 text-cyan-100'
+                : voiceNotice
+                ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
+                : 'border-[var(--border-strong)] bg-[var(--bg-panel)]/95 text-[var(--text-87)]'
+            }`}
+          >
+            {isListening
+              ? t.listeningActiveHint
+              : voiceNotice
+              ? voiceNotice
+              : `${t.voiceHeardPrefix} "${lastTranscript}"`}
+          </div>
+        )}
+
+        <div className="relative flex items-center justify-center">
+          {/* Gentle Breathing Pulse Rings */}
+          <span
+            aria-hidden="true"
+            className={`ai-orb-ring pointer-events-none absolute inset-0 rounded-full ${
+              isListening ? 'bg-emerald-400/50' : 'bg-cyan-400/40'
+            }`}
+          />
+          <span
+            aria-hidden="true"
+            className={`ai-orb-ring-delayed pointer-events-none absolute inset-0 rounded-full ${
+              isListening ? 'bg-cyan-300/40' : 'bg-sky-500/30'
+            }`}
+          />
+
+          <button
+            type="button"
+            onClick={handleFabVoicePress}
+            aria-pressed={isListening}
+            aria-label={isListening ? t.stopListening : t.tapToSpeak}
+            className={`relative flex h-[88px] w-[88px] cursor-pointer items-center justify-center rounded-full border-2 text-white transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-cyan-300 ${
+              isListening
+                ? 'scale-105 border-emerald-200/90 bg-gradient-to-br from-emerald-400 via-cyan-500 to-sky-600 shadow-[0_0_40px_rgba(52,211,153,0.75),0_10px_28px_rgba(6,182,212,0.5)]'
+                : 'ai-orb-breathe border-cyan-200/70 bg-gradient-to-br from-cyan-400 via-sky-500 to-blue-600 hover:scale-105'
+            }`}
+          >
+            <div className="relative flex items-center justify-center">
+              <Mic className="h-8 w-8 drop-shadow-sm" aria-hidden="true" />
+              {isListening ? (
+                <span
+                  aria-hidden="true"
+                  className="ml-1 flex items-end gap-0.5"
+                >
+                  <span className="h-2.5 w-1 animate-pulse rounded-full bg-white" />
+                  <span className="h-4 w-1 animate-pulse rounded-full bg-white [animation-delay:150ms]" />
+                  <span className="h-3 w-1 animate-pulse rounded-full bg-white [animation-delay:300ms]" />
+                </span>
+              ) : (
+                <Sparkles
+                  className="absolute -right-3 -top-2 h-4 w-4 text-cyan-100 drop-shadow-sm"
+                  aria-hidden="true"
+                />
+              )}
+            </div>
+          </button>
+        </div>
+
+        <span className="mt-2 rounded-full border border-[var(--border-strong)] bg-[var(--bg-panel)]/95 px-3 py-0.5 font-mono text-[10px] font-bold tracking-wider text-[var(--primary-ink)] shadow-sm backdrop-blur-sm">
+          {isListening ? t.stopListening : t.tapToSpeak}
+        </span>
+      </div>
     </section>
   );
 }

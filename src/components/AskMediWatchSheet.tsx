@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bot, Mic, Send, Square, Volume2, X } from 'lucide-react';
 import { answerQuestionLocally } from '@/lib/askMediWatchEngine';
 import { APP_I18N } from '@/lib/i18n';
@@ -19,6 +19,7 @@ interface AskMediWatchSheetProps {
   onSpeakAnswer: (text: string) => void;
   onStopSpeaking: () => void;
   onStartFreeformListen: (onTranscript: (text: string) => void) => void;
+  queuedQuestion?: { id: number; text: string } | null;
 }
 
 export function AskMediWatchSheet({
@@ -33,6 +34,7 @@ export function AskMediWatchSheet({
   onSpeakAnswer,
   onStopSpeaking,
   onStartFreeformListen,
+  queuedQuestion,
 }: AskMediWatchSheetProps) {
   const s = APP_I18N[language];
   const t = s.elder;
@@ -44,65 +46,80 @@ export function AskMediWatchSheet({
     null
   );
   const [isLoading, setIsLoading] = useState(false);
+  const lastQueuedIdRef = useRef<number | null>(null);
 
-  if (!open) return null;
+  const submitQuestion = useCallback(
+    async (rawQuestion: string) => {
+      const q = rawQuestion.trim();
+      if (!q) return;
 
-  const submitQuestion = async (rawQuestion: string) => {
-    const q = rawQuestion.trim();
-    if (!q) return;
+      setLastQuestion(q);
+      setInputValue('');
+      setIsLoading(true);
 
-    setLastQuestion(q);
-    setInputValue('');
-    setIsLoading(true);
+      // Compute instant deterministic grounded answer first
+      const localReply = answerQuestionLocally({
+        question: q,
+        language,
+        medications,
+        patientProfile,
+      });
 
-    // Compute instant deterministic grounded answer first
-    const localReply = answerQuestionLocally({
-      question: q,
-      language,
-      medications,
-      patientProfile,
-    });
+      if (isOffline) {
+        setAnswer(localReply);
+        setAnswerSource('local');
+        setIsLoading(false);
+        onSpeakAnswer(localReply);
+        return;
+      }
 
-    if (isOffline) {
+      try {
+        const res = await fetch('/api/ask-mediwatch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            question: q,
+            language,
+            medications,
+            patientProfile,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            answer?: string;
+            source?: 'local' | 'gemini';
+          };
+          const finalAnswer = data.answer?.trim() || localReply;
+          setAnswer(finalAnswer);
+          setAnswerSource(data.source ?? 'local');
+          setIsLoading(false);
+          onSpeakAnswer(finalAnswer);
+          return;
+        }
+      } catch {
+        // Fallback to local engine
+      }
+
       setAnswer(localReply);
       setAnswerSource('local');
       setIsLoading(false);
       onSpeakAnswer(localReply);
+    },
+    [isOffline, language, medications, onSpeakAnswer, patientProfile]
+  );
+
+  useEffect(() => {
+    if (!open || !queuedQuestion || queuedQuestion.id === lastQueuedIdRef.current) {
       return;
     }
+    lastQueuedIdRef.current = queuedQuestion.id;
+    const timer = setTimeout(() => {
+      void submitQuestion(queuedQuestion.text);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [open, queuedQuestion, submitQuestion]);
 
-    try {
-      const res = await fetch('/api/ask-mediwatch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          question: q,
-          language,
-          medications,
-          patientProfile,
-        }),
-      });
-      if (res.ok) {
-        const data = (await res.json()) as {
-          answer?: string;
-          source?: 'local' | 'gemini';
-        };
-        const finalAnswer = data.answer?.trim() || localReply;
-        setAnswer(finalAnswer);
-        setAnswerSource(data.source ?? 'local');
-        setIsLoading(false);
-        onSpeakAnswer(finalAnswer);
-        return;
-      }
-    } catch {
-      // Fallback to local engine
-    }
-
-    setAnswer(localReply);
-    setAnswerSource('local');
-    setIsLoading(false);
-    onSpeakAnswer(localReply);
-  };
+  if (!open) return null;
 
   return (
     <div

@@ -224,7 +224,15 @@ export function CaregiverConsole({
             {cg.monitoredPatient}
           </p>
           <p className="text-lg font-bold text-[var(--text-87)]">
-            {patientProfile.patientName || '—'}, {patientProfile.patientAge || '—'}{' '}
+            {patientProfile.patientName
+              ? patientProfile.patientName
+                  .trim()
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .map((p) => p.charAt(0).toUpperCase() + p.slice(1))
+                  .join(' ')
+              : '—'}
+            , {patientProfile.patientAge || '—'}{' '}
             {s.common.yearsSuffix}
           </p>
         </div>

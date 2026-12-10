@@ -174,8 +174,11 @@ export default function HomePage() {
     return audioCtxRef.current;
   }, []);
 
+  const isElderModeActive = appStage === 'elder' && activeView === 'elder';
+
   // Unlock Web Audio on the first user interaction so scheduled alarms always ring
   useEffect(() => {
+    if (!isElderModeActive) return;
     const unlock = () => {
       getOrCreateAudioContext();
     };
@@ -185,7 +188,7 @@ export default function HomePage() {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [getOrCreateAudioContext]);
+  }, [isElderModeActive, getOrCreateAudioContext]);
 
   // Strong, urgent multi-pulse Web Audio alarm burst
   const playAlarmBurst = useCallback(() => {
@@ -270,8 +273,6 @@ export default function HomePage() {
     setActiveReminderBanner(null);
   }, []);
 
-  const isElderModeActive = appStage === 'elder' && activeView === 'elder';
-
   const startAlarm = useCallback(
     (bannerText: string) => {
       stopAlarm();
@@ -315,11 +316,8 @@ export default function HomePage() {
     voiceSpeakRef.current = voice.speak;
   }, [voice.speak]);
 
-  // 1-second device clock ticker when in Elder view or when timers are active
-  const hasActiveTimer =
-    activeView === 'elder' ||
-    Object.keys(snoozeUntilMap).length > 0 ||
-    medications.some((m) => m.status === 'UPCOMING');
+  // 1-second device clock ticker only runs in active Elder Mode
+  const hasActiveTimer = isElderModeActive;
   useEffect(() => {
     if (!hasActiveTimer) return;
     const initId = setTimeout(() => setNowMs(Date.now()), 0);
@@ -330,8 +328,9 @@ export default function HomePage() {
     };
   }, [hasActiveTimer]);
 
-  // Schedule reminder, 10-minute snooze wakeup, and 15-minute overdue escalation
+  // Schedule reminder, 10-minute snooze wakeup, and 15-minute overdue escalation (Elder Mode only)
   useEffect(() => {
+    if (!isElderModeActive) return;
     const checkTimers = () => {
       const now = new Date();
       const nowEpoch = now.getTime();
@@ -1189,7 +1188,14 @@ export default function HomePage() {
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-87)] transition-colors duration-200">
       <Navbar
         activeView={activeView}
-        onChangeView={setActiveView}
+        onChangeView={(nextView) => {
+          if (nextView === 'caregiver') {
+            stopAlarm();
+            voice.stopSpeaking();
+            voice.stopListening();
+          }
+          setActiveView(nextView);
+        }}
         theme={theme}
         onToggleTheme={cycleTheme}
         language={language}
@@ -1237,7 +1243,12 @@ export default function HomePage() {
             onUndoLastAction={handleUndoLastAction}
             onAlertFamily={handleAlertFamily}
             onCancelAlertFamily={handleCancelAlertFamily}
-            onOpenCaregiver={() => setActiveView('caregiver')}
+            onOpenCaregiver={() => {
+              stopAlarm();
+              voice.stopSpeaking();
+              voice.stopListening();
+              setActiveView('caregiver');
+            }}
             snoozeUntilMap={snoozeUntilMap}
             nowMs={nowMs}
             activeReminderBanner={isElderModeActive ? activeReminderBanner : null}
