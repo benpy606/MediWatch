@@ -110,6 +110,12 @@ export function ElderPairingScreen({
   const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Backspace' && !digits[index] && index > 0) {
       inputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && index > 0) {
+      e.preventDefault();
+      inputRefs.current[index - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && index < 5) {
+      e.preventDefault();
+      inputRefs.current[index + 1]?.focus();
     }
   };
 
@@ -142,9 +148,10 @@ export function ElderPairingScreen({
         <button
           type="button"
           onClick={onBack}
-          className="mb-6 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--text-60)] hover:text-[var(--text-87)]"
+          aria-label="Go back to mode selection"
+          className="mb-6 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-[var(--text-60)] transition-colors hover:text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2"
         >
-          <ArrowLeft className="h-4 w-4" />
+          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Back
         </button>
 
@@ -157,11 +164,11 @@ export function ElderPairingScreen({
             }`}
           >
             {status === 'success' ? (
-              <CheckCircle2 className="h-7 w-7 animate-bounce" />
+              <CheckCircle2 className="h-7 w-7 animate-bounce motion-reduce:animate-none" aria-hidden="true" />
             ) : status === 'verifying' ? (
-              <Loader2 className="h-7 w-7 animate-spin" />
+              <Loader2 className="h-7 w-7 animate-spin motion-reduce:animate-none" aria-hidden="true" />
             ) : (
-              <KeyRound className="h-7 w-7" />
+              <KeyRound className="h-7 w-7" aria-hidden="true" />
             )}
           </div>
 
@@ -172,8 +179,10 @@ export function ElderPairingScreen({
         </div>
 
         <div
+          role="group"
+          aria-label="6-character pairing code"
           className={`mt-8 flex justify-center gap-2 sm:gap-3 ${
-            status === 'error' ? 'animate-[shake_0.35s_ease-in-out]' : ''
+            status === 'error' ? 'animate-[shake_0.35s_ease-in-out] motion-reduce:animate-none' : ''
           }`}
         >
           {digits.map((digit, index) => (
@@ -184,14 +193,18 @@ export function ElderPairingScreen({
               }}
               type="text"
               inputMode="text"
+              autoComplete="one-time-code"
               maxLength={1}
               value={digit}
               disabled={status === 'verifying' || status === 'success'}
               onChange={(e) => handleChange(index, e.target.value)}
               onKeyDown={(e) => handleKeyDown(index, e)}
+              onFocus={(e) => e.target.select()}
               onPaste={handlePaste}
-              aria-label={`Pairing code character ${index + 1}`}
-              className={`h-14 w-11 rounded-xl border bg-[var(--bg-sunken)] text-center font-mono text-2xl font-bold uppercase transition-all duration-150 focus:outline-none sm:h-16 sm:w-12 ${
+              aria-label={`Pairing code character ${index + 1} of 6`}
+              aria-invalid={status === 'error'}
+              aria-describedby={errorMessage ? 'pairing-error' : undefined}
+              className={`h-14 w-11 rounded-xl border bg-[var(--bg-sunken)] text-center font-mono text-2xl font-bold uppercase transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 sm:h-16 sm:w-12 ${
                 digit
                   ? 'scale-105 border-[var(--primary)] text-[var(--text-87)] shadow-sm'
                   : 'border-[var(--border-subtle)] text-[var(--text-60)]'
@@ -207,13 +220,13 @@ export function ElderPairingScreen({
         </div>
 
         {errorMessage && (
-          <p className="mt-4 text-center text-xs font-medium text-red-400">
+          <p id="pairing-error" role="alert" className="mt-4 text-center text-xs font-medium text-red-400">
             {errorMessage}
           </p>
         )}
 
         {status === 'success' && (
-          <p className="mt-4 text-center text-xs font-medium text-emerald-400">
+          <p role="status" aria-live="polite" className="mt-4 text-center text-xs font-medium text-emerald-400">
             Paired! Opening Elderly Mode...
           </p>
         )}
