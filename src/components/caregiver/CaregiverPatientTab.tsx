@@ -1,0 +1,163 @@
+'use client';
+
+import { useState } from 'react';
+import { AlertTriangle, RotateCcw, Trash2, User } from 'lucide-react';
+import { APP_I18N } from '@/lib/i18n';
+import type { LanguageCode } from '@/lib/mockMeds';
+import type { PatientProfile } from '@/lib/patientProfile';
+import { PairingCodeCard } from '../PairingCodeCard';
+
+interface CaregiverPatientTabProps {
+  language: LanguageCode;
+  patientProfile: PatientProfile;
+  medCount: number;
+  onUpdatePatientProfile: (profile: PatientProfile) => void;
+  onResetSchedule: () => void;
+  onClearSchedule: () => void;
+}
+
+export function CaregiverPatientTab({
+  language,
+  patientProfile,
+  medCount,
+  onUpdatePatientProfile,
+  onResetSchedule,
+  onClearSchedule,
+}: CaregiverPatientTabProps) {
+  const s = APP_I18N[language];
+  const cg = s.caregiver;
+
+  const [draftProfile, setDraftProfile] = useState<PatientProfile>(patientProfile);
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdatePatientProfile(draftProfile);
+    setProfileSaved(true);
+    setTimeout(() => setProfileSaved(false), 2500);
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Device Pairing */}
+      <PairingCodeCard patientProfile={patientProfile} />
+
+      {/* Patient & Caretaker Profile Form */}
+      <form
+        onSubmit={handleSaveProfile}
+        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5"
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4 text-[var(--jeans-ink)]" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-[var(--text-87)]">
+              {cg.profileTitle}
+            </h2>
+          </div>
+          <button
+            type="submit"
+            className="min-h-[40px] cursor-pointer rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
+          >
+            {profileSaved ? cg.profileSaved : cg.saveProfile}
+          </button>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.patientNameLabel}
+            <input
+              type="text"
+              value={draftProfile.patientName}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({ ...prev, patientName: e.target.value }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.patientAgeLabel}
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={draftProfile.patientAge}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({ ...prev, patientAge: e.target.value }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.caretakerNameLabel}
+            <input
+              type="text"
+              value={draftProfile.caretakerName}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({
+                  ...prev,
+                  caretakerName: e.target.value,
+                }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.caretakerPhoneLabel}
+            <input
+              type="tel"
+              value={draftProfile.caretakerPhone}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({
+                  ...prev,
+                  caretakerPhone: e.target.value,
+                }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 font-mono text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+        </div>
+      </form>
+
+      {/* Danger Zone */}
+      <div className="rounded-2xl border border-[var(--error)]/40 bg-[var(--error-subtle)]/40 p-5">
+        <div className="mb-3 flex items-center gap-2">
+          <AlertTriangle
+            className="h-4 w-4 text-[var(--error-ink)]"
+            aria-hidden="true"
+          />
+          <h2 className="text-sm font-bold text-[var(--error-ink)]">
+            Schedule Management &amp; Danger Zone
+          </h2>
+        </div>
+        <p className="mb-4 text-xs text-[var(--text-60)]">
+          Resetting loads the default sample medication schedule. Clearing removes all
+          medications from the active schedule.
+        </p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={onResetSchedule}
+            className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-1.5 font-mono text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            {s.common.resetDemo}
+          </button>
+          {medCount > 0 && (
+            <button
+              type="button"
+              onClick={onClearSchedule}
+              className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--error)] bg-[var(--error-subtle)] px-3.5 py-1.5 font-mono text-xs font-bold text-[var(--error-ink)] transition-opacity hover:opacity-90"
+            >
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              {s.common.clear} Schedule
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

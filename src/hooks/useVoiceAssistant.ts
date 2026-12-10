@@ -53,10 +53,12 @@ export function useVoiceAssistant(language: LanguageCode) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  const speakIdRef = useRef(0);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
   const listenTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const stopSpeaking = useCallback(() => {
+    speakIdRef.current += 1;
     abortRef.current?.abort();
     abortRef.current = null;
 
@@ -147,29 +149,41 @@ export function useVoiceAssistant(language: LanguageCode) {
   const speak = useCallback(
     async (text: string, lang: LanguageCode = language) => {
       stopSpeaking();
+      const mySpeakId = ++speakIdRef.current;
       setVoiceNotice(null);
       setIsSpeaking(true);
 
       const controller = new AbortController();
       abortRef.current = controller;
+      let timedOut = false;
+      const timeoutId = setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, 6000);
 
       try {
         const res = await fetch('/api/voice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, lang, rate: '+12%' }),
+          body: JSON.stringify({ text, lang, rate: '+0%' }),
           signal: controller.signal,
         });
+        clearTimeout(timeoutId);
+
+        if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+          return;
+        }
 
         if (!res.ok) {
           throw new Error(`HTTP ${res.status}`);
         }
 
         const blob = await res.blob();
-        if (controller.signal.aborted || blob.size === 0) {
-          if (!controller.signal.aborted) {
-            speakWithBrowserFallback(text, lang);
-          }
+        if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+          return;
+        }
+        if (blob.size === 0) {
+          speakWithBrowserFallback(text, lang);
           return;
         }
 
@@ -180,7 +194,9 @@ export function useVoiceAssistant(language: LanguageCode) {
         setVoiceEngine('edge-neural');
 
         audio.onended = () => {
-          setIsSpeaking(false);
+          if (mySpeakId === speakIdRef.current) {
+            setIsSpeaking(false);
+          }
           if (objectUrlRef.current === url) {
             URL.revokeObjectURL(url);
             objectUrlRef.current = null;
@@ -192,12 +208,18 @@ export function useVoiceAssistant(language: LanguageCode) {
             URL.revokeObjectURL(url);
             objectUrlRef.current = null;
           }
-          speakWithBrowserFallback(text, lang);
+          if (mySpeakId === speakIdRef.current) {
+            speakWithBrowserFallback(text, lang);
+          }
         };
 
         await audio.play();
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') {
+        clearTimeout(timeoutId);
+        if (mySpeakId !== speakIdRef.current) {
+          return;
+        }
+        if (err instanceof DOMException && err.name === 'AbortError' && !timedOut) {
           setIsSpeaking(false);
           return;
         }
