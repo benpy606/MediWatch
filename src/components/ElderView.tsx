@@ -53,6 +53,8 @@ interface ElderViewProps {
   onCancelAlertFamily: () => void;
   onOpenCaregiver: () => void;
   onUnpair?: () => void;
+  snoozeUntilMap?: Record<string, number>;
+  nowMs?: number;
   isSyncing?: boolean;
 }
 
@@ -83,6 +85,8 @@ export function ElderView({
   onCancelAlertFamily,
   onOpenCaregiver,
   onUnpair,
+  snoozeUntilMap,
+  nowMs,
   isSyncing = false,
 }: ElderViewProps) {
   const s = APP_I18N[language];
@@ -415,7 +419,23 @@ export function ElderView({
                 {simulateMiss
                   ? s.status.missedOverdue
                   : currentMed.status === 'SNOOZED'
-                  ? s.status.snoozed10m
+                  ? (() => {
+                      const until = snoozeUntilMap?.[currentMed.id];
+                      const currentNow = nowMs ?? 0;
+                      if (until && until > currentNow) {
+                        const remSec = Math.max(
+                          0,
+                          Math.ceil((until - currentNow) / 1000)
+                        );
+                        const mins = String(Math.floor(remSec / 60)).padStart(
+                          2,
+                          '0'
+                        );
+                        const secs = String(remSec % 60).padStart(2, '0');
+                        return `${s.status.snoozed10m} (${mins}:${secs})`;
+                      }
+                      return s.status.snoozed10m;
+                    })()
                   : currentMed.status === 'NOT_TAKEN'
                   ? s.status.NOT_TAKEN
                   : s.status.DUE}

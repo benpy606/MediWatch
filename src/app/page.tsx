@@ -98,6 +98,9 @@ export default function HomePage() {
   );
   const [escalationStatus, setEscalationStatus] = useState<EscalationStatus | null>(null);
   const escalatedMedsRef = useRef<Set<string>>(new Set());
+  const remindedMedsRef = useRef<Set<string>>(new Set());
+  const [snoozeUntilMap, setSnoozeUntilMap] = useState<Record<string, number>>({});
+  const [nowMs, setNowMs] = useState<number>(0);
 
   const triggerEscalation = useCallback(
     async (payload: {
@@ -129,45 +132,192 @@ export default function HomePage() {
     [patientProfile.patientId, patientProfile.patientName]
   );
 
-  // Real 15-minute overdue escalation detector
+  // Parse "08:00" or "08:00 AM" / "08:00 PM" into minutes since midnight
+  const parseScheduledMinutes = (timeStr: string): number | null => {
+    const trimmed = timeStr.trim();
+    const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+    if (match24) {
+      const h = parseInt(match24[1], 10);
+      const m = parseInt(match24[2], 10);
+      if (h >= 0 && h < 24 && m >= 0 && m < 60) return h * 60 + m;
+    }
+    const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
+    if (match12) {
+      let h = parseInt(match12[1], 10);
+      const m = parseInt(match12[2], 10);
+      const period = match12[3].toUpperCase();
+      if (h === 12) h = period === 'AM' ? 0 : 12;
+      else if (period === 'PM') h += 12;
+      if (h >= 0 && h < 24 && m >= 0 && m < 60) return h * 60 + m;
+    }
+    return null;
+  };
+
+  // Gentle 2-tone Web Audio chime for due-dose & snooze-wakeup reminders
+  const playReminderChime = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const playTone = (freq: number, startOffset: number, duration: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + startOffset);
+        gain.gain.exponentialRampToValueAtTime(
+          0.18,
+          ctx.currentTime + startOffset + 0.03
+        );
+        gain.gain.exponentialRampToValueAtTime(
+          0.001,
+          ctx.currentTime + startOffset + duration
+        );
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + startOffset);
+        osc.stop(ctx.currentTime + startOffset + duration);
+      };
+      playTone(587.33, 0, 0.25); // D5
+      playTone(880, 0.22, 0.35); // A5
+      setTimeout(() => {
+        void ctx.close().catch(() => {});
+      }, 900);
+    } catch {
+      // Ignore audio context restrictions
+    }
+  }, []);
+
+  const voice = useVoiceAssistant(language);
+
+  // 1-second ticker while any medication has an active snooze countdown
+  const hasActiveSnooze = Object.keys(snoozeUntilMap).length > 0;
   useEffect(() => {
-    const checkOverdue = () => {
+    if (!hasActiveSnooze) return;
+    setNowMs(Date.now());
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [hasActiveSnooze]);
+
+  // Schedule reminder, 10-minute snooze wakeup, and 15-minute overdue escalation
+  useEffect(() => {
+    const checkTimers = () => {
       const now = new Date();
+      const nowEpoch = now.getTime();
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
+      const dueToWakeIds: string[] = [];
+      const upcomingToDueIds: string[] = [];
+
       for (const med of medications) {
-        if (med.status !== 'DUE') continue;
-        if (escalatedMedsRef.current.has(med.id)) continue;
-        const match = /^(\d{1,2}):(\d{2})$/.exec(med.scheduledTime.trim());
-        if (!match) continue;
-        const schedMinutes = parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
-        const overdueMinutes = nowMinutes - schedMinutes;
-        if (overdueMinutes >= 15) {
-          escalatedMedsRef.current.add(med.id);
-          void triggerEscalation({
-            type: 'missed_dose',
-            medicationName: med.name,
-            dosage: med.dosage,
-            scheduledTime: med.scheduledTime,
-            overdueMinutes,
+        // 1. Check expired 10-min snooze
+        if (med.status === 'SNOOZED') {
+          const until = snoozeUntilMap[med.id];
+          if (until && nowEpoch >= until) {
+            dueToWakeIds.push(med.id);
+          }
+          continue;
+        }
+
+        // 2. Check UPCOMING -> DUE when scheduledTime arrives
+        if (med.status === 'UPCOMING') {
+          const schedMinutes = parseScheduledMinutes(med.scheduledTime);
+          if (schedMinutes !== null && nowMinutes >= schedMinutes) {
+            upcomingToDueIds.push(med.id);
+          }
+          continue;
+        }
+
+        // 3. Check 15-minute overdue escalation for DUE meds
+        if (med.status === 'DUE' && !escalatedMedsRef.current.has(med.id)) {
+          const schedMinutes = parseScheduledMinutes(med.scheduledTime);
+          if (schedMinutes === null) continue;
+          const overdueMinutes = nowMinutes - schedMinutes;
+          if (overdueMinutes >= 15) {
+            escalatedMedsRef.current.add(med.id);
+            void triggerEscalation({
+              type: 'missed_dose',
+              medicationName: med.name,
+              dosage: med.dosage,
+              scheduledTime: med.scheduledTime,
+              overdueMinutes,
+            });
+            break;
+          }
+        }
+      }
+
+      if (dueToWakeIds.length > 0 || upcomingToDueIds.length > 0) {
+        const wakeSet = new Set([...dueToWakeIds, ...upcomingToDueIds]);
+        setMedications((prev) =>
+          prev.map((m) => (wakeSet.has(m.id) ? { ...m, status: 'DUE' } : m))
+        );
+
+        if (dueToWakeIds.length > 0) {
+          setSnoozeUntilMap((prev) => {
+            const next = { ...prev };
+            for (const id of dueToWakeIds) delete next[id];
+            return next;
           });
-          break;
+        }
+
+        if (syncContext) {
+          for (const id of wakeSet) {
+            void updateMedicationStatusInSupabase(
+              syncContext.caregiverId,
+              syncContext.patientId,
+              id,
+              { status: 'DUE' }
+            );
+          }
+        }
+
+        const firstWakeId = dueToWakeIds[0] ?? upcomingToDueIds[0];
+        const wokenMed = medications.find((m) => m.id === firstWakeId);
+        if (wokenMed && (!remindedMedsRef.current.has(wokenMed.id) || dueToWakeIds.includes(wokenMed.id))) {
+          remindedMedsRef.current.add(wokenMed.id);
+          playReminderChime();
+          const s = APP_I18N[language];
+          const loc = translateMedFields(
+            language,
+            wokenMed.dosage,
+            wokenMed.timingNote,
+            wokenMed.pillCue.label
+          );
+          void voice.speak(
+            s.elder.spokenPromptTemplate(
+              wokenMed.name,
+              loc.dosage,
+              loc.timingNote
+            ),
+            language
+          );
         }
       }
     };
 
-    checkOverdue();
-    const timer = setInterval(checkOverdue, 30000);
+    checkTimers();
+    const timer = setInterval(checkTimers, 10000);
     return () => clearInterval(timer);
-  }, [medications, triggerEscalation]);
+  }, [
+    medications,
+    snoozeUntilMap,
+    syncContext,
+    language,
+    triggerEscalation,
+    playReminderChime,
+    voice,
+  ]);
 
   const handleUpdatePatientProfile = (next: PatientProfile) => {
     setPatientProfile(next);
     savePatientProfile(next);
     void syncPatientProfileToSupabase(next);
   };
-
-  const voice = useVoiceAssistant(language);
 
   // Sync theme class & lang attribute on <html>
   useEffect(() => {
@@ -470,6 +620,12 @@ export default function HomePage() {
     const nextStock = Math.max(0, target.stockLeft - 1);
     const lockedUntil = formatLockoutUntil(4);
     setLockoutWarning(null);
+    setSnoozeUntilMap((prev) => {
+      if (!(medId in prev)) return prev;
+      const next = { ...prev };
+      delete next[medId];
+      return next;
+    });
     setLastUndo({
       medId,
       medName: target.name,
@@ -519,6 +675,11 @@ export default function HomePage() {
     if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
 
     setLockoutWarning(null);
+    setSnoozeUntilMap((prev) => ({
+      ...prev,
+      [medId]: Date.now() + 10 * 60 * 1000,
+    }));
+    setNowMs(Date.now());
     setLastUndo({
       medId,
       medName: target.name,
@@ -550,6 +711,12 @@ export default function HomePage() {
     if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
 
     setLockoutWarning(null);
+    setSnoozeUntilMap((prev) => {
+      if (!(medId in prev)) return prev;
+      const next = { ...prev };
+      delete next[medId];
+      return next;
+    });
     setLastUndo({
       medId,
       medName: target.name,
@@ -813,6 +980,8 @@ export default function HomePage() {
             onAlertFamily={handleAlertFamily}
             onCancelAlertFamily={handleCancelAlertFamily}
             onOpenCaregiver={() => setActiveView('caregiver')}
+            snoozeUntilMap={snoozeUntilMap}
+            nowMs={nowMs}
             isSyncing={isSyncing}
             onUnpair={() => {
               localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
