@@ -32,6 +32,7 @@ import {
 } from '@/lib/syncService';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
+import { computeDynamicMedStatus, formatTime12h } from '@/lib/medStatus';
 import {
   INITIAL_LOGS,
   INITIAL_MEDICATIONS,
@@ -81,6 +82,7 @@ export default function HomePage() {
   const [medications, setMedications] = useState<Medication[]>([]);
   const [logs, setLogs] = useState<AdherenceLogEntry[]>([]);
   const [simulateMiss, setSimulateMiss] = useState(false);
+  const [demoTimeLock, setDemoTimeLock] = useState(false);
   const [isOffline, setIsOffline] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
@@ -1053,11 +1055,15 @@ export default function HomePage() {
   };
 
   const handleResetSchedule = () => {
+    const nowTimeStr = formatTime12h(new Date());
+    const resetMeds = INITIAL_MEDICATIONS.map((m) =>
+      m.status === 'DUE' ? { ...m, scheduledTime: nowTimeStr } : m
+    );
     saveMedExtrasToLocalCache(
-      INITIAL_MEDICATIONS,
+      resetMeds,
       syncContext ? `${syncContext.caregiverId}:${syncContext.patientId}` : 'local'
     );
-    setMedications(INITIAL_MEDICATIONS);
+    setMedications(resetMeds);
     setActivePresetId(null);
     setUploadedFileName(null);
     setSimulateMiss(false);
@@ -1187,6 +1193,11 @@ export default function HomePage() {
     );
   }
 
+  const effectiveMedications = medications.map((m) => ({
+    ...m,
+    status: computeDynamicMedStatus(m, nowMs, demoTimeLock),
+  }));
+
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-87)] transition-colors duration-200">
       <Navbar
@@ -1205,6 +1216,8 @@ export default function HomePage() {
         onChangeLanguage={setLanguage}
         simulateMiss={simulateMiss}
         onToggleSimulateMiss={handleToggleSimulateMiss}
+        demoTimeLock={demoTimeLock}
+        onToggleDemoTimeLock={() => setDemoTimeLock((v) => !v)}
         patientId={patientProfile.patientId}
         isSynced={Boolean(syncContext)}
       />
@@ -1212,7 +1225,7 @@ export default function HomePage() {
       <main className="flex-1">
         {activeView === 'elder' ? (
           <ElderView
-            medications={medications}
+            medications={effectiveMedications}
             language={language}
             patientProfile={patientProfile}
             onChangeLanguage={setLanguage}
@@ -1260,7 +1273,7 @@ export default function HomePage() {
         ) : (
           <CaregiverConsole
             language={language}
-            medications={medications}
+            medications={effectiveMedications}
             logs={logs}
             patientProfile={patientProfile}
             onUpdatePatientProfile={handleUpdatePatientProfile}

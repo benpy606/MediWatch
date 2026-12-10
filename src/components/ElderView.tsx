@@ -174,7 +174,7 @@ export function ElderView({
   }, [locatorMed, onStopSpeaking]);
 
   const currentMed = medications.find((m) =>
-    ['DUE', 'SNOOZED', 'MISSED'].includes(m.status)
+    ['DUE', 'OVERDUE', 'SNOOZED', 'MISSED'].includes(m.status)
   );
 
   const nextUpcomingCandidate = medications.find(
@@ -238,7 +238,9 @@ export function ElderView({
     scheduledDiff !== null &&
     scheduledDiff < -15;
 
-  const isOverdue = (simulateMiss || isTimeOverdue) && !isShowingPreview;
+  const isOverdue =
+    effectiveMed?.status === 'OVERDUE' ||
+    ((simulateMiss || isTimeOverdue) && !isShowingPreview);
 
   const activeUndo = lastUndo ?? previewUndo;
   const undoBannerText = activeUndo
@@ -483,7 +485,7 @@ export function ElderView({
       {(formattedPatientName || nowMs) && (
         <div className="flex items-center justify-between gap-3 px-1">
           {formattedPatientName ? (
-            <p className="text-2xl font-semibold text-[var(--text-87)] sm:text-3xl">
+            <p className="text-3xl font-semibold text-[var(--text-87)] sm:text-4xl">
               {t.greetingPrefix}{' '}
               <span className="text-[var(--primary-ink)]">
                 {formattedPatientName}

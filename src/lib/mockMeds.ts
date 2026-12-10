@@ -4,6 +4,7 @@ export type LanguageCode = 'en' | 'hi' | 'mr' | 'ta';
 
 export type MedStatus =
   | 'DUE'
+  | 'OVERDUE'
   | 'TAKEN'
   | 'NOT_TAKEN'
   | 'SNOOZED'

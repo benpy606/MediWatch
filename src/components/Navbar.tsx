@@ -16,6 +16,8 @@ interface NavbarProps {
   onChangeLanguage: (lang: LanguageCode) => void;
   simulateMiss: boolean;
   onToggleSimulateMiss: () => void;
+  demoTimeLock: boolean;
+  onToggleDemoTimeLock: () => void;
   patientId: string;
   isSynced: boolean;
 }
@@ -29,6 +31,8 @@ export function Navbar({
   onChangeLanguage,
   simulateMiss,
   onToggleSimulateMiss,
+  demoTimeLock,
+  onToggleDemoTimeLock,
   patientId,
   isSynced,
 }: NavbarProps) {
@@ -116,6 +120,22 @@ export function Navbar({
               >
                 <HeartHandshake className="h-3.5 w-3.5 shrink-0 text-[var(--primary-ink)]" aria-hidden="true" />
                 <span className="hidden sm:inline">{s.navbar.elderToggle}</span>
+              </button>
+
+              {/* Demo Time Lock Toggle (Caregiver Console only) */}
+              <button
+                type="button"
+                onClick={onToggleDemoTimeLock}
+                aria-pressed={demoTimeLock}
+                title="Freeze schedule statuses for live demo regardless of clock time"
+                className={`flex min-h-[44px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 font-mono text-xs font-semibold tracking-wide transition-colors duration-200 ${
+                  demoTimeLock
+                    ? 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
+                    : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-60)] hover:bg-[var(--bg-hover)]'
+                }`}
+              >
+                <span className="hidden xl:inline">Demo Time Lock:</span>
+                <span>{demoTimeLock ? 'ON' : 'OFF'}</span>
               </button>
 
               {/* Escalation Demo Trigger (Caregiver Console only) */}

@@ -34,6 +34,13 @@ export function MedStatusBadge({
           {s.status.TAKEN}
         </span>
       );
+    case 'OVERDUE':
+      return (
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+          {s.status.OVERDUE}
+        </span>
+      );
     case 'DUE':
       return (
         <span className="inline-flex items-center gap-1 rounded-md border border-[var(--primary)] bg-[var(--primary-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--primary-ink)]">
