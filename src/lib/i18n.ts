@@ -80,6 +80,7 @@ export interface AppStrings {
     notTaken: string;
     upcomingToday: string;
     alertFamily: string;
+    callCaretaker: string;
     alertSentTitle: string;
     alertSentBody: string;
     cancelAlert: string;
@@ -97,6 +98,13 @@ export interface AppStrings {
   caregiver: {
     monitoredPatient: string;
     caregiverLabel: string;
+    profileTitle: string;
+    patientNameLabel: string;
+    patientAgeLabel: string;
+    caretakerNameLabel: string;
+    caretakerPhoneLabel: string;
+    saveProfile: string;
+    profileSaved: string;
     inventoryTitle: string;
     inventorySubtitle: string;
     activeMedsBadge: (count: number) => string;
@@ -234,32 +242,40 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         `Marked ${med} as not taken.`,
       spokenLockoutGuard: (med) =>
         `Wait. ${med} was already logged. Safety lockout prevents taking another dose right now.`,
-      iTookThis: 'I TOOK THIS',
-      takenConfirmed: 'DOSE LOGGED AS TAKEN',
-      remindMeLater: 'REMIND ME LATER (10M)',
-      notTaken: 'NOT TAKEN',
-      upcomingToday: 'UPCOMING TODAY',
-      alertFamily: 'FEEL DIZZY / ALERT FAMILY',
-      alertSentTitle: 'Family Emergency Alert Sent',
-      alertSentBody: 'Caregiver notified immediately with your location & current medication log.',
+      iTookThis: 'I TOOK IT',
+      takenConfirmed: 'MARKED AS TAKEN',
+      remindMeLater: 'REMIND ME IN 10 MIN',
+      notTaken: 'I MISSED THIS',
+      upcomingToday: 'LATER TODAY',
+      alertFamily: 'FEEL UNWELL / ALERT FAMILY',
+      callCaretaker: 'CALL CARETAKER',
+      alertSentTitle: 'Family Alert Sent',
+      alertSentBody: 'Your caretaker has been notified with your medicine log.',
       cancelAlert: 'Cancel Alert',
-      escalationBannerTitle: '15-Minute Missed Dose Alert Active',
-      escalationBannerBody: 'Caregiver WhatsApp & SMS notification triggered. Please confirm your dose below.',
-      allCaughtUpTitle: 'All Current Doses Complete',
-      allCaughtUpBody: 'No dose is due right now. Your next scheduled medicines are listed below.',
-      emptyScheduleTitle: 'No Medications Scheduled',
-      emptyScheduleBody: 'Ask your caregiver to scan a prescription or load a sample schedule to begin.',
-      openCaregiverAction: 'Open Caregiver Console',
-      offlineBanner: 'Offline mode — dose actions are saved locally on this device.',
-      outOfStockWarning: '0 tablets remaining in inventory — ask caregiver for a refill.',
+      escalationBannerTitle: '15-Minute Missed Dose Alert',
+      escalationBannerBody: 'Your caretaker was notified. Please confirm your medicine below.',
+      allCaughtUpTitle: 'All Done For Now',
+      allCaughtUpBody: 'No medicine is due right now. Your next medicines are listed below.',
+      emptyScheduleTitle: 'No Medicines Yet',
+      emptyScheduleBody: 'Ask your caretaker to add a prescription or load a sample list.',
+      openCaregiverAction: 'Open Caregiver View',
+      offlineBanner: 'Offline mode — changes are saved on this device.',
+      outOfStockWarning: '0 tablets left — ask your caretaker for a refill.',
       spokenPromptTemplate: (med, dosage, timing) =>
         `Time for ${med}. Please take ${dosage}, ${timing}. Say Taken, Not taken, or Remind me later.`,
     },
     caregiver: {
-      monitoredPatient: 'Monitored Patient',
-      caregiverLabel: 'Caregiver',
-      inventoryTitle: 'Live Adherence & Refill Inventory',
-      inventorySubtitle: 'Real-time dose lockouts, visual pill cues, and strip stock levels.',
+      monitoredPatient: 'Patient',
+      caregiverLabel: 'Caretaker',
+      profileTitle: 'Patient & Caretaker Details',
+      patientNameLabel: 'Patient Name',
+      patientAgeLabel: 'Patient Age',
+      caretakerNameLabel: 'Caretaker Name',
+      caretakerPhoneLabel: 'Caretaker Phone',
+      saveProfile: 'Save Details',
+      profileSaved: 'Saved',
+      inventoryTitle: 'Medicines & Stock',
+      inventorySubtitle: 'Check daily doses, pill look, and tablets left.',
       activeMedsBadge: (n) => `${n} ACTIVE MEDS`,
       filterLabel: 'Filter:',
       filters: {
@@ -457,6 +473,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       notTaken: 'अभी नहीं ली',
       upcomingToday: 'आज की अगली दवाइयां',
       alertFamily: 'चक्कर आ रहा है / परिवार को बताएं',
+      callCaretaker: 'देखभालकर्ता को कॉल करें',
       alertSentTitle: 'परिवार को आपात संदेश भेजा गया',
       alertSentBody: 'आपके परिवार को तुरंत आपकी दवा की जानकारी के साथ सूचना भेज दी गई है।',
       cancelAlert: 'संदेश रद्द करें',
@@ -475,6 +492,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     caregiver: {
       monitoredPatient: 'मरीज़ का विवरण',
       caregiverLabel: 'देखभालकर्ता',
+      profileTitle: 'मरीज़ और देखभालकर्ता का विवरण',
+      patientNameLabel: 'मरीज़ का नाम',
+      patientAgeLabel: 'मरीज़ की उम्र',
+      caretakerNameLabel: 'देखभालकर्ता का नाम',
+      caretakerPhoneLabel: 'देखभालकर्ता का फ़ोन',
+      saveProfile: 'विवरण सहेजें',
+      profileSaved: 'सहेजा गया',
       inventoryTitle: 'दवा की नियमितता और स्टॉक स्थिति',
       inventorySubtitle: 'लाइव डोज़ लॉकआउट, दवा की पहचान और बची हुई गोलियां।',
       activeMedsBadge: (n) => `${n} सक्रिय दवाएं`,
@@ -674,6 +698,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       notTaken: 'घेतले नाही',
       upcomingToday: 'आजची पुढील औषधे',
       alertFamily: 'चक्कर येत आहे / कुटुंबाला कळवा',
+      callCaretaker: 'काळजीवाहकाला कॉल करा',
       alertSentTitle: 'कुटुंबाला तातडीचा संदेश पाठवला',
       alertSentBody: 'तुमच्या काळजीवाहकाला तात्काळ लोकेशन आणि औषधाच्या नोंदीसह कळवले आहे.',
       cancelAlert: 'संदेश रद्द करा',
@@ -692,6 +717,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     caregiver: {
       monitoredPatient: 'रुग्णाची माहिती',
       caregiverLabel: 'काळजीवाहक',
+      profileTitle: 'रुग्ण आणि काळजीवाहकाची माहिती',
+      patientNameLabel: 'रुग्णाचे नाव',
+      patientAgeLabel: 'रुग्णाचे वय',
+      caretakerNameLabel: 'काळजीवाहकाचे नाव',
+      caretakerPhoneLabel: 'काळजीवाहकाचा फोन',
+      saveProfile: 'माहिती जतन करा',
+      profileSaved: 'जतन केले',
       inventoryTitle: 'थेट औषध पालन आणि साठा तपशील',
       inventorySubtitle: 'औषधांचे लॉकआउट, गोळीची ओळख आणि शिल्लक साठा.',
       activeMedsBadge: (n) => `${n} सक्रिय औषधे`,
@@ -891,6 +923,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       notTaken: 'எடுக்கவில்லை',
       upcomingToday: 'இன்றைய அடுத்த மாத்திரைகள்',
       alertFamily: 'மயக்கமாக உள்ளது / குடும்பத்திற்கு அறிவி',
+      callCaretaker: 'பராமரிப்பாளரை அழைக்கவும்',
       alertSentTitle: 'குடும்பத்திற்கு அவசர தகவல் அனுப்பப்பட்டது',
       alertSentBody: 'உங்கள் பராமரிப்பாளருக்கு உடனடியாக உங்கள் விவரங்களுடன் தகவல் அனுப்பப்பட்டது.',
       cancelAlert: 'தகவலை ரத்து செய்',
@@ -909,6 +942,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     caregiver: {
       monitoredPatient: 'நோயாளி விவரம்',
       caregiverLabel: 'பராமரிப்பாளர்',
+      profileTitle: 'நோயாளி மற்றும் பராமரிப்பாளர் விவரம்',
+      patientNameLabel: 'நோயாளியின் பெயர்',
+      patientAgeLabel: 'நோயாளியின் வயது',
+      caretakerNameLabel: 'பராமரிப்பாளர் பெயர்',
+      caretakerPhoneLabel: 'பராமரிப்பாளர் தொலைபேசி',
+      saveProfile: 'விவரங்களைச் சேமி',
+      profileSaved: 'சேமிக்கப்பட்டது',
       inventoryTitle: 'நேரடி மாத்திரை கண்காணிப்பு & கையிருப்பு',
       inventorySubtitle: 'பாதுகாப்பு பூட்டுகள், மாத்திரை அடையாளம் மற்றும் மீதமுள்ள கையிருப்பு.',
       activeMedsBadge: (n) => `${n} செயலில் உள்ளவை`,

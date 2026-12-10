@@ -103,21 +103,23 @@ export function Navbar({
             <span className="hidden xl:inline">{s.navbar.themeLabels[theme]}</span>
           </button>
 
-          {/* Escalation Demo Trigger */}
-          <button
-            type="button"
-            onClick={onToggleSimulateMiss}
-            aria-pressed={simulateMiss}
-            className={`flex min-h-[44px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 font-mono text-xs font-semibold tracking-wide transition-colors duration-200 ${
-              simulateMiss
-                ? 'border-[var(--error)] bg-[var(--error)] text-[var(--error-on-solid)]'
-                : 'border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)] hover:bg-[var(--error-strong)]'
-            }`}
-          >
-            <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            <span className="hidden sm:inline">{s.navbar.simulateMissFull}</span>
-            <span className="sm:hidden">{s.navbar.simulateMissShort}</span>
-          </button>
+          {/* Escalation Demo Trigger (Caregiver Console only) */}
+          {activeView === 'caregiver' && (
+            <button
+              type="button"
+              onClick={onToggleSimulateMiss}
+              aria-pressed={simulateMiss}
+              className={`flex min-h-[44px] whitespace-nowrap cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 font-mono text-xs font-semibold tracking-wide transition-colors duration-200 ${
+                simulateMiss
+                  ? 'border-[var(--error)] bg-[var(--error)] text-[var(--error-on-solid)]'
+                  : 'border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)] hover:bg-[var(--error-strong)]'
+              }`}
+            >
+              <Zap className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">{s.navbar.simulateMissFull}</span>
+              <span className="sm:hidden">{s.navbar.simulateMissShort}</span>
+            </button>
+          )}
         </div>
       </div>
     </header>

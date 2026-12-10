@@ -11,6 +11,13 @@ import { ElderView } from '@/components/ElderView';
 import { ModeSelector } from '@/components/ModeSelector';
 import { Navbar, type ActiveView, type ThemeMode } from '@/components/Navbar';
 import { getSupabaseClient } from '@/lib/supabase';
+import {
+  DEFAULT_PATIENT_PROFILE,
+  loadPatientProfile,
+  savePatientProfile,
+  syncPatientProfileToSupabase,
+  type PatientProfile,
+} from '@/lib/patientProfile';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
 import {
@@ -69,6 +76,15 @@ export default function HomePage() {
   const [lockoutWarning, setLockoutWarning] = useState<string | null>(null);
   const [emergencySent, setEmergencySent] = useState(false);
   const [lastUndo, setLastUndo] = useState<UndoSnapshot | null>(null);
+  const [patientProfile, setPatientProfile] = useState<PatientProfile>(() =>
+    loadPatientProfile()
+  );
+
+  const handleUpdatePatientProfile = (next: PatientProfile) => {
+    setPatientProfile(next);
+    savePatientProfile(next);
+    void syncPatientProfileToSupabase(next);
+  };
 
   const voice = useVoiceAssistant(language);
 
@@ -454,6 +470,7 @@ export default function HomePage() {
           <ElderView
             medications={medications}
             language={language}
+            patientProfile={patientProfile}
             onChangeLanguage={setLanguage}
             simulateMiss={simulateMiss}
             isOffline={isOffline}
@@ -489,6 +506,8 @@ export default function HomePage() {
             language={language}
             medications={medications}
             logs={logs}
+            patientProfile={patientProfile}
+            onUpdatePatientProfile={handleUpdatePatientProfile}
             simulateMiss={simulateMiss}
             isScanning={isScanning}
             activePresetId={activePresetId}

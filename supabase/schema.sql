@@ -47,3 +47,36 @@ create policy "Anyone can consume active pairing code"
   to anon, authenticated
   using (is_used = false and expires_at > now())
   with check (is_used = true);
+
+-- MediWatch Patient & Caretaker Profiles Schema
+create table if not exists public.patient_profiles (
+  id uuid primary key default gen_random_uuid(),
+  patient_id text not null default 'PT-4092',
+  caregiver_id uuid not null references auth.users(id) on delete cascade,
+  patient_name text not null default '',
+  patient_age text not null default '',
+  caretaker_name text not null default '',
+  caretaker_phone text not null default '',
+  updated_at timestamptz not null default now(),
+  unique (patient_id, caregiver_id)
+);
+
+alter table public.patient_profiles enable row level security;
+
+grant select on public.patient_profiles to anon;
+grant select, insert, update on public.patient_profiles to authenticated;
+
+drop policy if exists "Caregivers can manage own patient profiles" on public.patient_profiles;
+create policy "Caregivers can manage own patient profiles"
+  on public.patient_profiles
+  for all
+  to authenticated
+  using (auth.uid() = caregiver_id)
+  with check (auth.uid() = caregiver_id);
+
+drop policy if exists "Paired elder devices can read patient profiles" on public.patient_profiles;
+create policy "Paired elder devices can read patient profiles"
+  on public.patient_profiles
+  for select
+  to anon, authenticated
+  using (true);

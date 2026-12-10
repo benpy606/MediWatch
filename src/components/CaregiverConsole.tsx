@@ -12,11 +12,12 @@ import {
   RotateCcw,
   Terminal,
   Trash2,
+  User,
   XCircle,
 } from 'lucide-react';
 import { APP_I18N, translateMedFields } from '@/lib/i18n';
+import type { PatientProfile } from '@/lib/patientProfile';
 import {
-  PATIENT_META,
   type AdherenceLogEntry,
   type LanguageCode,
   type Medication,
@@ -32,6 +33,8 @@ interface CaregiverConsoleProps {
   language: LanguageCode;
   medications: Medication[];
   logs: AdherenceLogEntry[];
+  patientProfile: PatientProfile;
+  onUpdatePatientProfile: (profile: PatientProfile) => void;
   simulateMiss: boolean;
   isScanning: boolean;
   activePresetId: string | null;
@@ -48,6 +51,8 @@ export function CaregiverConsole({
   language,
   medications,
   logs,
+  patientProfile,
+  onUpdatePatientProfile,
   simulateMiss,
   isScanning,
   activePresetId,
@@ -60,6 +65,15 @@ export function CaregiverConsole({
   onClearSchedule,
 }: CaregiverConsoleProps) {
   const [filter, setFilter] = useState<InventoryFilter>('all');
+  const [draftProfile, setDraftProfile] = useState<PatientProfile>(patientProfile);
+  const [profileSaved, setProfileSaved] = useState(false);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    onUpdatePatientProfile(draftProfile);
+    setProfileSaved(true);
+    setTimeout(() => setProfileSaved(false), 2500);
+  };
   const s = APP_I18N[language];
   const cg = s.caregiver;
 
@@ -151,18 +165,19 @@ export function CaregiverConsole({
             {cg.monitoredPatient}
           </p>
           <p className="text-base font-bold text-[var(--text-87)]">
-            {PATIENT_META.patientName}, {PATIENT_META.age} {s.common.yearsSuffix}
+            {patientProfile.patientName || '—'}, {patientProfile.patientAge || '—'}{' '}
+            {s.common.yearsSuffix}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--text-60)]">
           <span>
             {cg.caregiverLabel}:{' '}
             <strong className="font-semibold text-[var(--text-87)]">
-              {PATIENT_META.caregiverName}
+              {patientProfile.caretakerName || '—'}
             </strong>
           </span>
           <span className="font-mono text-[var(--jeans-ink)]">
-            {PATIENT_META.caregiverPhone}
+            {patientProfile.caretakerPhone || '—'}
           </span>
           <button
             type="button"
@@ -174,6 +189,79 @@ export function CaregiverConsole({
           </button>
         </div>
       </div>
+
+      {/* Patient & Caretaker Profile Form */}
+      <form
+        onSubmit={handleSaveProfile}
+        className="mb-6 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5"
+      >
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <User className="h-4 w-4 text-[var(--jeans-ink)]" aria-hidden="true" />
+            <h2 className="text-sm font-bold text-[var(--text-87)]">
+              {cg.profileTitle}
+            </h2>
+          </div>
+          <button
+            type="submit"
+            className="min-h-[40px] cursor-pointer rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-colors hover:opacity-90"
+          >
+            {profileSaved ? cg.profileSaved : cg.saveProfile}
+          </button>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.patientNameLabel}
+            <input
+              type="text"
+              value={draftProfile.patientName}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({ ...prev, patientName: e.target.value }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.patientAgeLabel}
+            <input
+              type="number"
+              min={1}
+              max={120}
+              value={draftProfile.patientAge}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({ ...prev, patientAge: e.target.value }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.caretakerNameLabel}
+            <input
+              type="text"
+              value={draftProfile.caretakerName}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({ ...prev, caretakerName: e.target.value }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
+            {cg.caretakerPhoneLabel}
+            <input
+              type="tel"
+              value={draftProfile.caretakerPhone}
+              onChange={(e) =>
+                setDraftProfile((prev) => ({ ...prev, caretakerPhone: e.target.value }))
+              }
+              required
+              className="min-h-[42px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 font-mono text-sm text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+            />
+          </label>
+        </div>
+      </form>
 
       {/* 2-Column Bento Grid */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
@@ -446,7 +534,10 @@ export function CaregiverConsole({
                 </span>
               </div>
               <p className="mt-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-3 font-mono text-xs leading-relaxed text-[var(--text-87)]">
-                {cg.escalationSmsBody(PATIENT_META.patientId, PATIENT_META.patientName)}
+                {cg.escalationSmsBody(
+                  patientProfile.patientId,
+                  patientProfile.patientName
+                )}
               </p>
             </div>
           )}

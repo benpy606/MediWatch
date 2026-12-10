@@ -1,0 +1,80 @@
+import { getSupabaseClient } from './supabase';
+
+export interface PatientProfile {
+  patientId: string;
+  patientName: string;
+  patientAge: string;
+  caretakerName: string;
+  caretakerPhone: string;
+}
+
+export const PATIENT_PROFILE_STORAGE_KEY = 'mediwatch_patient_profile_v1';
+
+export const DEFAULT_PATIENT_PROFILE: PatientProfile = {
+  patientId: 'PT-4092',
+  patientName: 'Ramesh Sharma',
+  patientAge: '72',
+  caretakerName: 'Ananya Sharma',
+  caretakerPhone: '+91 98765 43210',
+};
+
+export function loadPatientProfile(): PatientProfile {
+  if (typeof window === 'undefined') {
+    return DEFAULT_PATIENT_PROFILE;
+  }
+
+  try {
+    const raw = localStorage.getItem(PATIENT_PROFILE_STORAGE_KEY);
+    if (!raw) return DEFAULT_PATIENT_PROFILE;
+    const parsed = JSON.parse(raw) as Partial<PatientProfile>;
+    return {
+      patientId: parsed.patientId || DEFAULT_PATIENT_PROFILE.patientId,
+      patientName: parsed.patientName ?? DEFAULT_PATIENT_PROFILE.patientName,
+      patientAge: parsed.patientAge ?? DEFAULT_PATIENT_PROFILE.patientAge,
+      caretakerName: parsed.caretakerName ?? DEFAULT_PATIENT_PROFILE.caretakerName,
+      caretakerPhone: parsed.caretakerPhone ?? DEFAULT_PATIENT_PROFILE.caretakerPhone,
+    };
+  } catch {
+    return DEFAULT_PATIENT_PROFILE;
+  }
+}
+
+export function savePatientProfile(profile: PatientProfile): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(PATIENT_PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch {
+    // Ignore storage quota errors in restricted environments
+  }
+}
+
+export async function syncPatientProfileToSupabase(
+  profile: PatientProfile
+): Promise<boolean> {
+  const supabase = getSupabaseClient();
+  if (!supabase) return false;
+
+  try {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return false;
+
+    const { error } = await supabase.from('patient_profiles').upsert(
+      {
+        patient_id: profile.patientId,
+        caregiver_id: user.id,
+        patient_name: profile.patientName.trim(),
+        patient_age: profile.patientAge.trim(),
+        caretaker_name: profile.caretakerName.trim(),
+        caretaker_phone: profile.caretakerPhone.trim(),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'patient_id,caregiver_id' }
+    );
+
+    return !error;
+  } catch {
+    return false;
+  }
+}

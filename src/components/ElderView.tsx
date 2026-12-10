@@ -18,6 +18,7 @@ import {
 import type { VoiceEngine } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, LANGUAGE_OPTIONS, translateMedFields } from '@/lib/i18n';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
+import type { PatientProfile } from '@/lib/patientProfile';
 import { PillGlyph } from './PillIllustration';
 
 export interface UndoBannerInfo {
@@ -28,6 +29,7 @@ export interface UndoBannerInfo {
 interface ElderViewProps {
   medications: Medication[];
   language: LanguageCode;
+  patientProfile: PatientProfile;
   onChangeLanguage: (lang: LanguageCode) => void;
   simulateMiss: boolean;
   isOffline: boolean;
@@ -55,6 +57,7 @@ interface ElderViewProps {
 export function ElderView({
   medications,
   language,
+  patientProfile,
   onChangeLanguage,
   simulateMiss,
   isOffline,
@@ -100,7 +103,18 @@ export function ElderView({
     : null;
 
   const renderEmergencyFooter = () => (
-    <div className="pt-1">
+    <div className="space-y-2.5 pt-1">
+      {patientProfile.caretakerPhone && (
+        <a
+          href={`tel:${patientProfile.caretakerPhone.replace(/[^+\d]/g, '')}`}
+          className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[var(--jeans)] bg-[var(--jeans-subtle)] px-5 py-3.5 text-base font-bold tracking-wide text-[var(--jeans-ink)] transition-colors duration-200 hover:bg-[var(--jeans)] hover:text-white"
+        >
+          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" />
+          <span>
+            {t.callCaretaker}: {patientProfile.caretakerName || patientProfile.caretakerPhone}
+          </span>
+        </a>
+      )}
       <button
         type="button"
         onClick={onAlertFamily}
