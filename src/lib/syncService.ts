@@ -159,7 +159,7 @@ export async function updateMedicationStatusInSupabase(
   };
   if (patch.status !== undefined) updatePayload.status = patch.status;
   if (patch.stockLeft !== undefined) updatePayload.stock_left = patch.stockLeft;
-  if (patch.lockedUntil !== undefined) updatePayload.locked_until = patch.lockedUntil ?? null;
+  if ('lockedUntil' in patch) updatePayload.locked_until = patch.lockedUntil ?? null;
 
   const { error } = await supabase
     .from('medications')

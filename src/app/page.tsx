@@ -712,10 +712,6 @@ export default function HomePage() {
       }
 
       if (result.intent === 'TAKEN') {
-        if (med.status === 'TAKEN' || med.status === 'LOCKED') {
-          handleLockedDoseAttempt(med);
-          return;
-        }
         handleMarkTaken(med.id, true);
       } else if (result.intent === 'REMIND_LATER') {
         handleSnooze(med.id, true);
@@ -732,10 +728,6 @@ export default function HomePage() {
   const handleMarkTaken = (medId: string, speakConfirm = false) => {
     const target = medications.find((m) => m.id === medId);
     if (!target) return;
-    if (target.status === 'TAKEN' || target.status === 'LOCKED') {
-      handleLockedDoseAttempt(target);
-      return;
-    }
 
     const nextStock = Math.max(0, target.stockLeft - 1);
     const lockedUntil = formatLockoutUntil(4);
@@ -793,7 +785,7 @@ export default function HomePage() {
 
   const handleSnooze = (medId: string, speakConfirm = false) => {
     const target = medications.find((m) => m.id === medId);
-    if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
+    if (!target) return;
 
     setLockoutWarning(null);
     stopAlarm();
@@ -810,7 +802,9 @@ export default function HomePage() {
       actionType: 'snoozed',
     });
     setMedications((prev) =>
-      prev.map((m) => (m.id === medId ? { ...m, status: 'SNOOZED' } : m))
+      prev.map((m) =>
+        m.id === medId ? { ...m, status: 'SNOOZED', lockedUntil: undefined } : m
+      )
     );
     if (syncContext) {
       setIsSyncing(true);
@@ -818,7 +812,7 @@ export default function HomePage() {
         syncContext.caregiverId,
         syncContext.patientId,
         medId,
-        { status: 'SNOOZED' }
+        { status: 'SNOOZED', lockedUntil: undefined }
       ).finally(() => setIsSyncing(false));
     }
     voice.stopListening();
@@ -848,8 +842,19 @@ export default function HomePage() {
       actionType: 'not_taken',
     });
     setMedications((prev) =>
-      prev.map((m) => (m.id === medId ? { ...m, status: 'NOT_TAKEN' } : m))
+      prev.map((m) =>
+        m.id === medId ? { ...m, status: 'NOT_TAKEN', lockedUntil: undefined } : m
+      )
     );
+    if (syncContext) {
+      setIsSyncing(true);
+      void updateMedicationStatusInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        medId,
+        { status: 'NOT_TAKEN', lockedUntil: undefined }
+      ).finally(() => setIsSyncing(false));
+    }
     voice.stopListening();
     appendLog('med_not_taken', 'error', { name: target.name });
     if (speakConfirm) {
