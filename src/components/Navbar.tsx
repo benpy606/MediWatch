@@ -52,38 +52,11 @@ export function Navbar({
           </span>
         </div>
 
-        {/* Center: High-Contrast Segmented Switcher */}
-        <div
-          role="tablist"
-          aria-label="Workspace view"
-          className="order-3 flex w-full shrink-0 items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-1 lg:order-2 lg:w-auto"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === 'elder'}
-            onClick={() => onChangeView('elder')}
-            className={`min-h-[42px] flex-1 whitespace-nowrap cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold tracking-wide transition-colors duration-200 lg:flex-initial ${
-              activeView === 'elder'
-                ? 'bg-[var(--primary)] text-white shadow-sm'
-                : 'text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]'
-            }`}
-          >
-            {s.navbar.elderView}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeView === 'caregiver'}
-            onClick={() => onChangeView('caregiver')}
-            className={`min-h-[42px] flex-1 whitespace-nowrap cursor-pointer rounded-lg px-3 py-2 text-xs font-semibold tracking-wide transition-colors duration-200 lg:flex-initial ${
-              activeView === 'caregiver'
-                ? 'bg-[var(--primary)] text-white shadow-sm'
-                : 'text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]'
-            }`}
-          >
-            {s.navbar.caregiverConsole}
-          </button>
+        {/* Center: Active Mode Badge (strictly separated) */}
+        <div className="order-3 flex w-full shrink-0 items-center justify-center lg:order-2 lg:w-auto">
+          <span className="inline-flex items-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2 text-xs font-semibold tracking-wide text-[var(--text-87)]">
+            {activeView === 'elder' ? s.navbar.elderView : s.navbar.caregiverConsole}
+          </span>
         </div>
 
         {/* Right: Language + Theme + Simulate 15-Min Miss */}

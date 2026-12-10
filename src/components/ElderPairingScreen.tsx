@@ -1,0 +1,223 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, CheckCircle2, KeyRound, Loader2 } from 'lucide-react';
+import { getSupabaseClient } from '@/lib/supabase';
+
+export interface ElderPairingData {
+  patientId: string;
+  caregiverId: string;
+  pairedAt: string;
+}
+
+export const ELDER_PAIRING_STORAGE_KEY = 'vitalpulse_elder_pairing';
+
+interface ElderPairingScreenProps {
+  onBack: () => void;
+  onPaired: (data: ElderPairingData) => void;
+}
+
+export function ElderPairingScreen({
+  onBack,
+  onPaired,
+}: ElderPairingScreenProps) {
+  const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
+  const [status, setStatus] = useState<'idle' | 'verifying' | 'success' | 'error'>('idle');
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
+
+  useEffect(() => {
+    inputRefs.current[0]?.focus();
+  }, []);
+
+  const verifyCode = async (code: string) => {
+    setStatus('verifying');
+    setErrorMessage(null);
+
+    const supabase = getSupabaseClient();
+    if (!supabase) {
+      setStatus('error');
+      setErrorMessage('Supabase is not configured. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.');
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from('pairing_codes')
+      .select('id, caregiver_id, patient_id, is_used, expires_at')
+      .eq('code', code)
+      .eq('is_used', false)
+      .gt('expires_at', new Date().toISOString())
+      .maybeSingle();
+
+    if (error || !data) {
+      setStatus('error');
+      setErrorMessage('Invalid or expired pairing code. Please try again.');
+      return;
+    }
+
+    const { error: updateError } = await supabase
+      .from('pairing_codes')
+      .update({ is_used: true })
+      .eq('id', data.id);
+
+    if (updateError) {
+      setStatus('error');
+      setErrorMessage('Could not activate pairing code. Please try again.');
+      return;
+    }
+
+    const pairingData: ElderPairingData = {
+      patientId: data.patient_id,
+      caregiverId: data.caregiver_id,
+      pairedAt: new Date().toISOString(),
+    };
+
+    localStorage.setItem(ELDER_PAIRING_STORAGE_KEY, JSON.stringify(pairingData));
+    setStatus('success');
+
+    setTimeout(() => {
+      onPaired(pairingData);
+    }, 700);
+  };
+
+  const handleChange = (index: number, value: string) => {
+    const cleaned = value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+    if (!cleaned) {
+      const next = [...digits];
+      next[index] = '';
+      setDigits(next);
+      setStatus('idle');
+      setErrorMessage(null);
+      return;
+    }
+
+    const next = [...digits];
+    next[index] = cleaned.slice(-1);
+    setDigits(next);
+    setStatus('idle');
+    setErrorMessage(null);
+
+    if (index < 5) {
+      inputRefs.current[index + 1]?.focus();
+    }
+
+    const fullCode = next.join('');
+    if (fullCode.length === 6 && !next.includes('')) {
+      void verifyCode(fullCode);
+    }
+  };
+
+  const handleKeyDown = (index: number, e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Backspace' && !digits[index] && index > 0) {
+      inputRefs.current[index - 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    e.preventDefault();
+    const pasted = e.clipboardData
+      .getData('text')
+      .replace(/[^a-zA-Z0-9]/g, '')
+      .toUpperCase()
+      .slice(0, 6);
+
+    if (!pasted) return;
+
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i++) {
+      next[i] = pasted[i];
+    }
+    setDigits(next);
+
+    if (pasted.length === 6) {
+      void verifyCode(pasted);
+    } else {
+      inputRefs.current[pasted.length]?.focus();
+    }
+  };
+
+  return (
+    <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 py-12 text-[var(--text-87)]">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 sm:p-8">
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-6 inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium text-[var(--text-60)] hover:text-[var(--text-87)]"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          Back
+        </button>
+
+        <div className="flex flex-col items-center text-center">
+          <div
+            className={`mb-4 flex h-14 w-14 items-center justify-center rounded-2xl border transition-all duration-300 ${
+              status === 'success'
+                ? 'scale-110 border-emerald-500/40 bg-emerald-500/15 text-emerald-400'
+                : 'border-[var(--border-subtle)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
+            }`}
+          >
+            {status === 'success' ? (
+              <CheckCircle2 className="h-7 w-7 animate-bounce" />
+            ) : status === 'verifying' ? (
+              <Loader2 className="h-7 w-7 animate-spin" />
+            ) : (
+              <KeyRound className="h-7 w-7" />
+            )}
+          </div>
+
+          <h1 className="text-2xl font-bold tracking-tight">Enter Pairing Code</h1>
+          <p className="mt-1.5 text-sm text-[var(--text-60)]">
+            Type the 6-character code from your caretaker&apos;s screen.
+          </p>
+        </div>
+
+        <div
+          className={`mt-8 flex justify-center gap-2 sm:gap-3 ${
+            status === 'error' ? 'animate-[shake_0.35s_ease-in-out]' : ''
+          }`}
+        >
+          {digits.map((digit, index) => (
+            <input
+              key={index}
+              ref={(el) => {
+                inputRefs.current[index] = el;
+              }}
+              type="text"
+              inputMode="text"
+              maxLength={1}
+              value={digit}
+              disabled={status === 'verifying' || status === 'success'}
+              onChange={(e) => handleChange(index, e.target.value)}
+              onKeyDown={(e) => handleKeyDown(index, e)}
+              onPaste={handlePaste}
+              aria-label={`Pairing code character ${index + 1}`}
+              className={`h-14 w-11 rounded-xl border bg-[var(--bg-sunken)] text-center font-mono text-2xl font-bold uppercase transition-all duration-150 focus:outline-none sm:h-16 sm:w-12 ${
+                digit
+                  ? 'scale-105 border-[var(--primary)] text-[var(--text-87)] shadow-sm'
+                  : 'border-[var(--border-subtle)] text-[var(--text-60)]'
+              } ${
+                status === 'error'
+                  ? 'border-red-500/70 text-red-400'
+                  : status === 'success'
+                    ? 'border-emerald-500/70 text-emerald-400'
+                    : ''
+              }`}
+            />
+          ))}
+        </div>
+
+        {errorMessage && (
+          <p className="mt-4 text-center text-xs font-medium text-red-400">
+            {errorMessage}
+          </p>
+        )}
+
+        {status === 'success' && (
+          <p className="mt-4 text-center text-xs font-medium text-emerald-400">
+            Paired! Opening Elderly Mode...
+          </p>
+        )}
+      </div>
+    </main>
+  );
+}

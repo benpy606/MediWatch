@@ -2,8 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import { CaregiverConsole } from '@/components/CaregiverConsole';
+import { CaregiverLogin } from '@/components/CaregiverLogin';
+import {
+  ELDER_PAIRING_STORAGE_KEY,
+  ElderPairingScreen,
+} from '@/components/ElderPairingScreen';
 import { ElderView } from '@/components/ElderView';
+import { ModeSelector } from '@/components/ModeSelector';
 import { Navbar, type ActiveView, type ThemeMode } from '@/components/Navbar';
+import { getSupabaseClient } from '@/lib/supabase';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
 import {
@@ -39,7 +46,16 @@ interface UndoSnapshot {
   actionType: 'taken' | 'snoozed' | 'not_taken';
 }
 
+type AppStage =
+  | 'loading'
+  | 'select'
+  | 'elder_pairing'
+  | 'caregiver_login'
+  | 'elder'
+  | 'caregiver';
+
 export default function HomePage() {
+  const [appStage, setAppStage] = useState<AppStage>('loading');
   const [activeView, setActiveView] = useState<ActiveView>('elder');
   const [theme, setTheme] = useState<ThemeMode>('amoled');
   const [language, setLanguage] = useState<LanguageCode>('en');
@@ -70,6 +86,52 @@ export default function HomePage() {
   useEffect(() => {
     document.documentElement.lang = APP_I18N[language].bcp47;
   }, [language]);
+
+  // Persistent "login once, never quits" session check
+  useEffect(() => {
+    let mounted = true;
+
+    async function restoreSession() {
+      try {
+        const savedElder = localStorage.getItem(ELDER_PAIRING_STORAGE_KEY);
+        if (savedElder) {
+          if (mounted) {
+            setActiveView('elder');
+            setAppStage('elder');
+          }
+          return;
+        }
+
+        const supabase = getSupabaseClient();
+        if (supabase) {
+          const {
+            data: { session },
+          } = await Promise.race([
+            supabase.auth.getSession(),
+            new Promise<{ data: { session: null } }>((resolve) =>
+              setTimeout(() => resolve({ data: { session: null } }), 1500)
+            ),
+          ]);
+          if (session && mounted) {
+            setActiveView('caregiver');
+            setAppStage('caregiver');
+            return;
+          }
+        }
+      } catch {
+        // Fallback to mode selector if session restoration fails
+      }
+
+      if (mounted) {
+        setAppStage('select');
+      }
+    }
+
+    void restoreSession();
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   // Monitor browser online/offline state
   useEffect(() => {
@@ -332,6 +394,47 @@ export default function HomePage() {
     setLastUndo(null);
     appendLog('schedule_cleared', 'warning');
   };
+
+  if (appStage === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-60)]">
+        Loading VitalPulse...
+      </div>
+    );
+  }
+
+  if (appStage === 'select') {
+    return (
+      <ModeSelector
+        onSelectElder={() => setAppStage('elder_pairing')}
+        onSelectCaregiver={() => setAppStage('caregiver_login')}
+      />
+    );
+  }
+
+  if (appStage === 'elder_pairing') {
+    return (
+      <ElderPairingScreen
+        onBack={() => setAppStage('select')}
+        onPaired={() => {
+          setActiveView('elder');
+          setAppStage('elder');
+        }}
+      />
+    );
+  }
+
+  if (appStage === 'caregiver_login') {
+    return (
+      <CaregiverLogin
+        onBack={() => setAppStage('select')}
+        onAuthenticated={() => {
+          setActiveView('caregiver');
+          setAppStage('caregiver');
+        }}
+      />
+    );
+  }
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-87)] transition-colors duration-200">

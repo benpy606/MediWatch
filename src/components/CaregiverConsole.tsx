@@ -23,6 +23,7 @@ import {
   type RxPreset,
 } from '@/lib/mockMeds';
 import { PillGlyph } from './PillIllustration';
+import { PairingCodeCard } from './PairingCodeCard';
 import { RxScanner } from './RxScanner';
 
 type InventoryFilter = 'all' | 'attention' | 'low_stock';
@@ -139,6 +140,10 @@ export function CaregiverConsole({
       aria-label={s.navbar.caregiverConsole}
       className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"
     >
+      <div className="mb-6">
+        <PairingCodeCard />
+      </div>
+
       {/* Top Patient Summary Strip */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 py-3.5">
         <div>
