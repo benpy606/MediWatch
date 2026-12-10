@@ -10,10 +10,12 @@ import {
   PhoneCall,
   RotateCcw,
   ScanLine,
+  Square,
   Volume2,
   WifiOff,
   XCircle,
 } from 'lucide-react';
+import type { VoiceEngine } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, LANGUAGE_OPTIONS, translateMedFields } from '@/lib/i18n';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
 import { PillGlyph } from './PillIllustration';
@@ -30,15 +32,20 @@ interface ElderViewProps {
   simulateMiss: boolean;
   isOffline: boolean;
   isSpeaking: boolean;
-  isListeningStub: boolean;
+  isListening: boolean;
+  voiceEngine: VoiceEngine;
   voiceNotice: string | null;
+  lastTranscript: string | null;
+  lockoutWarning: string | null;
   emergencySent: boolean;
   lastUndo: UndoBannerInfo | null;
   onReadAloud: (med: Medication) => void;
-  onToggleListenStub: () => void;
+  onStopSpeaking: () => void;
+  onToggleListen: (med: Medication) => void;
   onMarkTaken: (medId: string) => void;
   onSnooze: (medId: string) => void;
   onMarkNotTaken: (medId: string) => void;
+  onLockedDoseAttempt: (med: Medication) => void;
   onUndoLastAction: () => void;
   onAlertFamily: () => void;
   onCancelAlertFamily: () => void;
@@ -52,15 +59,20 @@ export function ElderView({
   simulateMiss,
   isOffline,
   isSpeaking,
-  isListeningStub,
+  isListening,
+  voiceEngine,
   voiceNotice,
+  lastTranscript,
+  lockoutWarning,
   emergencySent,
   lastUndo,
   onReadAloud,
-  onToggleListenStub,
+  onStopSpeaking,
+  onToggleListen,
   onMarkTaken,
   onSnooze,
   onMarkNotTaken,
+  onLockedDoseAttempt,
   onUndoLastAction,
   onAlertFamily,
   onCancelAlertFamily,
@@ -171,16 +183,19 @@ export function ElderView({
                   </div>
                 </div>
 
-                <span
+                <button
+                  type="button"
+                  disabled={!locked}
+                  onClick={() => locked && onLockedDoseAttempt(med)}
                   className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-xs font-semibold ${
                     locked
-                      ? 'bg-[var(--jeans-subtle)] text-[var(--jeans-ink)]'
-                      : 'bg-[var(--bg-elevated)] text-[var(--text-60)]'
+                      ? 'cursor-pointer bg-[var(--jeans-subtle)] text-[var(--jeans-ink)] hover:bg-[var(--jeans-strong)]'
+                      : 'cursor-default bg-[var(--bg-elevated)] text-[var(--text-60)]'
                   }`}
                 >
                   {locked && <Lock className="h-3 w-3" aria-hidden="true" />}
                   {locked ? s.status.LOCKED : s.status.UPCOMING}
-                </span>
+                </button>
               </li>
             );
           })}
@@ -243,6 +258,23 @@ export function ElderView({
           />
           <span className="font-medium text-[var(--warning-ink)]">
             {t.offlineBanner}
+          </span>
+        </div>
+      )}
+
+      {/* Overdose Safety Lockout Warning Banner */}
+      {lockoutWarning && (
+        <div
+          role="alert"
+          aria-live="assertive"
+          className="flex items-start gap-3 rounded-xl border border-[var(--error)] bg-[var(--error-subtle)] px-4 py-3 text-sm"
+        >
+          <Lock
+            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--error-ink)]"
+            aria-hidden="true"
+          />
+          <span className="font-semibold text-[var(--error-ink)]">
+            {lockoutWarning}
           </span>
         </div>
       )}
@@ -433,42 +465,65 @@ export function ElderView({
               </div>
             </div>
 
-            {/* TODO: BRANCH_FEATURE feat/voice-and-lockout */}
+            {/* Voice Controls: Edge Neural TTS + Multilingual STT */}
             <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
-                onClick={() => onReadAloud(currentMed)}
+                onClick={() =>
+                  isSpeaking ? onStopSpeaking() : onReadAloud(currentMed)
+                }
                 className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-base font-semibold transition-colors duration-200 ${
                   isSpeaking
                     ? 'border-[var(--primary)] bg-[var(--primary-strong)] text-[var(--primary-ink)]'
                     : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
-                <Volume2 className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{isSpeaking ? t.readingAloud : t.readAloud}</span>
+                {isSpeaking ? (
+                  <Square className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Volume2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+                )}
+                <span>{isSpeaking ? t.stopSpeaking : t.readAloud}</span>
               </button>
 
               <button
                 type="button"
-                onClick={onToggleListenStub}
-                aria-pressed={isListeningStub}
+                onClick={() => onToggleListen(currentMed)}
+                aria-pressed={isListening}
                 className={`flex min-h-[52px] cursor-pointer items-center justify-center gap-2.5 rounded-xl border px-4 py-3 text-base font-semibold transition-colors duration-200 ${
-                  isListeningStub
+                  isListening
                     ? 'border-[var(--primary)] bg-[var(--primary)] text-white'
                     : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)] hover:bg-[var(--primary-strong)]'
                 }`}
               >
                 <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{t.tapToSpeak}</span>
+                <span>{isListening ? t.stopListening : t.tapToSpeak}</span>
               </button>
             </div>
 
-            {isListeningStub && (
+            {voiceEngine && (
+              <p className="mt-2.5 text-center font-mono text-[11px] text-[var(--text-60)]">
+                {voiceEngine === 'edge-neural'
+                  ? t.edgeVoiceTag
+                  : t.browserVoiceTag}
+              </p>
+            )}
+
+            {isListening && (
               <p
                 aria-live="polite"
                 className="mt-3 rounded-lg border border-[var(--primary)] bg-[var(--primary-subtle)] px-3 py-2 text-center text-sm font-medium text-[var(--primary-ink)]"
               >
                 {t.listeningHint}
+              </p>
+            )}
+
+            {lastTranscript && !isListening && (
+              <p
+                aria-live="polite"
+                className="mt-2.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 py-1.5 text-center font-mono text-xs text-[var(--text-60)]"
+              >
+                {t.voiceHeardPrefix} &ldquo;{lastTranscript}&rdquo;
               </p>
             )}
 

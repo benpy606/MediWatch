@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { CaregiverConsole } from '@/components/CaregiverConsole';
 import { ElderView } from '@/components/ElderView';
 import { Navbar, type ActiveView, type ThemeMode } from '@/components/Navbar';
+import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
 import {
   INITIAL_LOGS,
@@ -17,6 +18,14 @@ import {
 
 function formatNowTime(): string {
   return new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function formatLockoutUntil(hoursAhead = 4): string {
+  const future = new Date(Date.now() + hoursAhead * 60 * 60 * 1000);
+  return future.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
   });
@@ -41,11 +50,11 @@ export default function HomePage() {
   const [isScanning, setIsScanning] = useState(false);
   const [activePresetId, setActivePresetId] = useState<string | null>(null);
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [isSpeaking, setIsSpeaking] = useState(false);
-  const [isListeningStub, setIsListeningStub] = useState(false);
-  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [lockoutWarning, setLockoutWarning] = useState<string | null>(null);
   const [emergencySent, setEmergencySent] = useState(false);
   const [lastUndo, setLastUndo] = useState<UndoSnapshot | null>(null);
+
+  const voice = useVoiceAssistant(language);
 
   // Sync theme class & lang attribute on <html>
   useEffect(() => {
@@ -101,16 +110,9 @@ export default function HomePage() {
     appendLog(next ? 'miss_on' : 'miss_off', next ? 'error' : 'info');
   };
 
-  // TODO: BRANCH_FEATURE feat/voice-and-lockout — Replace stub with useVoiceAssistant hook
   const handleReadAloud = (med: Medication) => {
     const strings = APP_I18N[language];
-    setVoiceNotice(null);
-
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setVoiceNotice(strings.elder.voiceUnavailable);
-      return;
-    }
-
+    setLockoutWarning(null);
     const localized = translateMedFields(
       language,
       med.dosage,
@@ -122,40 +124,50 @@ export default function HomePage() {
       localized.dosage,
       localized.timingNote
     );
-    setIsSpeaking(true);
-
-    try {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(spoken);
-      utterance.lang = strings.bcp47;
-      utterance.rate = 0.92;
-      utterance.onend = () => setIsSpeaking(false);
-      utterance.onerror = () => {
-        setIsSpeaking(false);
-        setVoiceNotice(strings.elder.voiceUnavailable);
-      };
-      window.speechSynthesis.speak(utterance);
-    } catch {
-      setIsSpeaking(false);
-      setVoiceNotice(strings.elder.voiceUnavailable);
-    }
+    void voice.speak(spoken, language);
   };
 
-  const handleToggleListenStub = () => {
+  const handleLockedDoseAttempt = (med: Medication) => {
     const strings = APP_I18N[language];
-    setVoiceNotice(null);
-    if (typeof window !== 'undefined' && !navigator.mediaDevices) {
-      setVoiceNotice(strings.elder.voiceUnavailable);
+    setLockoutWarning(strings.elder.lockoutActiveWarning(med.lockedUntil));
+    appendLog('med_lockout_blocked', 'warning', { name: med.name });
+    void voice.speak(strings.elder.spokenLockoutGuard(med.name), language);
+  };
+
+  const handleToggleListen = (med: Medication) => {
+    const strings = APP_I18N[language];
+    setLockoutWarning(null);
+    voice.startListening((result) => {
+      if (result.confidence < 0.7 || result.intent === 'UNKNOWN') {
+        voice.setVoiceNotice(strings.elder.voiceNotUnderstood);
+        return;
+      }
+
+      if (result.intent === 'TAKEN') {
+        if (med.status === 'TAKEN' || med.status === 'LOCKED') {
+          handleLockedDoseAttempt(med);
+          return;
+        }
+        handleMarkTaken(med.id, true);
+      } else if (result.intent === 'REMIND_LATER') {
+        handleSnooze(med.id, true);
+      } else if (result.intent === 'NOT_TAKEN') {
+        handleMarkNotTaken(med.id, true);
+      }
+    });
+  };
+
+  const handleMarkTaken = (medId: string, speakConfirm = false) => {
+    const target = medications.find((m) => m.id === medId);
+    if (!target) return;
+    if (target.status === 'TAKEN' || target.status === 'LOCKED') {
+      handleLockedDoseAttempt(target);
       return;
     }
-    setIsListeningStub((prev) => !prev);
-  };
-
-  const handleMarkTaken = (medId: string) => {
-    const target = medications.find((m) => m.id === medId);
-    if (!target || target.status === 'TAKEN') return;
 
     const nextStock = Math.max(0, target.stockLeft - 1);
+    const lockedUntil = formatLockoutUntil(4);
+    setLockoutWarning(null);
     setLastUndo({
       medId,
       medName: target.name,
@@ -165,11 +177,13 @@ export default function HomePage() {
     });
     setMedications((prev) =>
       prev.map((m) =>
-        m.id === medId ? { ...m, status: 'TAKEN', stockLeft: nextStock } : m
+        m.id === medId
+          ? { ...m, status: 'TAKEN', stockLeft: nextStock, lockedUntil }
+          : m
       )
     );
     setSimulateMiss(false);
-    setIsListeningStub(false);
+    voice.stopListening();
     appendLog('med_taken', 'success', { name: target.name, stock: nextStock });
     if (nextStock <= target.lowStockThreshold) {
       appendLog('med_low_stock_warn', 'warning', {
@@ -177,12 +191,16 @@ export default function HomePage() {
         stock: nextStock,
       });
     }
+    if (speakConfirm) {
+      void voice.speak(APP_I18N[language].elder.spokenConfirmTaken(target.name), language);
+    }
   };
 
-  const handleSnooze = (medId: string) => {
+  const handleSnooze = (medId: string, speakConfirm = false) => {
     const target = medications.find((m) => m.id === medId);
-    if (!target || target.status === 'TAKEN') return;
+    if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
 
+    setLockoutWarning(null);
     setLastUndo({
       medId,
       medName: target.name,
@@ -193,14 +211,18 @@ export default function HomePage() {
     setMedications((prev) =>
       prev.map((m) => (m.id === medId ? { ...m, status: 'SNOOZED' } : m))
     );
-    setIsListeningStub(false);
+    voice.stopListening();
     appendLog('med_snoozed', 'warning', { name: target.name });
+    if (speakConfirm) {
+      void voice.speak(APP_I18N[language].elder.spokenConfirmSnooze(target.name), language);
+    }
   };
 
-  const handleMarkNotTaken = (medId: string) => {
+  const handleMarkNotTaken = (medId: string, speakConfirm = false) => {
     const target = medications.find((m) => m.id === medId);
-    if (!target || target.status === 'TAKEN') return;
+    if (!target || target.status === 'TAKEN' || target.status === 'LOCKED') return;
 
+    setLockoutWarning(null);
     setLastUndo({
       medId,
       medName: target.name,
@@ -211,16 +233,25 @@ export default function HomePage() {
     setMedications((prev) =>
       prev.map((m) => (m.id === medId ? { ...m, status: 'NOT_TAKEN' } : m))
     );
-    setIsListeningStub(false);
+    voice.stopListening();
     appendLog('med_not_taken', 'error', { name: target.name });
+    if (speakConfirm) {
+      void voice.speak(
+        APP_I18N[language].elder.spokenConfirmNotTaken(target.name),
+        language
+      );
+    }
   };
 
   const handleUndoLastAction = () => {
     if (!lastUndo) return;
     const { medId, medName, prevStatus, prevStock } = lastUndo;
+    setLockoutWarning(null);
     setMedications((prev) =>
       prev.map((m) =>
-        m.id === medId ? { ...m, status: prevStatus, stockLeft: prevStock } : m
+        m.id === medId
+          ? { ...m, status: prevStatus, stockLeft: prevStock, lockedUntil: undefined }
+          : m
       )
     );
     setLastUndo(null);
@@ -290,6 +321,7 @@ export default function HomePage() {
     setSimulateMiss(false);
     setEmergencySent(false);
     setLastUndo(null);
+    setLockoutWarning(null);
     appendLog('demo_reset', 'info');
   };
 
@@ -322,9 +354,12 @@ export default function HomePage() {
             onChangeLanguage={setLanguage}
             simulateMiss={simulateMiss}
             isOffline={isOffline}
-            isSpeaking={isSpeaking}
-            isListeningStub={isListeningStub}
-            voiceNotice={voiceNotice}
+            isSpeaking={voice.isSpeaking}
+            isListening={voice.isListening}
+            voiceEngine={voice.voiceEngine}
+            voiceNotice={voice.voiceNotice}
+            lastTranscript={voice.lastTranscript}
+            lockoutWarning={lockoutWarning}
             emergencySent={emergencySent}
             lastUndo={
               lastUndo
@@ -335,10 +370,12 @@ export default function HomePage() {
                 : null
             }
             onReadAloud={handleReadAloud}
-            onToggleListenStub={handleToggleListenStub}
-            onMarkTaken={handleMarkTaken}
-            onSnooze={handleSnooze}
-            onMarkNotTaken={handleMarkNotTaken}
+            onStopSpeaking={voice.stopSpeaking}
+            onToggleListen={handleToggleListen}
+            onMarkTaken={(id) => handleMarkTaken(id, false)}
+            onSnooze={(id) => handleSnooze(id, false)}
+            onMarkNotTaken={(id) => handleMarkNotTaken(id, false)}
+            onLockedDoseAttempt={handleLockedDoseAttempt}
             onUndoLastAction={handleUndoLastAction}
             onAlertFamily={handleAlertFamily}
             onCancelAlertFamily={handleCancelAlertFamily}

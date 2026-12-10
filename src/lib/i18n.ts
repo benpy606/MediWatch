@@ -18,7 +18,8 @@ export type LogMessageKey =
   | 'scan_cleared'
   | 'refill_added'
   | 'demo_reset'
-  | 'schedule_cleared';
+  | 'schedule_cleared'
+  | 'med_lockout_blocked';
 
 export interface AppStrings {
   languageName: string;
@@ -58,9 +59,21 @@ export interface AppStrings {
     stripMatch: string;
     readAloud: string;
     readingAloud: string;
+    stopSpeaking: string;
     tapToSpeak: string;
+    stopListening: string;
     listeningHint: string;
     voiceUnavailable: string;
+    micDeniedNotice: string;
+    voiceNotUnderstood: string;
+    voiceHeardPrefix: string;
+    edgeVoiceTag: string;
+    browserVoiceTag: string;
+    lockoutActiveWarning: (until?: string) => string;
+    spokenConfirmTaken: (medName: string) => string;
+    spokenConfirmSnooze: (medName: string) => string;
+    spokenConfirmNotTaken: (medName: string) => string;
+    spokenLockoutGuard: (medName: string) => string;
     iTookThis: string;
     takenConfirmed: string;
     remindMeLater: string;
@@ -199,9 +212,28 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       stripMatch: 'Strip Match',
       readAloud: 'READ ALOUD',
       readingAloud: 'SPEAKING...',
+      stopSpeaking: 'STOP AUDIO',
       tapToSpeak: 'TAP TO SPEAK',
+      stopListening: 'STOP LISTENING',
       listeningHint: 'Say "Taken", "Not taken", or "Remind me later"',
       voiceUnavailable: 'Voice audio is unavailable on this device — use the large buttons below.',
+      micDeniedNotice: 'Microphone access was blocked. Allow microphone permission or use the large buttons below.',
+      voiceNotUnderstood: 'Did not catch a clear answer. Please try again or tap a button below.',
+      voiceHeardPrefix: 'Heard:',
+      edgeVoiceTag: 'Edge Neural Voice',
+      browserVoiceTag: 'Device Voice Fallback',
+      lockoutActiveWarning: (until) =>
+        until
+          ? `Overdose safety lockout active until ${until}. Already marked taken.`
+          : 'Overdose safety lockout active. Already marked taken.',
+      spokenConfirmTaken: (med) =>
+        `Marked ${med} as taken. Tap Undo if that was a mistake.`,
+      spokenConfirmSnooze: (med) =>
+        `Okay, I will remind you about ${med} in 10 minutes.`,
+      spokenConfirmNotTaken: (med) =>
+        `Marked ${med} as not taken.`,
+      spokenLockoutGuard: (med) =>
+        `Wait. ${med} was already logged. Safety lockout prevents taking another dose right now.`,
       iTookThis: 'I TOOK THIS',
       takenConfirmed: 'DOSE LOGGED AS TAKEN',
       remindMeLater: 'REMIND ME LATER (10M)',
@@ -346,6 +378,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
           return 'Demo schedule reset to initial baseline.';
         case 'schedule_cleared':
           return 'Medication schedule cleared (empty state active).';
+        case 'med_lockout_blocked':
+          return `Overdose lockout prevented duplicate dose of ${p.name}.`;
       }
     },
   },
@@ -395,9 +429,28 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       stripMatch: 'पत्ता मिलान',
       readAloud: 'ज़ोर से सुनें',
       readingAloud: 'बोल रहा है...',
+      stopSpeaking: 'आवाज़ रोकें',
       tapToSpeak: 'बोलकर बताएं',
+      stopListening: 'सुनना बंद करें',
       listeningHint: 'बोलें: "दवा ले ली", "नहीं ली", या "बाद में याद दिलाएं"',
       voiceUnavailable: 'इस डिवाइस पर आवाज़ उपलब्ध नहीं है — कृपया नीचे दिए बड़े बटन दबाएं।',
+      micDeniedNotice: 'माइक्रोफ़ोन की अनुमति बंद है। अनुमति दें या नीचे दिए बड़े बटन दबाएं।',
+      voiceNotUnderstood: 'साफ़ सुनाई नहीं दिया। कृपया फिर से बोलें या नीचे बटन दबाएं।',
+      voiceHeardPrefix: 'सुना गया:',
+      edgeVoiceTag: 'Edge न्यूरल आवाज़',
+      browserVoiceTag: 'डिवाइस आवाज़ (फ़ॉलबैक)',
+      lockoutActiveWarning: (until) =>
+        until
+          ? `ओवरडोज़ सुरक्षा लॉकआउट ${until} तक सक्रिय है। दवा पहले ही दर्ज है।`
+          : 'ओवरडोज़ सुरक्षा लॉकआउट सक्रिय है। दवा पहले ही दर्ज है।',
+      spokenConfirmTaken: (med) =>
+        `${med} दर्ज हो गई। यदि गलती हुई हो तो वापस लें दबाएं।`,
+      spokenConfirmSnooze: (med) =>
+        `ठीक है, मैं ${med} की याद 10 मिनट बाद दिलाऊंगी।`,
+      spokenConfirmNotTaken: (med) =>
+        `${med} को अभी नहीं ली के रूप में दर्ज किया गया।`,
+      spokenLockoutGuard: (med) =>
+        `रुकिए, ${med} पहले ही ली जा चुकी है। सुरक्षा के लिए अभी दूसरी खुराक लॉक है।`,
       iTookThis: 'मैंने दवा ले ली',
       takenConfirmed: 'दवा दर्ज हो गई',
       remindMeLater: '10 मिनट बाद याद दिलाएं',
@@ -542,6 +595,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
           return 'डेमो समय-सारणी को शुरुआती स्थिति में रीसेट किया गया।';
         case 'schedule_cleared':
           return 'दवाइयों की सूची साफ़ की गई (खाली स्थिति)।';
+        case 'med_lockout_blocked':
+          return `सुरक्षा लॉकआउट ने ${p.name} की दोहरी खुराक रोकी।`;
       }
     },
   },
@@ -591,9 +646,28 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       stripMatch: 'पत्ता जुळणी',
       readAloud: 'मोठ्याने ऐका',
       readingAloud: 'बोलत आहे...',
+      stopSpeaking: 'आवाज थांबवा',
       tapToSpeak: 'बोलून सांगा',
+      stopListening: 'ऐकणे थांबवा',
       listeningHint: 'म्हणा: "घेतली", "नाही घेतली", किंवा "नंतर आठवण करा"',
       voiceUnavailable: 'या उपकरणावर आवाज उपलब्ध नाही — कृपया खालील मोठी बटणे दाबा.',
+      micDeniedNotice: 'मायक्रोफोन परवानगी नाकारली आहे. कृपया परवानगी द्या किंवा बटणे वापरा.',
+      voiceNotUnderstood: 'स्पष्ट ऐकू आले नाही. कृपया पुन्हा बोला किंवा खालील बटण दाबा.',
+      voiceHeardPrefix: 'ऐकले:',
+      edgeVoiceTag: 'Edge न्यूरल आवाज',
+      browserVoiceTag: 'डिव्हाइस आवाज (पर्यायी)',
+      lockoutActiveWarning: (until) =>
+        until
+          ? `ओव्हरडोस सुरक्षा लॉकआउट ${until} पर्यंत सुरू आहे. औषध आधीच नोंदवले आहे.`
+          : 'ओव्हरडोस सुरक्षा लॉकआउट सुरू आहे. औषध आधीच नोंदवले आहे.',
+      spokenConfirmTaken: (med) =>
+        `${med} नोंदवले गेले. चूक झाल्यास मागे घ्या दाबा.`,
+      spokenConfirmSnooze: (med) =>
+        `ठीक आहे, मी ${med} ची आठवण 10 मिनिटांनी करून देईन.`,
+      spokenConfirmNotTaken: (med) =>
+        `${med} घेतले नाही म्हणून नोंदवले.`,
+      spokenLockoutGuard: (med) =>
+        `थांबा, ${med} आधीच घेतले आहे. सुरक्षेसाठी दुसरी गोळी सध्या लॉक आहे.`,
       iTookThis: 'मी औषध घेतले',
       takenConfirmed: 'औषधाची नोंद झाली',
       remindMeLater: '10 मिनिटांनी आठवण करा',
@@ -738,6 +812,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
           return 'डेमो वेळापत्रक मूळ स्थितीवर आणले.';
         case 'schedule_cleared':
           return 'औषधांची यादी रिकामी केली (रिकामी स्थिती सक्रिय).';
+        case 'med_lockout_blocked':
+          return `सुरक्षा लॉकआउटमुळे ${p.name} चा दुहेरी डोस थांबवला.`;
       }
     },
   },
@@ -787,9 +863,28 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       stripMatch: 'அட்டைப் பொருத்தம்',
       readAloud: 'சத்தமாகக் கேட்க',
       readingAloud: 'பேசுகிறது...',
+      stopSpeaking: 'பேச்சை நிறுத்து',
       tapToSpeak: 'பேசிப் பதிவு செய்',
+      stopListening: 'கேட்பதை நிறுத்து',
       listeningHint: '"எடுத்துக்கொண்டேன்", "இல்லை", அல்லது "பிறகு நினைவூட்டு" எனக் கூறவும்',
       voiceUnavailable: 'இந்தச் சாதனத்தில் குரல் வசதி இல்லை — கீழே உள்ள பெரிய பொத்தான்களைப் பயன்படுத்தவும்.',
+      micDeniedNotice: 'மைக்ரோஃபோன் அனுமதி இல்லை. அனுமதி வழங்கவும் அல்லது கீழே உள்ள பொத்தான்களை அழுத்தவும்.',
+      voiceNotUnderstood: 'தெளிவாகக் கேட்கவில்லை. மீண்டும் பேசவும் அல்லது கீழே உள்ள பொத்தானை அழுத்தவும்.',
+      voiceHeardPrefix: 'கேட்டது:',
+      edgeVoiceTag: 'Edge நரம்பியல் குரல்',
+      browserVoiceTag: 'சாதனக் குரல்',
+      lockoutActiveWarning: (until) =>
+        until
+          ? `பாதுகாப்பு பூட்டு ${until} வரை செயலில் உள்ளது. ஏற்கனவே பதிவு செய்யப்பட்டது.`
+          : 'பாதுகாப்பு பூட்டு செயலில் உள்ளது. ஏற்கனவே பதிவு செய்யப்பட்டது.',
+      spokenConfirmTaken: (med) =>
+        `${med} எடுத்ததாகப் பதிவானது. தவறென்றால் திரும்பப் பெறு அழுத்தவும்.`,
+      spokenConfirmSnooze: (med) =>
+        `சரி, ${med}-ஐ 10 நிமிடம் கழித்து நினைவூட்டுகிறேன்.`,
+      spokenConfirmNotTaken: (med) =>
+        `${med} எடுக்கவில்லை எனப் பதிவானது.`,
+      spokenLockoutGuard: (med) =>
+        `நிறுத்துங்கள். ${med} ஏற்கனவே பதிவு செய்யப்பட்டது. பாதுகாப்பிற்காக இப்போது அடுத்த மாத்திரை பூட்டப்பட்டுள்ளது.`,
       iTookThis: 'நான் மாத்திரை எடுத்துக்கொண்டேன்',
       takenConfirmed: 'மாத்திரை பதிவு செய்யப்பட்டது',
       remindMeLater: '10 நிமிடம் கழித்து நினைவூட்டு',
@@ -934,6 +1029,8 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
           return 'டெமோ அட்டவணை ஆரம்ப நிலைக்கு மீட்டமைக்கப்பட்டது.';
         case 'schedule_cleared':
           return 'மாத்திரை அட்டவணை அழிக்கப்பட்டது (காலி நிலை).';
+        case 'med_lockout_blocked':
+          return `பாதுகாப்பு பூட்டு ${p.name} இரட்டை அளவைத் தடுத்தது.`;
       }
     },
   },
