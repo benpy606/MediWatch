@@ -301,12 +301,33 @@ export default function HomePage() {
     };
   }, []);
 
-  // Real-time Supabase sync when paired or signed in
+  // Real-time Supabase sync + 5-second auto-refresh when paired or signed in
   useEffect(() => {
     if (!syncContext) return;
     const { caregiverId, patientId } = syncContext;
 
-    return subscribeToPatientSync(caregiverId, patientId, {
+    const refreshFromSupabase = () => {
+      void Promise.all([
+        fetchPatientProfileFromSupabase(caregiverId, patientId),
+        fetchMedicationsFromSupabase(caregiverId, patientId),
+        fetchAdherenceLogsFromSupabase(caregiverId, patientId),
+      ]).then(([remoteProfile, remoteMeds, remoteLogs]) => {
+        if (remoteProfile) {
+          setPatientProfile(remoteProfile);
+          savePatientProfile(remoteProfile);
+        }
+        if (remoteMeds) {
+          setMedications(remoteMeds);
+        }
+        if (remoteLogs) {
+          setLogs(remoteLogs);
+        }
+      });
+    };
+
+    const intervalId = setInterval(refreshFromSupabase, 5000);
+
+    const unsubscribe = subscribeToPatientSync(caregiverId, patientId, {
       deviceId: syncContext.deviceId,
       onDeviceRevoked: () => {
         localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);
@@ -336,6 +357,11 @@ export default function HomePage() {
         });
       },
     });
+
+    return () => {
+      clearInterval(intervalId);
+      unsubscribe();
+    };
   }, [syncContext]);
 
   const cycleTheme = () => {
