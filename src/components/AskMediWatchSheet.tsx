@@ -255,9 +255,18 @@ export function AskMediWatchSheet({
               </p>
             )}
             {isLoading ? (
-              <p className="mt-2 text-sm font-medium text-[var(--text-60)]">
-                Checking your live schedule...
-              </p>
+              <div className="mt-2 space-y-2.5" aria-busy="true" aria-label="Checking your live schedule">
+                <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-60)]">
+                  <span>Checking your live schedule</span>
+                  <span className="inline-flex items-center gap-1" aria-hidden="true">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot [animation-delay:150ms]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot [animation-delay:300ms]" />
+                  </span>
+                </div>
+                <div className="h-4 w-5/6 rounded skeleton-shimmer" />
+                <div className="h-4 w-2/3 rounded skeleton-shimmer" />
+              </div>
             ) : (
               answer && (
                 <>

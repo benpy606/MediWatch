@@ -41,7 +41,7 @@ const TIME_SLOT_CONFIG: Record<
 };
 
 const TIMING_HINT_REGEX =
-  /\b(1\s*[-/]\s*[01]\s*[-/]\s*[01]|tds|tid|thrice\s+daily|bd|bid|twice\s+daily|od|once\s+daily|hs|bedtime|morning|afternoon|night|sos|as\s+needed|when\s+required)\b/i;
+  /\b(1\s*[-/]\s*[01]\s*[-/]\s*[01]|tds|tid|thrice\s+daily|bd|bid|twice\s+daily|od|once\s+daily|hs|bedtime|morning|afternoon|evening|night|sos|as\s+needed|when\s+required)\b/i;
 
 function extractTimeSlots(line: string): TimeSlotKey[] {
   if (/\b(as\s+needed|sos|when\s+required)\b/i.test(line)) {
@@ -51,7 +51,7 @@ function extractTimeSlots(line: string): TimeSlotKey[] {
   const explicitSlots: TimeSlotKey[] = [];
   if (/\bmorning\b/i.test(line)) explicitSlots.push('morning');
   if (/\bafternoon\b/i.test(line)) explicitSlots.push('afternoon');
-  if (/\b(night|bedtime|hs)\b/i.test(line)) explicitSlots.push('night');
+  if (/\b(evening|night|bedtime|hs)\b/i.test(line)) explicitSlots.push('night');
   if (explicitSlots.length > 0) {
     return explicitSlots;
   }
@@ -120,7 +120,7 @@ function cleanMedName(rawLine: string): string {
     .replace(/^\s*\d+\s*[.)\-:]\s*/, '')
     .replace(/\bAs\s+Needed\s*\([^)]*\)/gi, '')
     .replace(
-      /\b(morning|afternoon|night|bedtime|once\s+daily|twice\s+daily|thrice\s+daily|as\s+needed|when\s+required)\b/gi,
+      /\b(morning|afternoon|evening|night|bedtime|once\s+daily|twice\s+daily|thrice\s+daily|as\s+needed|when\s+required)\b/gi,
       ''
     )
     .replace(/\b(1\s*[-/]\s*[01]\s*[-/]\s*[01]|0\s*[-/]\s*[01]\s*[-/]\s*[01]|bd|bid|od|tds|tid|hs|sos)\b/gi, '')

@@ -1001,16 +1001,20 @@ export function ElderView({
           {onUnpair && (
             <div className="flex items-center justify-between rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-2.5 text-xs text-[var(--text-60)] transition-opacity duration-200">
               <span className="inline-flex items-center gap-2">
-                <span
-                  className={`h-2 w-2 rounded-full ${
-                    isOffline
-                      ? 'bg-[var(--warning)]'
-                      : isSyncing
-                        ? 'animate-pulse bg-[var(--primary)] motion-reduce:animate-none'
-                        : 'bg-[var(--success)]'
-                  }`}
-                  aria-hidden="true"
-                />
+                <span className="relative flex h-2 w-2 items-center justify-center" aria-hidden="true">
+                  {isSyncing && !isOffline && (
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-[var(--primary)] sync-ping motion-reduce:animate-none" />
+                  )}
+                  <span
+                    className={`relative h-2 w-2 rounded-full ${
+                      isOffline
+                        ? 'bg-[var(--warning)]'
+                        : isSyncing
+                          ? 'bg-[var(--primary)]'
+                          : 'bg-[var(--success)]'
+                    }`}
+                  />
+                </span>
                 {isOffline ? 'Offline mode' : isSyncing ? 'Syncing with caregiver…' : 'Paired & live'}
               </span>
               <button

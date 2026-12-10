@@ -245,11 +245,11 @@ export function RxScanner({
             aria-label={sc.parsingPrompt}
             className="mt-4 space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-3.5"
           >
-            <div className="h-4 w-2/3 animate-pulse rounded bg-[var(--bg-hover)]" />
-            <div className="h-3 w-4/5 animate-pulse rounded bg-[var(--bg-hover)]" />
+            <div className="h-4 w-2/3 rounded skeleton-shimmer motion-reduce:animate-none" />
+            <div className="h-3 w-4/5 rounded skeleton-shimmer motion-reduce:animate-none" />
             <div className="flex gap-2 pt-1">
-              <div className="h-6 w-24 animate-pulse rounded-md bg-[var(--bg-hover)]" />
-              <div className="h-6 w-24 animate-pulse rounded-md bg-[var(--bg-hover)]" />
+              <div className="h-6 w-24 rounded-md skeleton-shimmer motion-reduce:animate-none" />
+              <div className="h-6 w-24 rounded-md skeleton-shimmer motion-reduce:animate-none" />
             </div>
           </div>
         )}

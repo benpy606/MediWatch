@@ -77,7 +77,7 @@ type AppStage =
 export default function HomePage() {
   const [appStage, setAppStage] = useState<AppStage>('loading');
   const [activeView, setActiveView] = useState<ActiveView>('elder');
-  const [theme, setTheme] = useState<ThemeMode>('amoled');
+  const [theme, setTheme] = useState<ThemeMode>('light');
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [medications, setMedications] = useState<Medication[]>([]);
   const [logs, setLogs] = useState<AdherenceLogEntry[]>([]);
