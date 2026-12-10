@@ -272,7 +272,7 @@ begin
   set is_used = true
   where id = v_code_row.id;
 
-  v_device_token := encode(gen_random_bytes(24), 'hex');
+  v_device_token := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
 
   insert into public.paired_devices (device_token, caregiver_id, patient_id, device_name)
   values (v_device_token, v_code_row.caregiver_id, v_code_row.patient_id, coalesce(nullif(trim(p_device_name), ''), 'Elder Device'))
