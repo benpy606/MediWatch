@@ -1,4 +1,4 @@
-# MediWatch (VitalPulse)
+# MediWatch
 
 **MediWatch** is a dual-mode eldercare and medication/vital monitoring web application built with Next.js, React, Tailwind CSS, and Supabase. It connects caregivers with elderly users through a simple pairing workflow, voice-assisted guidance, and real-time monitoring.
 
