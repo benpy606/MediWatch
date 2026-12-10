@@ -101,7 +101,7 @@ export function useVoiceAssistant(language: LanguageCode) {
   }, [stopSpeaking, stopListening]);
 
   const speakWithBrowserFallback = useCallback(
-    (text: string, lang: LanguageCode) => {
+    (text: string, lang: LanguageCode, onEnded?: () => void) => {
       const strings = APP_I18N[lang];
       if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
         setIsSpeaking(false);
@@ -113,7 +113,7 @@ export function useVoiceAssistant(language: LanguageCode) {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = strings.bcp47;
-        utterance.rate = 1.08;
+        utterance.rate = 1.0;
 
         const voices = window.speechSynthesis.getVoices();
         const exactMatch =
@@ -132,7 +132,10 @@ export function useVoiceAssistant(language: LanguageCode) {
         }
 
         setVoiceEngine('browser');
-        utterance.onend = () => setIsSpeaking(false);
+        utterance.onend = () => {
+          setIsSpeaking(false);
+          onEnded?.();
+        };
         utterance.onerror = () => {
           setIsSpeaking(false);
           setVoiceNotice(strings.elder.voiceUnavailable);
@@ -147,7 +150,11 @@ export function useVoiceAssistant(language: LanguageCode) {
   );
 
   const speak = useCallback(
-    async (text: string, lang: LanguageCode = language) => {
+    async (
+      text: string,
+      lang: LanguageCode = language,
+      onEnded?: () => void
+    ) => {
       stopSpeaking();
       const mySpeakId = ++speakIdRef.current;
       setVoiceNotice(null);
@@ -183,7 +190,7 @@ export function useVoiceAssistant(language: LanguageCode) {
           return;
         }
         if (blob.size === 0) {
-          speakWithBrowserFallback(text, lang);
+          speakWithBrowserFallback(text, lang, onEnded);
           return;
         }
 
@@ -194,12 +201,16 @@ export function useVoiceAssistant(language: LanguageCode) {
         setVoiceEngine('edge-neural');
 
         audio.onended = () => {
-          if (mySpeakId === speakIdRef.current) {
+          const isCurrent = mySpeakId === speakIdRef.current;
+          if (isCurrent) {
             setIsSpeaking(false);
           }
           if (objectUrlRef.current === url) {
             URL.revokeObjectURL(url);
             objectUrlRef.current = null;
+          }
+          if (isCurrent) {
+            onEnded?.();
           }
         };
 
@@ -209,7 +220,7 @@ export function useVoiceAssistant(language: LanguageCode) {
             objectUrlRef.current = null;
           }
           if (mySpeakId === speakIdRef.current) {
-            speakWithBrowserFallback(text, lang);
+            speakWithBrowserFallback(text, lang, onEnded);
           }
         };
 
@@ -223,7 +234,7 @@ export function useVoiceAssistant(language: LanguageCode) {
           setIsSpeaking(false);
           return;
         }
-        speakWithBrowserFallback(text, lang);
+        speakWithBrowserFallback(text, lang, onEnded);
       }
     },
     [language, speakWithBrowserFallback, stopSpeaking]

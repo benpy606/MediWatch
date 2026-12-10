@@ -264,6 +264,7 @@ export default function HomePage() {
 
   const voice = useVoiceAssistant(language);
   const voiceSpeakRef = useRef(voice.speak);
+  const handleToggleListenRef = useRef<((med: Medication) => void) | null>(null);
   useEffect(() => {
     voiceSpeakRef.current = voice.speak;
   }, [voice.speak]);
@@ -334,7 +335,10 @@ export default function HomePage() {
             );
             void voiceSpeakRef.current(
               s.elder.spokenPromptTemplate(med.name, loc.dosage, loc.timingNote),
-              language
+              language,
+              () => {
+                handleToggleListenRef.current?.(med);
+              }
             );
           }
 
@@ -398,7 +402,10 @@ export default function HomePage() {
               loc.dosage,
               loc.timingNote
             ),
-            language
+            language,
+            () => {
+              handleToggleListenRef.current?.(wokenMed);
+            }
           );
         }
       }
@@ -679,7 +686,11 @@ export default function HomePage() {
       localized.dosage,
       localized.timingNote
     );
-    void voice.speak(spoken, language);
+    void voice.speak(spoken, language, () => {
+      if (!voice.isListening) {
+        handleToggleListen(med);
+      }
+    });
   };
 
   const handleLockedDoseAttempt = (med: Medication) => {
@@ -711,6 +722,10 @@ export default function HomePage() {
       }
     });
   };
+
+  useEffect(() => {
+    handleToggleListenRef.current = handleToggleListen;
+  });
 
   const handleMarkTaken = (medId: string, speakConfirm = false) => {
     const target = medications.find((m) => m.id === medId);
