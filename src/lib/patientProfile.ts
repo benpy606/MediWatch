@@ -12,9 +12,9 @@ export const PATIENT_PROFILE_STORAGE_KEY = 'mediwatch_patient_profile_v1';
 
 export const DEFAULT_PATIENT_PROFILE: PatientProfile = {
   patientId: 'PT-4092',
-  patientName: 'Ramesh Sharma',
+  patientName: 'Ali',
   patientAge: '72',
-  caretakerName: 'Ananya Sharma',
+  caretakerName: 'Ben',
   caretakerPhone: '+91 98765 43210',
 };
 
@@ -27,9 +27,13 @@ export function loadPatientProfile(): PatientProfile {
     const raw = localStorage.getItem(PATIENT_PROFILE_STORAGE_KEY);
     if (!raw) return DEFAULT_PATIENT_PROFILE;
     const parsed = JSON.parse(raw) as Partial<PatientProfile>;
+    const rawName = (parsed.patientName ?? DEFAULT_PATIENT_PROFILE.patientName).trim();
+    const normalizedName = rawName
+      ? rawName.charAt(0).toUpperCase() + rawName.slice(1)
+      : DEFAULT_PATIENT_PROFILE.patientName;
     return {
       patientId: parsed.patientId || DEFAULT_PATIENT_PROFILE.patientId,
-      patientName: parsed.patientName ?? DEFAULT_PATIENT_PROFILE.patientName,
+      patientName: normalizedName,
       patientAge: parsed.patientAge ?? DEFAULT_PATIENT_PROFILE.patientAge,
       caretakerName: parsed.caretakerName ?? DEFAULT_PATIENT_PROFILE.caretakerName,
       caretakerPhone: parsed.caretakerPhone ?? DEFAULT_PATIENT_PROFILE.caretakerPhone,

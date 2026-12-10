@@ -14,12 +14,36 @@ type QuestionTopic =
   | 'taken'
   | 'location'
   | 'purpose'
+  | 'food_safety'
   | 'stock'
+  | 'double_dose'
+  | 'caretaker_emergency'
   | 'summary';
 
 function detectTopic(q: string): QuestionTopic {
   const s = q.toLowerCase();
 
+  if (
+    /double|two|twice|forgot|missed.*two|take two|extra|overdose|do goli|ek saath|don goli|irandu|rendu/.test(
+      s
+    )
+  ) {
+    return 'double_dose';
+  }
+  if (
+    /caretaker|caregiver|who is|call |emergency|dizzy|unwell|sick|help|pain|chest|ben|ananya|madad|chakkar|tabiyat|kaalji|thalaival|udambu/.test(
+      s
+    )
+  ) {
+    return 'caretaker_emergency';
+  }
+  if (
+    /before.*food|after.*food|empty stomach|with food|meal|breakfast|lunch|dinner|eat|safety|rule|khana|khane|bhookhe|jevan|saapadu|vayiru/.test(
+      s
+    )
+  ) {
+    return 'food_safety';
+  }
   if (
     /where|box|drawer|shelf|kept|find|location|place|kahan|kidhar|rakh|kuthe|thevle|enge|petti|idam/.test(
       s
@@ -35,14 +59,7 @@ function detectTopic(q: string): QuestionTopic {
     return 'taken';
   }
   if (
-    /next|due|now|upcoming|which|when|what medicine|agla|agli|kab|kaun|pudhe|pudhil|koni|adutha|eppo|enna/.test(
-      s
-    )
-  ) {
-    return 'next';
-  }
-  if (
-    /why|purpose|for what|food|meal|eat|safety|rule|kis liye|kyon|khana|kashasathi|jevan|edharku|saapadu/.test(
+    /why|purpose|for what|what is .* for|kis liye|kyon|kashasathi|edharku/.test(
       s
     )
   ) {
@@ -54,6 +71,13 @@ function detectTopic(q: string): QuestionTopic {
     )
   ) {
     return 'stock';
+  }
+  if (
+    /next|due|now|upcoming|which|when|what medicine|agla|agli|kab|kaun|pudhe|pudhil|koni|adutha|eppo|enna/.test(
+      s
+    )
+  ) {
+    return 'next';
   }
   return 'summary';
 }
@@ -79,7 +103,10 @@ export function answerQuestionLocally({
   question,
   language,
   medications,
+  patientProfile,
 }: AskMediWatchInput): string {
+  const caretaker = patientProfile?.caretakerName?.trim() || 'Ben';
+  const caretakerPhone = patientProfile?.caretakerPhone?.trim() || '';
   if (medications.length === 0) {
     const emptyMsg: Record<LanguageCode, string> = {
       en: 'There are no medicines on your schedule right now. Please ask your caretaker to add your prescription.',
@@ -101,6 +128,55 @@ export function answerQuestionLocally({
 
   const focusMed = mentioned ?? dueOrActive[0] ?? upcoming[0] ?? medications[0];
   const topic = detectTopic(question);
+
+  if (topic === 'double_dose') {
+    const doubleMsg: Record<LanguageCode, string> = {
+      en: `Never take two doses at once without asking ${caretaker} or your doctor. Would you like me to alert ${caretaker} for you?`,
+      hi: `${caretaker} या डॉक्टर से पूछे बिना कभी भी एक साथ दो खुराक न लें। क्या मैं ${caretaker} को सूचना भेज दूँ?`,
+      mr: `${caretaker} किंवा डॉक्टरांना विचारल्याशिवाय कधीही एकाच वेळी दोन गोळ्या घेऊ नका. मी ${caretaker} यांना कळवू का?`,
+      ta: `${caretaker} அல்லது மருத்துவரிடம் கேட்காமல் ஒருபோதும் இரண்டு மாத்திரைகளை ஒன்றாக எடுக்காதீர்கள். நான் ${caretaker}-க்கு தகவல் அனுப்பட்டா?`,
+    };
+    return doubleMsg[language];
+  }
+
+  if (topic === 'caretaker_emergency') {
+    const isUnwell = /dizzy|unwell|sick|help|pain|chest|chakkar|tabiyat|thalaival|udambu/.test(
+      question.toLowerCase()
+    );
+    if (isUnwell) {
+      const unwellMsg: Record<LanguageCode, string> = {
+        en: `Please sit down and rest. I am alerting ${caretaker}${caretakerPhone ? ` (${caretakerPhone})` : ''} right now.`,
+        hi: `कृपया बैठ जाएं और आराम करें। मैं अभी ${caretaker}${caretakerPhone ? ` (${caretakerPhone})` : ''} को अलर्ट भेज रहा हूँ।`,
+        mr: `कृपया बसा आणि विश्रांती घ्या. मी आत्ताच ${caretaker}${caretakerPhone ? ` (${caretakerPhone})` : ''} यांना कळवत आहे.`,
+        ta: `தயவுசெய்து உட்கார்ந்து ஓய்வெடுங்கள். நான் இப்போது ${caretaker}${caretakerPhone ? ` (${caretakerPhone})` : ''}-க்கு தகவல் அனுப்புகிறேன்.`,
+      };
+      return unwellMsg[language];
+    }
+    const caretakerMsg: Record<LanguageCode, string> = {
+      en: `Your caretaker is ${caretaker}${caretakerPhone ? `, reachable at ${caretakerPhone}` : ''}. You can tap Call Caretaker below anytime.`,
+      hi: `आपके देखभालकर्ता ${caretaker} हैं${caretakerPhone ? `, फ़ोन नंबर ${caretakerPhone}` : ''}। आप नीचे कॉल बटन दबा सकते हैं।`,
+      mr: `तुमचे काळजीवाहक ${caretaker} आहेत${caretakerPhone ? `, फोन नंबर ${caretakerPhone}` : ''}. तुम्ही खालील बटणावरून कॉल करू शकता.`,
+      ta: `உங்கள் பராமரிப்பாளர் ${caretaker}${caretakerPhone ? `, எண் ${caretakerPhone}` : ''}. கீழே உள்ள அழைப்பு பொத்தானை அழுத்தலாம்.`,
+    };
+    return caretakerMsg[language];
+  }
+
+  if (topic === 'food_safety') {
+    const loc = translateMedFields(
+      language,
+      focusMed.dosage,
+      focusMed.timingNote,
+      focusMed.pillCue.label
+    );
+    const rulePart = focusMed.foodSafetyRule?.trim() || loc.timingNote;
+    const foodMsg: Record<LanguageCode, string> = {
+      en: `For ${focusMed.name}: ${rulePart}.`,
+      hi: `${focusMed.name} के लिए नियम: ${rulePart}।`,
+      mr: `${focusMed.name} साठी नियम: ${rulePart}.`,
+      ta: `${focusMed.name} விதி: ${rulePart}.`,
+    };
+    return foodMsg[language];
+  }
 
   if (topic === 'location') {
     const withLoc = mentioned
@@ -190,19 +266,28 @@ export function answerQuestionLocally({
   }
 
   if (topic === 'stock') {
+    const stripCount = (stock: number) => (stock <= 0 ? 0 : stock % 10 === 0 ? 10 : stock % 10);
     if (mentioned) {
+      const stripLeft = stripCount(mentioned.stockLeft);
+      const isLow = mentioned.stockLeft <= mentioned.lowStockThreshold;
+      const lowNote: Record<LanguageCode, string> = {
+        en: isLow ? ' Stock is low — please ask for a refill soon.' : '',
+        hi: isLow ? ' स्टॉक कम है — कृपया जल्द रिफिल मँगवाएँ।' : '',
+        mr: isLow ? ' साठा कमी आहे — कृपया लवकर रिफिल मागवा.' : '',
+        ta: isLow ? ' கையிருப்பு குறைவாக உள்ளது — விரைவில் வாங்கவும்.' : '',
+      };
       const sMsg: Record<LanguageCode, string> = {
-        en: `${mentioned.name} has ${mentioned.stockLeft} tablet(s) left in stock.`,
-        hi: `${mentioned.name} की ${mentioned.stockLeft} गोलियाँ बची हैं।`,
-        mr: `${mentioned.name} च्या ${mentioned.stockLeft} गोळ्या शिल्लक आहेत.`,
-        ta: `${mentioned.name} கையிருப்பில் ${mentioned.stockLeft} மாத்திரைகள் உள்ளன.`,
+        en: `${mentioned.name} has ${mentioned.stockLeft} tablet(s) left (${stripLeft}/10 on the current strip).${lowNote.en}`,
+        hi: `${mentioned.name} की ${mentioned.stockLeft} गोलियाँ बची हैं (मौजूदा पत्ते में ${stripLeft}/10)।${lowNote.hi}`,
+        mr: `${mentioned.name} च्या ${mentioned.stockLeft} गोळ्या शिल्लक आहेत (सध्याच्या पट्टीत ${stripLeft}/10).${lowNote.mr}`,
+        ta: `${mentioned.name} கையிருப்பில் ${mentioned.stockLeft} மாத்திரைகள் உள்ளன (தற்போதைய அட்டையில் ${stripLeft}/10).${lowNote.ta}`,
       };
       return sMsg[language];
     }
     const lowList = medications.filter((m) => m.stockLeft <= m.lowStockThreshold);
     const stockSummary = medications
       .slice(0, 4)
-      .map((m) => `${m.name}: ${m.stockLeft}`)
+      .map((m) => `${m.name}: ${m.stockLeft} (${stripCount(m.stockLeft)}/10)`)
       .join(', ');
     const allStockMsg: Record<LanguageCode, string> = {
       en: `Current stock: ${stockSummary}.${lowList.length > 0 ? ` Low stock alert on: ${lowList.map((m) => m.name).join(', ')}.` : ''}`,

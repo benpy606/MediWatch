@@ -289,10 +289,20 @@ export function ElderView({
     onMarkNotTaken(effectiveMed.id);
   };
 
+  const isPoliteAck = (text: string) => {
+    const norm = text
+      .toLowerCase()
+      .replace(/[.,!?।]/g, '')
+      .trim();
+    return /^(ok|okay|thanks|thank you|got it|accha|achha|theek hai|thik hai|dhanyawad|nandri|alright|fine)$/.test(
+      norm
+    );
+  };
+
   const handleFabVoicePress = () => {
     onStartFreeformListen((transcript) => {
       const cleaned = transcript.trim();
-      if (!cleaned) return;
+      if (!cleaned || isPoliteAck(cleaned)) return;
       if (effectiveMed && !isLikelyQuestion(cleaned)) {
         const parsed = parseVoiceIntent(cleaned);
         if (parsed.intent === 'TAKEN') {

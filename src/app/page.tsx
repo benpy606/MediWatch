@@ -1072,7 +1072,7 @@ export default function HomePage() {
     escalatedMedsRef.current.clear();
     setLastUndo(null);
     setLockoutWarning(null);
-    appendLog('demo_reset', 'info');
+    setLogs(INITIAL_LOGS);
     if (syncContext) {
       setIsSyncing(true);
       void replaceMedicationsInSupabase(

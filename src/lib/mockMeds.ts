@@ -61,18 +61,18 @@ export interface RxPreset {
 export const PATIENT_META = {
   patientId: 'PAT-8841-IN',
   modeBadge: 'LOCAL',
-  patientName: 'Ramesh Deshmukh',
+  patientName: 'Ali',
   age: 72,
-  caregiverName: 'Ananya Deshmukh (Daughter)',
+  caregiverName: 'Ben',
   caregiverPhone: '+91 98204 ••••12',
 } as const;
 
 export const INITIAL_MEDICATIONS: Medication[] = [
   {
     id: 'med-pan-d',
-    name: 'Cap. Pan-D',
+    name: 'Cap. Pan-D 40mg',
     dosage: '1 Capsule',
-    timingNote: 'Before Breakfast',
+    timingNote: 'Morning • Before Breakfast',
     scheduledTime: '08:00 AM',
     pillCue: {
       shape: 'capsule',
@@ -87,13 +87,13 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     lockedUntil: '08:00 PM',
     purpose: 'Protects stomach lining and prevents acidity',
     foodSafetyRule: 'Take on an empty stomach, 30 min before breakfast',
-    storageLocation: 'Kitchen — Top Left Drawer, White Basket',
+    storageLocation: 'Kitchen – Top Left Drawer, White Basket',
   },
   {
     id: 'med-dolo-650',
     name: 'Tablet Dolo 650mg',
     dosage: '1 Tablet',
-    timingNote: 'After Lunch',
+    timingNote: 'Afternoon • After Lunch',
     scheduledTime: '01:30 PM',
     pillCue: {
       shape: 'oval',
@@ -107,13 +107,13 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     status: 'DUE',
     purpose: 'Relieves fever and mild body pain',
     foodSafetyRule: 'Take after lunch with a full glass of water',
-    storageLocation: 'Bedroom Side Table — Top Drawer, Blue Box',
+    storageLocation: 'Bedroom Side Table – Top Drawer, Blue Box',
   },
   {
     id: 'med-telma-40',
     name: 'Tablet Telma 40mg',
     dosage: '1 Tablet',
-    timingNote: 'Before Dinner',
+    timingNote: 'Night • Before Dinner',
     scheduledTime: '08:00 PM',
     pillCue: {
       shape: 'round',
@@ -122,19 +122,19 @@ export const INITIAL_MEDICATIONS: Medication[] = [
       highlightTag: 'sk',
     },
     stripCode: 'TELMA-40 • BP',
-    stockLeft: 3,
+    stockLeft: 18,
     lowStockThreshold: 3,
     status: 'LOCKED',
     lockedUntil: '07:45 PM',
     purpose: 'Controls high blood pressure',
-    foodSafetyRule: 'Take daily at the same time; avoid sudden standing',
-    storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
+    foodSafetyRule: 'Take daily before dinner; avoid sudden standing',
+    storageLocation: 'Bedroom Side Table – Top Drawer, Blue Box',
   },
   {
     id: 'med-shelcal-500',
     name: 'Tablet Shelcal 500',
     dosage: '1 Tablet',
-    timingNote: 'After Dinner',
+    timingNote: 'Night • After Dinner',
     scheduledTime: '09:30 PM',
     pillCue: {
       shape: 'oval',
@@ -143,12 +143,12 @@ export const INITIAL_MEDICATIONS: Medication[] = [
       highlightTag: 'ck',
     },
     stripCode: 'SHELCAL • Ca+D3',
-    stockLeft: 18,
+    stockLeft: 20,
     lowStockThreshold: 3,
     status: 'UPCOMING',
     purpose: 'Calcium & Vitamin D3 for bone strength',
     foodSafetyRule: 'Take after dinner; do not take with iron tablets',
-    storageLocation: 'Living Room — Medicine Cabinet, Middle Shelf',
+    storageLocation: 'Dining Table – Daily Pill Organizer',
   },
 ];
 
@@ -161,7 +161,7 @@ export const INITIAL_LOGS: AdherenceLogEntry[] = [
   },
   {
     id: 'log-2',
-    timestamp: '08:03 AM',
+    timestamp: '08:05 AM',
     messageKey: 'init_low_stock',
     severity: 'warning',
   },
@@ -169,6 +169,12 @@ export const INITIAL_LOGS: AdherenceLogEntry[] = [
     id: 'log-3',
     timestamp: '01:30 PM',
     messageKey: 'init_due',
+    severity: 'info',
+  },
+  {
+    id: 'log-4',
+    timestamp: '01:31 PM',
+    messageKey: 'demo_reset',
     severity: 'info',
   },
 ];
