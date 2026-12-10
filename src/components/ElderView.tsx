@@ -174,7 +174,7 @@ export function ElderView({
   }, [locatorMed, onStopSpeaking]);
 
   const currentMed = medications.find((m) =>
-    ['DUE', 'SNOOZED', 'MISSED', 'NOT_TAKEN'].includes(m.status)
+    ['DUE', 'SNOOZED', 'MISSED'].includes(m.status)
   );
 
   const nextUpcomingCandidate = medications.find(
@@ -187,7 +187,12 @@ export function ElderView({
   const effectiveMed = currentMed ?? (isShowingPreview ? previewMed : undefined);
 
   const upcomingMeds = medications
-    .filter((m) => m.id !== effectiveMed?.id && m.status !== 'TAKEN')
+    .filter(
+      (m) =>
+        m.id !== effectiveMed?.id &&
+        m.status !== 'TAKEN' &&
+        m.status !== 'NOT_TAKEN'
+    )
     .slice(0, 3);
 
   const scheduledDiff = (() => {
