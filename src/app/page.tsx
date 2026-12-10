@@ -76,6 +76,22 @@ type AppStage =
 
 export default function HomePage() {
   const [appStage, setAppStage] = useState<AppStage>('loading');
+  const [showSplash, setShowSplash] = useState(true);
+  const [splashFading, setSplashFading] = useState(false);
+
+  useEffect(() => {
+    if (appStage === 'loading') return;
+    const lingerTimer = setTimeout(() => {
+      setSplashFading(true);
+    }, 650);
+    const hideTimer = setTimeout(() => {
+      setShowSplash(false);
+    }, 1350);
+    return () => {
+      clearTimeout(lingerTimer);
+      clearTimeout(hideTimer);
+    };
+  }, [appStage]);
   const [activeView, setActiveView] = useState<ActiveView>('elder');
   const [theme, setTheme] = useState<ThemeMode>('light');
   const [language, setLanguage] = useState<LanguageCode>('en');
@@ -1100,49 +1116,58 @@ export default function HomePage() {
     }
   };
 
-  if (appStage === 'loading') {
-    return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] px-4">
-        <div className="relative flex items-center justify-center">
-          {/* Outer pulsing halo */}
-          <span
-            className="absolute h-28 w-28 animate-ping rounded-full bg-[var(--primary)]/15"
-            style={{ animationDuration: '2.2s' }}
-            aria-hidden="true"
-          />
-          {/* Rotating accent ring */}
-          <span
-            className="absolute h-24 w-24 animate-spin rounded-full border-2 border-transparent border-t-[var(--primary)] border-r-[var(--primary)]/40"
-            style={{ animationDuration: '1.4s' }}
-            aria-hidden="true"
-          />
-          {/* MediWatch logo */}
-          <img
-            src="/icon-512.jpg"
-            alt="MediWatch"
-            className="relative h-20 w-20 rounded-2xl border border-[var(--border-subtle)] object-cover shadow-lg"
-          />
-        </div>
+  const splashOverlay = showSplash ? (
+    <div
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 transition-opacity duration-700 ease-out ${
+        splashFading ? 'pointer-events-none opacity-0' : 'opacity-100'
+      }`}
+    >
+      <div className="relative flex items-center justify-center">
+        {/* Outer pulsing halo */}
+        <span
+          className="absolute h-28 w-28 animate-ping rounded-full bg-[var(--primary)]/15"
+          style={{ animationDuration: '2.2s' }}
+          aria-hidden="true"
+        />
+        {/* Rotating accent ring */}
+        <span
+          className="absolute h-24 w-24 animate-spin rounded-full border-2 border-transparent border-t-[var(--primary)] border-r-[var(--primary)]/40"
+          style={{ animationDuration: '1.4s' }}
+          aria-hidden="true"
+        />
+        {/* MediWatch logo */}
+        <img
+          src="/icon-512.jpg"
+          alt="MediWatch"
+          className="relative h-20 w-20 rounded-2xl border border-[var(--border-subtle)] object-cover shadow-lg"
+        />
+      </div>
 
-        <div className="mt-6 flex flex-col items-center gap-2 text-center">
-          <h1 className="text-lg font-bold tracking-tight text-[var(--text-87)]">
-            MediWatch
-          </h1>
-          <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-60)]">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--primary)]" />
-            <span>Loading your care workspace…</span>
-          </div>
+      <div className="mt-6 flex flex-col items-center gap-2 text-center">
+        <h1 className="text-lg font-bold tracking-tight text-[var(--text-87)]">
+          MediWatch
+        </h1>
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-60)]">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--primary)]" />
+          <span>Loading your care workspace…</span>
         </div>
       </div>
-    );
+    </div>
+  ) : null;
+
+  if (appStage === 'loading') {
+    return splashOverlay;
   }
 
   if (appStage === 'select') {
     return (
-      <ModeSelector
-        onSelectElder={() => setAppStage('elder_pairing')}
-        onSelectCaregiver={() => setAppStage('caregiver_login')}
-      />
+      <>
+        {splashOverlay}
+        <ModeSelector
+          onSelectElder={() => setAppStage('elder_pairing')}
+          onSelectCaregiver={() => setAppStage('caregiver_login')}
+        />
+      </>
     );
   }
 
