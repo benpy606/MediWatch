@@ -70,6 +70,8 @@ export function useVoiceAssistant(language: LanguageCode) {
     abortRef.current = null;
 
     if (audioRef.current) {
+      audioRef.current.onended = null;
+      audioRef.current.onerror = null;
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
       audioRef.current = null;
@@ -120,7 +122,7 @@ export function useVoiceAssistant(language: LanguageCode) {
         window.speechSynthesis.cancel();
         const utterance = new SpeechSynthesisUtterance(text);
         utterance.lang = strings.bcp47;
-        utterance.rate = 1.0;
+        utterance.rate = 1.1;
 
         const voices = window.speechSynthesis.getVoices();
         const preferredName = PREFERRED_VOICE_BY_LANG[lang];
@@ -195,7 +197,7 @@ export function useVoiceAssistant(language: LanguageCode) {
         const res = await fetch('/api/voice', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, lang, rate: '+0%' }),
+          body: JSON.stringify({ text, lang, rate: '+12%' }),
           signal: controller.signal,
         });
         clearTimeout(timeoutId);
@@ -208,6 +210,176 @@ export function useVoiceAssistant(language: LanguageCode) {
           throw new Error(`HTTP ${res.status}`);
         }
 
+        const canStreamMse =
+          Boolean(res.body) &&
+          typeof MediaSource !== 'undefined' &&
+          MediaSource.isTypeSupported('audio/mpeg');
+
+        if (canStreamMse && res.body) {
+          const mediaSource = new MediaSource();
+          const url = URL.createObjectURL(mediaSource);
+          objectUrlRef.current = url;
+          const audio = new Audio(url);
+          audioRef.current = audio;
+          setVoiceEngine('edge-neural');
+
+          const cleanupUrl = () => {
+            if (objectUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              objectUrlRef.current = null;
+            }
+          };
+
+          const triggerFallback = () => {
+            if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+              return;
+            }
+            audio.onended = null;
+            audio.onerror = null;
+            audio.pause();
+            if (audioRef.current === audio) {
+              audioRef.current = null;
+            }
+            cleanupUrl();
+            speakWithBrowserFallback(text, lang, onEnded);
+          };
+
+          audio.onended = () => {
+            const isCurrent = mySpeakId === speakIdRef.current;
+            if (isCurrent) {
+              setIsSpeaking(false);
+            }
+            cleanupUrl();
+            if (isCurrent) {
+              onEnded?.();
+            }
+          };
+
+          audio.onerror = () => {
+            triggerFallback();
+          };
+
+          let sourceBuffer: SourceBuffer | null = null;
+          const pendingChunks: Uint8Array[] = [];
+          let streamDone = false;
+          let playStarted = false;
+          let totalBytesAppended = 0;
+
+          const flushQueue = () => {
+            if (
+              !sourceBuffer ||
+              sourceBuffer.updating ||
+              mediaSource.readyState !== 'open' ||
+              mySpeakId !== speakIdRef.current ||
+              controller.signal.aborted
+            ) {
+              return;
+            }
+
+            if (pendingChunks.length > 0) {
+              let totalLen = 0;
+              for (const c of pendingChunks) totalLen += c.byteLength;
+              const merged = new Uint8Array(totalLen);
+              let offset = 0;
+              while (pendingChunks.length > 0) {
+                const next = pendingChunks.shift()!;
+                merged.set(next, offset);
+                offset += next.byteLength;
+              }
+              totalBytesAppended += merged.byteLength;
+              try {
+                sourceBuffer.appendBuffer(merged);
+              } catch {
+                triggerFallback();
+              }
+              return;
+            }
+
+            if (streamDone) {
+              if (totalBytesAppended === 0) {
+                triggerFallback();
+                return;
+              }
+              try {
+                mediaSource.endOfStream();
+              } catch {
+                // Ignore if MediaSource already closed
+              }
+            }
+          };
+
+          mediaSource.addEventListener(
+            'sourceopen',
+            () => {
+              if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+                return;
+              }
+              try {
+                sourceBuffer = mediaSource.addSourceBuffer('audio/mpeg');
+              } catch {
+                triggerFallback();
+                return;
+              }
+
+              sourceBuffer.addEventListener('updateend', () => {
+                if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+                  return;
+                }
+                if (!playStarted && audio.buffered.length > 0) {
+                  playStarted = true;
+                  void audio.play().catch((playErr) => {
+                    if (
+                      playErr instanceof DOMException &&
+                      playErr.name === 'AbortError'
+                    ) {
+                      return;
+                    }
+                    triggerFallback();
+                  });
+                }
+                flushQueue();
+              });
+
+              sourceBuffer.addEventListener('error', () => {
+                triggerFallback();
+              });
+
+              flushQueue();
+            },
+            { once: true }
+          );
+
+          const reader = res.body.getReader();
+          try {
+            while (true) {
+              const { value, done } = await reader.read();
+              if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+                void reader.cancel().catch(() => {});
+                cleanupUrl();
+                return;
+              }
+              if (done) {
+                streamDone = true;
+                flushQueue();
+                return;
+              }
+              if (value && value.byteLength > 0) {
+                pendingChunks.push(value);
+                flushQueue();
+              }
+            }
+          } catch {
+            void reader.cancel().catch(() => {});
+            if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
+              cleanupUrl();
+              return;
+            }
+            triggerFallback();
+            return;
+          }
+        }
+
+        // Fallback for browsers without MSE audio/mpeg support (e.g. iOS Safari)
         const blob = await res.blob();
         if (mySpeakId !== speakIdRef.current || controller.signal.aborted) {
           return;
