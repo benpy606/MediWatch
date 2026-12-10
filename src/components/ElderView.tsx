@@ -436,7 +436,7 @@ export function ElderView({
                     {t.visualCue}
                   </p>
                   <p
-                    className="truncate text-sm font-semibold text-[var(--text-87)]"
+                    className="line-clamp-2 text-xs font-semibold leading-snug text-[var(--text-87)] sm:text-[13px]"
                     title={currentMedLoc.pillLabel}
                   >
                     {currentMedLoc.pillLabel}

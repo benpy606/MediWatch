@@ -617,7 +617,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
     navbar: {
       elderView: 'ज्येष्ठ स्क्रीन',
       caregiverConsole: 'काळजीवाहक कंसोल',
-      simulateMissFull: '15-मिनिट उशीर दाखवा',
+      simulateMissFull: '15-मिनिट उशीर (अॅलर्ट)',
       simulateMissShort: '15मि उशीर',
       themeLabels: {
         amoled: 'AMOLED',

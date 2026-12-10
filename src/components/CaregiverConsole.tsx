@@ -344,7 +344,7 @@ export function CaregiverConsole({
                               size="sm"
                             />
                             <span
-                              className="truncate text-xs text-[var(--text-60)]"
+                              className="line-clamp-2 text-xs leading-snug text-[var(--text-60)]"
                               title={medLoc.pillLabel}
                             >
                               {medLoc.pillLabel}
