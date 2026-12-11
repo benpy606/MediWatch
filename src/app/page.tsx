@@ -35,10 +35,13 @@ import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
 import { computeDynamicMedStatus, formatTime12h } from '@/lib/medStatus';
 import {
   getNotificationPermission,
+  notifyAndChime,
   requestNotificationPermission,
   showMediWatchNotification,
+  type MediWatchAlertType,
   type NotificationPermissionState,
 } from '@/lib/notifications';
+import { unlockElderAudio } from '@/lib/elderChimes';
 import {
   INITIAL_LOGS,
   INITIAL_MEDICATIONS,
@@ -111,6 +114,7 @@ export default function HomePage() {
   }, []);
 
   const handleEnableAlerts = useCallback(async () => {
+    void unlockElderAudio();
     const next = await requestNotificationPermission();
     setNotificationPermission(next);
     if (next === 'granted') {
@@ -121,6 +125,8 @@ export default function HomePage() {
       );
     }
   }, []);
+
+  const testSoundIndexRef = useRef<number>(0);
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [medications, setMedications] = useState<Medication[]>([]);
   const [logs, setLogs] = useState<AdherenceLogEntry[]>([]);
@@ -145,8 +151,29 @@ export default function HomePage() {
   const [escalationStatus, setEscalationStatus] = useState<EscalationStatus | null>(null);
   const escalatedMedsRef = useRef<Set<string>>(new Set());
   const remindedMedsRef = useRef<Set<string>>(new Set());
+  const firedAlertsRef = useRef<Set<string>>(new Set());
   const [snoozeUntilMap, setSnoozeUntilMap] = useState<Record<string, number>>({});
   const [nowMs, setNowMs] = useState<number>(0);
+
+  const handleTestSoundCycle = useCallback(async () => {
+    await unlockElderAudio();
+    const perm = await requestNotificationPermission();
+    setNotificationPermission(perm);
+
+    const cycleOrder: MediWatchAlertType[] = ['UPCOMING_5M', 'DUE', 'TAKEN'];
+    const idx = testSoundIndexRef.current % cycleOrder.length;
+    testSoundIndexRef.current = idx + 1;
+    const alertType = cycleOrder[idx];
+
+    const sampleMed: Medication =
+      medications.find((m) => m.status === 'DUE' || m.status === 'UPCOMING') ??
+      medications[0] ??
+      INITIAL_MEDICATIONS[0];
+
+    if (sampleMed) {
+      notifyAndChime(alertType, sampleMed, patientProfile.patientName);
+    }
+  }, [medications, patientProfile.patientName]);
 
   const triggerEscalation = useCallback(
     async (payload: {
@@ -201,6 +228,7 @@ export default function HomePage() {
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const alarmDelayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alarmStopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const getOrCreateAudioContext = useCallback((): AudioContext | null => {
@@ -307,6 +335,10 @@ export default function HomePage() {
   );
 
   const stopAlarm = useCallback(() => {
+    if (alarmDelayTimeoutRef.current) {
+      clearTimeout(alarmDelayTimeoutRef.current);
+      alarmDelayTimeoutRef.current = null;
+    }
     if (alarmIntervalRef.current) {
       clearInterval(alarmIntervalRef.current);
       alarmIntervalRef.current = null;
@@ -319,14 +351,21 @@ export default function HomePage() {
   }, []);
 
   const startAlarm = useCallback(
-    (bannerText: string) => {
+    (bannerText: string, delayMs = 0) => {
       stopAlarm();
       if (!isElderModeActive) return;
       setActiveReminderBanner(bannerText);
-      playAlarmBurst();
-      alarmIntervalRef.current = setInterval(() => {
+      const beginLoop = () => {
         playAlarmBurst();
-      }, 2500);
+        alarmIntervalRef.current = setInterval(() => {
+          playAlarmBurst();
+        }, 2500);
+      };
+      if (delayMs > 0) {
+        alarmDelayTimeoutRef.current = setTimeout(beginLoop, delayMs);
+      } else {
+        beginLoop();
+      }
       // Auto-stop after 60s if unattended
       alarmStopTimeoutRef.current = setTimeout(() => {
         stopAlarm();
@@ -337,6 +376,10 @@ export default function HomePage() {
 
   useEffect(() => {
     if (!isElderModeActive) {
+      if (alarmDelayTimeoutRef.current) {
+        clearTimeout(alarmDelayTimeoutRef.current);
+        alarmDelayTimeoutRef.current = null;
+      }
       if (alarmIntervalRef.current) {
         clearInterval(alarmIntervalRef.current);
         alarmIntervalRef.current = null;
@@ -385,6 +428,28 @@ export default function HomePage() {
       const upcomingToDueIds: string[] = [];
 
       for (const med of medications) {
+        // 0. Check 5-minute upcoming pre-alert window [scheduledTime - 5m, scheduledTime)
+        if (
+          isElderModeActive &&
+          med.status !== 'TAKEN' &&
+          med.status !== 'MISSED' &&
+          med.status !== 'NOT_TAKEN' &&
+          med.status !== 'SNOOZED'
+        ) {
+          const schedMinutes = parseScheduledMinutes(med.scheduledTime);
+          if (
+            schedMinutes !== null &&
+            nowMinutes >= schedMinutes - 5 &&
+            nowMinutes < schedMinutes
+          ) {
+            const upcomingKey = `UPCOMING_5M-${med.id}-${med.scheduledTime}`;
+            if (!firedAlertsRef.current.has(upcomingKey)) {
+              firedAlertsRef.current.add(upcomingKey);
+              notifyAndChime('UPCOMING_5M', med, patientProfile.patientName);
+            }
+          }
+        }
+
         // 1. Check expired 10-min snooze
         if (med.status === 'SNOOZED') {
           const until = snoozeUntilMap[med.id];
@@ -416,12 +481,12 @@ export default function HomePage() {
             !remindedMedsRef.current.has(med.id)
           ) {
             remindedMedsRef.current.add(med.id);
-            startAlarm(`${med.name} (${med.scheduledTime}) is due now!`);
-            showMediWatchNotification(
-              `Dose Due: ${med.name}`,
-              `${med.dosage} scheduled for ${med.scheduledTime} (${med.timingNote}).`,
-              `mediwatch-due-${med.id}`
-            );
+            const dueKey = `DUE-${med.id}-${med.scheduledTime}`;
+            if (!firedAlertsRef.current.has(dueKey)) {
+              firedAlertsRef.current.add(dueKey);
+              notifyAndChime('DUE', med, patientProfile.patientName);
+            }
+            startAlarm(`${med.name} (${med.scheduledTime}) is due now!`, 3000);
             const s = APP_I18N[language];
             const loc = translateMedFields(
               language,
@@ -450,11 +515,7 @@ export default function HomePage() {
             overdueMinutes >= 15
           ) {
             escalatedMedsRef.current.add(med.id);
-            showMediWatchNotification(
-              `Missed / Overdue: ${med.name}`,
-              `Overdue by ${overdueMinutes} min (scheduled ${med.scheduledTime}). Caregiver notified.`,
-              `mediwatch-overdue-${med.id}`
-            );
+            notifyAndChime('MISSED', med, patientProfile.patientName);
             void triggerEscalation({
               type: 'missed_dose',
               medicationName: med.name,
@@ -472,17 +533,6 @@ export default function HomePage() {
         setMedications((prev) =>
           prev.map((m) => (wakeSet.has(m.id) ? { ...m, status: 'DUE' } : m))
         );
-
-        for (const id of wakeSet) {
-          const wokeMed = medications.find((m) => m.id === id);
-          if (wokeMed) {
-            showMediWatchNotification(
-              `Upcoming Dose Ready: ${wokeMed.name}`,
-              `It is time to take ${wokeMed.dosage} (${wokeMed.scheduledTime}).`,
-              `mediwatch-upcoming-${wokeMed.id}`
-            );
-          }
-        }
 
         if (dueToWakeIds.length > 0) {
           setSnoozeUntilMap((prev) => {
@@ -511,7 +561,12 @@ export default function HomePage() {
           (!remindedMedsRef.current.has(wokenMed.id) || dueToWakeIds.includes(wokenMed.id))
         ) {
           remindedMedsRef.current.add(wokenMed.id);
-          startAlarm(`${wokenMed.name} (${wokenMed.scheduledTime}) is due now!`);
+          const dueKey = `DUE-${wokenMed.id}-${wokenMed.scheduledTime}`;
+          if (!firedAlertsRef.current.has(dueKey)) {
+            firedAlertsRef.current.add(dueKey);
+            notifyAndChime('DUE', wokenMed, patientProfile.patientName);
+          }
+          startAlarm(`${wokenMed.name} (${wokenMed.scheduledTime}) is due now!`, 3000);
           const s = APP_I18N[language];
           const loc = translateMedFields(
             language,
@@ -546,6 +601,7 @@ export default function HomePage() {
     snoozeUntilMap,
     syncContext,
     language,
+    patientProfile.patientName,
     triggerEscalation,
     startAlarm,
   ]);
@@ -788,11 +844,7 @@ export default function HomePage() {
         medications.find((m) => m.status === 'DUE') ??
         medications.find((m) => m.status !== 'TAKEN');
       if (target) {
-        showMediWatchNotification(
-          `Missed Dose Alert: ${target.name}`,
-          `${target.dosage} (${target.scheduledTime}) marked missed. Caregiver alerted.`,
-          `mediwatch-missed-${target.id}`
-        );
+        notifyAndChime('MISSED', target, patientProfile.patientName);
       }
       void triggerEscalation({
         type: 'missed_dose',
@@ -886,6 +938,8 @@ export default function HomePage() {
     const lockedUntil = formatLockoutUntil(4);
     setLockoutWarning(null);
     stopAlarm();
+    remindedMedsRef.current.delete(medId);
+    firedAlertsRef.current.delete(`DUE-${target.id}-${target.scheduledTime}`);
     setSnoozeUntilMap((prev) => {
       if (!(medId in prev)) return prev;
       const next = { ...prev };
@@ -918,11 +972,7 @@ export default function HomePage() {
     setSimulateMiss(false);
     voice.stopListening();
     appendLog('med_taken', 'success', { name: target.name, stock: nextStock });
-    showMediWatchNotification(
-      `Dose Taken: ${target.name}`,
-      `${target.dosage} logged as taken (${nextStock} left).`,
-      `mediwatch-taken-${target.id}`
-    );
+    notifyAndChime('TAKEN', target, patientProfile.patientName);
     if (nextStock <= target.lowStockThreshold) {
       appendLog('med_low_stock_warn', 'warning', {
         name: target.name,
@@ -947,6 +997,8 @@ export default function HomePage() {
 
     setLockoutWarning(null);
     stopAlarm();
+    remindedMedsRef.current.delete(medId);
+    firedAlertsRef.current.delete(`DUE-${target.id}-${target.scheduledTime}`);
     setSnoozeUntilMap((prev) => ({
       ...prev,
       [medId]: Date.now() + 10 * 60 * 1000,
@@ -991,6 +1043,8 @@ export default function HomePage() {
 
     setLockoutWarning(null);
     stopAlarm();
+    remindedMedsRef.current.delete(medId);
+    firedAlertsRef.current.delete(`DUE-${target.id}-${target.scheduledTime}`);
     setSnoozeUntilMap((prev) => {
       if (!(medId in prev)) return prev;
       const next = { ...prev };
@@ -1020,11 +1074,7 @@ export default function HomePage() {
     }
     voice.stopListening();
     appendLog('med_not_taken', 'error', { name: target.name });
-    showMediWatchNotification(
-      `Not Taken: ${target.name}`,
-      `${target.dosage} (${target.scheduledTime}) marked as not taken.`,
-      `mediwatch-not-taken-${target.id}`
-    );
+    notifyAndChime('MISSED', target, patientProfile.patientName);
     if (speakConfirm) {
       void voice.speak(
         APP_I18N[language].elder.spokenConfirmNotTaken(target.name),
@@ -1036,6 +1086,12 @@ export default function HomePage() {
   const handleUndoLastAction = () => {
     if (!lastUndo) return;
     const { medId, medName, prevStatus, prevStock } = lastUndo;
+    const targetMed = medications.find((m) => m.id === medId);
+    if (targetMed) {
+      firedAlertsRef.current.delete(`UPCOMING_5M-${medId}-${targetMed.scheduledTime}`);
+      firedAlertsRef.current.delete(`DUE-${medId}-${targetMed.scheduledTime}`);
+    }
+    remindedMedsRef.current.delete(medId);
     setLockoutWarning(null);
     setMedications((prev) =>
       prev.map((m) =>
@@ -1091,6 +1147,8 @@ export default function HomePage() {
     setLastUndo(null);
     setEscalationStatus(null);
     escalatedMedsRef.current.clear();
+    remindedMedsRef.current.clear();
+    firedAlertsRef.current.clear();
     appendLog('preset_loaded', 'success', {
       label: sourceLabel,
       count: nextMeds.length,
@@ -1159,6 +1217,8 @@ export default function HomePage() {
     setEmergencySent(false);
     setEscalationStatus(null);
     escalatedMedsRef.current.clear();
+    remindedMedsRef.current.clear();
+    firedAlertsRef.current.clear();
     setLastUndo(null);
     setLockoutWarning(null);
     setLogs(INITIAL_LOGS);
@@ -1210,6 +1270,8 @@ export default function HomePage() {
     setLastUndo(null);
     setEscalationStatus(null);
     escalatedMedsRef.current.clear();
+    remindedMedsRef.current.clear();
+    firedAlertsRef.current.clear();
     appendLog('schedule_cleared', 'warning');
     if (syncContext) {
       void replaceMedicationsInSupabase(
@@ -1380,6 +1442,7 @@ export default function HomePage() {
         isSynced={Boolean(syncContext)}
         notificationPermission={notificationPermission}
         onEnableAlerts={() => void handleEnableAlerts()}
+        onTestSound={() => void handleTestSoundCycle()}
       />
 
       <main className="flex-1">
@@ -1423,6 +1486,10 @@ export default function HomePage() {
             nowMs={nowMs}
             activeReminderBanner={isElderModeActive ? activeReminderBanner : null}
             onDismissReminderBanner={stopAlarm}
+            onPreviewUpcomingDose={(med) => {
+              void unlockElderAudio();
+              notifyAndChime('UPCOMING_5M', med, patientProfile.patientName);
+            }}
             isSyncing={isSyncing}
             onUnpair={() => {
               localStorage.removeItem(ELDER_PAIRING_STORAGE_KEY);

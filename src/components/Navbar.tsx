@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, Bell, BellOff, BellRing, Contrast, HeartHandshake, Moon, Sun, Zap } from 'lucide-react';
+import { Activity, Bell, BellOff, BellRing, Contrast, HeartHandshake, Moon, Sun, Volume2, Zap } from 'lucide-react';
 import { APP_I18N, LANGUAGE_OPTIONS } from '@/lib/i18n';
 import type { LanguageCode } from '@/lib/mockMeds';
 import type { NotificationPermissionState } from '@/lib/notifications';
@@ -23,6 +23,7 @@ interface NavbarProps {
   isSynced: boolean;
   notificationPermission: NotificationPermissionState;
   onEnableAlerts: () => void;
+  onTestSound: () => void;
 }
 
 export function Navbar({
@@ -40,6 +41,7 @@ export function Navbar({
   isSynced,
   notificationPermission,
   onEnableAlerts,
+  onTestSound,
 }: NavbarProps) {
   const s = APP_I18N[language];
 
@@ -138,6 +140,18 @@ export function Navbar({
               </span>
             </button>
           )}
+
+          {/* Test Sound & Alerts Cycle Button */}
+          <button
+            type="button"
+            onClick={onTestSound}
+            title="Test Sound & Alerts (Upcoming, Due, Taken)"
+            aria-label="Test Sound and Alerts"
+            className="flex min-h-[44px] whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+          >
+            <Volume2 className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" strokeWidth={2.2} aria-hidden="true" />
+            <span className="hidden sm:inline">Test Sound</span>
+          </button>
 
           {/* Theme Switcher (Available in both Elder and Caretaker modes for daylight readability) */}
           <button

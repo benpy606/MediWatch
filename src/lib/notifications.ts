@@ -1,4 +1,17 @@
+import {
+  playDueAlarm,
+  playTakenConfirmation,
+  playUpcomingChime,
+} from './elderChimes';
+import type { Medication } from './mockMeds';
+
 export type NotificationPermissionState = NotificationPermission | 'unsupported';
+export type MediWatchAlertType = 'UPCOMING_5M' | 'DUE' | 'TAKEN' | 'MISSED';
+
+type ExtendedNotificationOptions = NotificationOptions & {
+  vibrate?: number[];
+  renotify?: boolean;
+};
 
 /**
  * Returns the current browser Notification permission state, or 'unsupported'.
@@ -25,7 +38,8 @@ export async function requestNotificationPermission(): Promise<NotificationPermi
 }
 
 /**
- * Dispatches an OS notification via the active Service Worker registration.
+ * Dispatches an OS notification via the active Service Worker registration,
+ * falling back to `new Notification(...)` when Service Worker is unavailable.
  */
 export function showMediWatchNotification(
   title: string,
@@ -35,22 +49,80 @@ export function showMediWatchNotification(
   if (
     typeof window === 'undefined' ||
     !('Notification' in window) ||
-    Notification.permission !== 'granted' ||
-    !('serviceWorker' in navigator)
+    Notification.permission !== 'granted'
   ) {
     return;
   }
 
-  navigator.serviceWorker.ready
-    .then((reg) =>
-      reg.showNotification(title, {
-        body,
-        icon: '/icons/icon-192.png',
-        badge: '/icons/icon-192.png',
-        tag,
-      })
-    )
-    .catch(() => {
-      // Non-blocking if SW is not active yet
-    });
+  const options: ExtendedNotificationOptions = {
+    body,
+    icon: '/icons/icon-192.png',
+    badge: '/icons/icon-192.png',
+    tag,
+    vibrate: [300, 150, 300, 150, 400],
+    renotify: true,
+  };
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.ready
+      .then((reg) => reg.showNotification(title, options))
+      .catch(() => {
+        try {
+          new Notification(title, options);
+        } catch {
+          // Non-blocking if Notification constructor is disallowed
+        }
+      });
+    return;
+  }
+
+  try {
+    new Notification(title, options);
+  } catch {
+    // Non-blocking if Notification constructor is disallowed
+  }
+}
+
+/**
+ * Plays the elder-accessible Web Audio chime for the given medication state
+ * and dispatches the matching Service Worker OS notification.
+ */
+export function notifyAndChime(
+  type: MediWatchAlertType,
+  med: Medication,
+  patientName?: string
+): void {
+  const displayName = patientName?.trim() || 'Ali';
+  const currentTime = new Date().toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+
+  let title = '';
+  let body = '';
+
+  switch (type) {
+    case 'UPCOMING_5M':
+      playUpcomingChime();
+      title = '⏰ Medicine in 5 Minutes';
+      body = `Get ready for ${med.name} (${med.dosage}) at ${med.scheduledTime} • ${med.timingNote}.`;
+      break;
+    case 'DUE':
+      playDueAlarm();
+      title = '🔔 Time to Take Medicine Now';
+      body = `Please take ${med.name} (${med.dosage}) now • ${med.timingNote}.`;
+      break;
+    case 'TAKEN':
+      playTakenConfirmation();
+      title = '✅ Medicine Taken';
+      body = `${displayName} took ${med.name} (${med.dosage}) at ${currentTime}. Caregiver synced.`;
+      break;
+    case 'MISSED':
+      playDueAlarm();
+      title = '🚨 Dose Not Taken — Escalation';
+      body = `${displayName} missed ${med.name} (${med.dosage}) scheduled for ${med.scheduledTime}. Caregiver alerted.`;
+      break;
+  }
+
+  showMediWatchNotification(title, body, `${type}-${med.id}`);
 }

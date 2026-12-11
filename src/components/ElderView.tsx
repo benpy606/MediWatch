@@ -106,6 +106,7 @@ interface ElderViewProps {
   nowMs?: number;
   activeReminderBanner?: string | null;
   onDismissReminderBanner?: () => void;
+  onPreviewUpcomingDose?: (med: Medication) => void;
   isSyncing?: boolean;
 }
 
@@ -142,6 +143,7 @@ export function ElderView({
   nowMs,
   activeReminderBanner,
   onDismissReminderBanner,
+  onPreviewUpcomingDose,
   isSyncing = false,
 }: ElderViewProps) {
   const s = APP_I18N[language];
@@ -635,6 +637,7 @@ export function ElderView({
                 onClick={() => {
                   setPreviewUndo(null);
                   setIsPreviewActive(true);
+                  onPreviewUpcomingDose?.(previewMed);
                 }}
                 className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--primary)] bg-[var(--primary-subtle)] px-4 py-2.5 text-sm font-bold text-[var(--primary-ink)] transition-colors hover:bg-[var(--primary-strong)]"
               >
@@ -667,6 +670,7 @@ export function ElderView({
                 onClick={() => {
                   setPreviewUndo(null);
                   setIsPreviewActive(true);
+                  onPreviewUpcomingDose?.(previewMed);
                 }}
                 className="inline-flex min-h-[46px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--primary)] bg-[var(--primary-subtle)] px-5 py-2.5 text-sm font-bold text-[var(--primary-ink)] transition-colors hover:bg-[var(--primary-strong)]"
               >
