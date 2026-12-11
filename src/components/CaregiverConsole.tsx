@@ -147,7 +147,7 @@ export function CaregiverConsole({
     setMedStock(14);
     setMedPurpose('');
     setMedFoodSafetyRule('');
-    setMedStorageLocation('');
+    setMedStorageLocation(resolvedBoxLocation);
     setMedModalOpen(true);
   };
 
@@ -160,7 +160,7 @@ export function CaregiverConsole({
     setMedStock(med.stockLeft);
     setMedPurpose(med.purpose ?? '');
     setMedFoodSafetyRule(med.foodSafetyRule ?? '');
-    setMedStorageLocation(med.storageLocation ?? '');
+    setMedStorageLocation(med.storageLocation?.trim() || resolvedBoxLocation);
     setMedModalOpen(true);
   };
 
@@ -206,7 +206,7 @@ export function CaregiverConsole({
       lockedUntil: existing?.lockedUntil,
       purpose: medPurpose.trim() || undefined,
       foodSafetyRule: medFoodSafetyRule.trim() || undefined,
-      storageLocation: medStorageLocation.trim() || undefined,
+      storageLocation: medStorageLocation.trim() || resolvedBoxLocation,
     };
 
     onAddMedication(med);
@@ -559,7 +559,7 @@ export function CaregiverConsole({
                   {cg.storageLocationField}
                   <input
                     type="text"
-                    placeholder="e.g. Kitchen — Top Left Drawer, Blue Box"
+                    placeholder={resolvedBoxLocation}
                     value={medStorageLocation}
                     onChange={(e) => setMedStorageLocation(e.target.value)}
                     className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"

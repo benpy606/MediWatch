@@ -117,6 +117,9 @@ export async function fetchPatientProfileFromSupabase(
       patientAge: data.patient_age || '',
       caretakerName: data.caretaker_name || '',
       caretakerPhone: data.caretaker_phone || '',
+      mediBoxLocation:
+        loadPatientProfile().mediBoxLocation ||
+        DEFAULT_PATIENT_PROFILE.mediBoxLocation,
     };
   } catch {
     return null;
