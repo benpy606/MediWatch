@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import {
+  Check,
   LayoutDashboard,
+  MapPin,
   MessageSquareWarning,
   Pill,
   Terminal,
@@ -42,6 +44,7 @@ interface CaregiverConsoleProps {
   logs: AdherenceLogEntry[];
   patientProfile: PatientProfile;
   onUpdatePatientProfile: (profile: PatientProfile) => void;
+  onUpdateStorageLocation: (location: string) => void;
   simulateMiss: boolean;
   escalationStatus?: EscalationStatus | null;
   isScanning: boolean;
@@ -65,6 +68,7 @@ export function CaregiverConsole({
   logs,
   patientProfile,
   onUpdatePatientProfile,
+  onUpdateStorageLocation,
   simulateMiss,
   escalationStatus,
   isScanning,
@@ -101,6 +105,26 @@ export function CaregiverConsole({
 
   // Scan Rx modal state
   const [scannerModalOpen, setScannerModalOpen] = useState(false);
+
+  // Compact Medi Box Storage Location editor state
+  const resolvedBoxLocation =
+    patientProfile.mediBoxLocation?.trim() ||
+    medications.find((m) => m.storageLocation?.trim())?.storageLocation?.trim() ||
+    'Kitchen Top Shelf';
+  const [boxLocationDraft, setBoxLocationDraft] = useState<string | null>(null);
+  const [boxLocationSaved, setBoxLocationSaved] = useState(false);
+
+  const boxLocationInput = boxLocationDraft ?? resolvedBoxLocation;
+
+  const handleSaveBoxLocation = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = boxLocationInput.trim();
+    if (!cleaned) return;
+    onUpdateStorageLocation(cleaned);
+    setBoxLocationDraft(null);
+    setBoxLocationSaved(true);
+    setTimeout(() => setBoxLocationSaved(false), 2000);
+  };
 
   useEffect(() => {
     if (!medModalOpen && !scannerModalOpen) return;
@@ -337,6 +361,41 @@ export function CaregiverConsole({
           );
         })}
       </div>
+
+      {/* Compact Medi Box Storage Location Bar (Syncs with MediWatch Engine & Voice Locator) */}
+      <form
+        onSubmit={handleSaveBoxLocation}
+        className="mb-5 flex flex-wrap items-center gap-2.5 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-4 py-3 shadow-sm"
+      >
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--text-60)]">
+          <MapPin className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" aria-hidden="true" />
+          <label htmlFor="caregiver-medi-box-location" className="whitespace-nowrap">
+            Medi Box Location
+          </label>
+        </div>
+        <input
+          id="caregiver-medi-box-location"
+          type="text"
+          value={boxLocationInput}
+          onChange={(e) => setBoxLocationDraft(e.target.value)}
+          placeholder="e.g. Kitchen Top Shelf"
+          className="min-h-[38px] min-w-[180px] flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-1.5 text-sm font-medium text-[var(--text-87)] focus:border-[var(--primary)] focus:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!boxLocationInput.trim() || boxLocationInput.trim() === resolvedBoxLocation}
+          className="inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-3.5 py-1.5 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {boxLocationSaved ? (
+            <>
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              Saved
+            </>
+          ) : (
+            'Update Location'
+          )}
+        </button>
+      </form>
 
       {/* Active Tab Content */}
       {activeTab === 'overview' && (

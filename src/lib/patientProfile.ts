@@ -6,6 +6,7 @@ export interface PatientProfile {
   patientAge: string;
   caretakerName: string;
   caretakerPhone: string;
+  mediBoxLocation?: string;
 }
 
 export const PATIENT_PROFILE_STORAGE_KEY = 'mediwatch_patient_profile_v1';
@@ -16,6 +17,7 @@ export const DEFAULT_PATIENT_PROFILE: PatientProfile = {
   patientAge: '72',
   caretakerName: 'Ben',
   caretakerPhone: '+91 98765 43210',
+  mediBoxLocation: 'Kitchen Top Shelf',
 };
 
 export function loadPatientProfile(): PatientProfile {
@@ -37,6 +39,8 @@ export function loadPatientProfile(): PatientProfile {
       patientAge: parsed.patientAge ?? DEFAULT_PATIENT_PROFILE.patientAge,
       caretakerName: parsed.caretakerName ?? DEFAULT_PATIENT_PROFILE.caretakerName,
       caretakerPhone: parsed.caretakerPhone ?? DEFAULT_PATIENT_PROFILE.caretakerPhone,
+      mediBoxLocation:
+        parsed.mediBoxLocation?.trim() || DEFAULT_PATIENT_PROFILE.mediBoxLocation,
     };
   } catch {
     return DEFAULT_PATIENT_PROFILE;

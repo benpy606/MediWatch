@@ -1082,7 +1082,9 @@ export function ElderView({
                 {t.whereIsItSubtitle}
               </p>
               <p className="mt-2 text-2xl font-bold leading-snug text-[var(--text-87)] sm:text-3xl">
-                {locatorMed.storageLocation?.trim() || t.whereIsItFallback}
+                {locatorMed.storageLocation?.trim() ||
+                  patientProfile.mediBoxLocation?.trim() ||
+                  t.whereIsItFallback}
               </p>
             </div>
 

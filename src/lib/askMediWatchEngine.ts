@@ -227,11 +227,29 @@ export function answerQuestionLocally({
   }
 
   if (topic === 'location') {
-    const withLoc = mentioned
-      ? [mentioned]
-      : medications.filter((m) => Boolean(m.storageLocation?.trim()));
+    const fallbackBoxLoc = patientProfile?.mediBoxLocation?.trim() || '';
+    const resolvedLoc = (m: Medication) =>
+      m.storageLocation?.trim() || fallbackBoxLoc;
 
-    if (withLoc.length === 0 || !withLoc.some((m) => m.storageLocation?.trim())) {
+    if (mentioned) {
+      const loc = resolvedLoc(mentioned);
+      if (loc) {
+        const locMsg: Record<LanguageCode, string> = {
+          en: `${mentioned.name} is kept at: ${loc}.`,
+          hi: `${mentioned.name} यहाँ रखी है: ${loc}।`,
+          mr: `${mentioned.name} येथे ठेवले आहे: ${loc}.`,
+          ta: `${mentioned.name} இங்கே உள்ளது: ${loc}.`,
+        };
+        return locMsg[language];
+      }
+    }
+
+    const withLoc = medications.filter((m) => Boolean(resolvedLoc(m)));
+    const uniqueLocations = Array.from(
+      new Set(withLoc.map((m) => resolvedLoc(m)))
+    );
+
+    if (uniqueLocations.length === 0 && !fallbackBoxLoc) {
       const noLoc: Record<LanguageCode, string> = {
         en: 'No storage location landmark is saved yet. Please ask your caretaker to add it in Medications.',
         hi: 'अभी तक दवा रखने की कोई जगह दर्ज नहीं है। कृपया देखभालकर्ता से जोड़ने को कहें।',
@@ -241,20 +259,20 @@ export function answerQuestionLocally({
       return noLoc[language];
     }
 
-    if (mentioned && mentioned.storageLocation) {
-      const locMsg: Record<LanguageCode, string> = {
-        en: `${mentioned.name} is kept at: ${mentioned.storageLocation}.`,
-        hi: `${mentioned.name} यहाँ रखी है: ${mentioned.storageLocation}।`,
-        mr: `${mentioned.name} येथे ठेवले आहे: ${mentioned.storageLocation}.`,
-        ta: `${mentioned.name} இங்கே உள்ளது: ${mentioned.storageLocation}.`,
+    if (uniqueLocations.length === 1 || (uniqueLocations.length === 0 && fallbackBoxLoc)) {
+      const singleLoc = uniqueLocations[0] || fallbackBoxLoc;
+      const singleMsg: Record<LanguageCode, string> = {
+        en: `Your medicines are kept at: ${singleLoc}.`,
+        hi: `आपकी दवाइयाँ यहाँ रखी हैं: ${singleLoc}।`,
+        mr: `तुमची औषधे येथे ठेवली आहेत: ${singleLoc}.`,
+        ta: `உங்கள் மாத்திரைகள் இங்கே உள்ளன: ${singleLoc}.`,
       };
-      return locMsg[language];
+      return singleMsg[language];
     }
 
     const lines = withLoc
-      .filter((m) => m.storageLocation?.trim())
       .slice(0, 3)
-      .map((m) => `${m.name}: ${m.storageLocation}`)
+      .map((m) => `${m.name}: ${resolvedLoc(m)}`)
       .join(' | ');
     const multiLoc: Record<LanguageCode, string> = {
       en: `Here is where your medicines are kept: ${lines}.`,

@@ -87,7 +87,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     lockedUntil: '08:00 PM',
     purpose: 'Protects stomach lining and prevents acidity',
     foodSafetyRule: 'Take on an empty stomach, 30 min before breakfast',
-    storageLocation: 'Kitchen – Top Left Drawer, White Basket',
+    storageLocation: 'Kitchen Top Shelf',
   },
   {
     id: 'med-dolo-650',
@@ -107,7 +107,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     status: 'DUE',
     purpose: 'Relieves fever and mild body pain',
     foodSafetyRule: 'Take after lunch with a full glass of water',
-    storageLocation: 'Bedroom Side Table – Top Drawer, Blue Box',
+    storageLocation: 'Kitchen Top Shelf',
   },
   {
     id: 'med-telma-40',
@@ -128,7 +128,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     lockedUntil: '07:45 PM',
     purpose: 'Controls high blood pressure',
     foodSafetyRule: 'Take daily before dinner; avoid sudden standing',
-    storageLocation: 'Bedroom Side Table – Top Drawer, Blue Box',
+    storageLocation: 'Kitchen Top Shelf',
   },
   {
     id: 'med-shelcal-500',
@@ -148,7 +148,7 @@ export const INITIAL_MEDICATIONS: Medication[] = [
     status: 'UPCOMING',
     purpose: 'Calcium & Vitamin D3 for bone strength',
     foodSafetyRule: 'Take after dinner; do not take with iron tablets',
-    storageLocation: 'Dining Table – Daily Pill Organizer',
+    storageLocation: 'Kitchen Top Shelf',
   },
 ];
 
@@ -207,7 +207,7 @@ export const RX_PRESETS: RxPreset[] = [
         status: 'DUE',
         purpose: 'Thins blood to protect heart circulation',
         foodSafetyRule: 'Take strictly after lunch — never on an empty stomach',
-        storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
+        storageLocation: 'Kitchen Top Shelf',
       },
       {
         id: 'rx-cardiac-telma',
@@ -228,7 +228,7 @@ export const RX_PRESETS: RxPreset[] = [
         lockedUntil: '07:45 PM',
         purpose: 'Controls blood pressure',
         foodSafetyRule: 'Take before dinner with water',
-        storageLocation: 'Kitchen — Top Left Drawer, Blue Box',
+        storageLocation: 'Kitchen Top Shelf',
       },
       {
         id: 'rx-cardiac-atorva',
@@ -248,7 +248,7 @@ export const RX_PRESETS: RxPreset[] = [
         status: 'UPCOMING',
         purpose: 'Lowers cholesterol and protects arteries',
         foodSafetyRule: 'Take at bedtime; avoid grapefruit juice',
-        storageLocation: 'Bedroom Side Table — Top Drawer',
+        storageLocation: 'Kitchen Top Shelf',
       },
     ],
   },
@@ -278,7 +278,7 @@ export const RX_PRESETS: RxPreset[] = [
         status: 'DUE',
         purpose: 'Reduces fever and relieves body aches',
         foodSafetyRule: 'Take after lunch; leave at least 6 hours between doses',
-        storageLocation: 'Bedroom Side Table — Top Drawer, Blue Box',
+        storageLocation: 'Kitchen Top Shelf',
       },
       {
         id: 'rx-fever-pan-d',
@@ -298,7 +298,7 @@ export const RX_PRESETS: RxPreset[] = [
         status: 'UPCOMING',
         purpose: 'Prevents acidity and stomach upset',
         foodSafetyRule: 'Take 30 minutes before dinner',
-        storageLocation: 'Kitchen — Top Left Drawer, White Basket',
+        storageLocation: 'Kitchen Top Shelf',
       },
       {
         id: 'rx-fever-becosules',
@@ -319,7 +319,7 @@ export const RX_PRESETS: RxPreset[] = [
         lockedUntil: '08:45 PM',
         purpose: 'B-complex & Zinc supplement for recovery',
         foodSafetyRule: 'Take after dinner with water',
-        storageLocation: 'Living Room — Medicine Cabinet, Middle Shelf',
+        storageLocation: 'Kitchen Top Shelf',
       },
     ],
   },

@@ -833,7 +833,10 @@ export default function HomePage() {
   const handleLocateMedication = (med: Medication) => {
     const strings = APP_I18N[language];
     playLocatorChime();
-    const loc = med.storageLocation?.trim() || strings.elder.whereIsItFallback;
+    const loc =
+      med.storageLocation?.trim() ||
+      patientProfile.mediBoxLocation?.trim() ||
+      strings.elder.whereIsItFallback;
     void voice.speak(strings.elder.spokenLocationTemplate(med.name, loc), language);
   };
 
@@ -1169,6 +1172,37 @@ export default function HomePage() {
     }
   };
 
+  const handleUpdateStorageLocation = (nextLocation: string) => {
+    const cleaned = nextLocation.trim();
+    if (!cleaned) return;
+
+    const updatedProfile: PatientProfile = {
+      ...patientProfile,
+      mediBoxLocation: cleaned,
+    };
+    setPatientProfile(updatedProfile);
+    savePatientProfile(updatedProfile);
+
+    const updatedMeds = medications.map((m) => ({
+      ...m,
+      storageLocation: cleaned,
+    }));
+    setMedications(updatedMeds);
+    saveMedExtrasToLocalCache(
+      updatedMeds,
+      syncContext ? `${syncContext.caregiverId}:${syncContext.patientId}` : 'local'
+    );
+
+    if (syncContext) {
+      setIsSyncing(true);
+      void replaceMedicationsInSupabase(
+        syncContext.caregiverId,
+        syncContext.patientId,
+        updatedMeds
+      ).finally(() => setIsSyncing(false));
+    }
+  };
+
   const handleClearSchedule = () => {
     setMedications([]);
     setActivePresetId(null);
@@ -1403,6 +1437,7 @@ export default function HomePage() {
             logs={logs}
             patientProfile={patientProfile}
             onUpdatePatientProfile={handleUpdatePatientProfile}
+            onUpdateStorageLocation={handleUpdateStorageLocation}
             simulateMiss={simulateMiss}
             escalationStatus={escalationStatus}
             isScanning={isScanning}
