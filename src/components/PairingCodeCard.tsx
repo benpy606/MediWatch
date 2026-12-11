@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, Copy, KeyRound, Loader2, Smartphone, Trash2 } from 'lucide-react';
 import { APP_I18N } from '@/lib/i18n';
 import type { LanguageCode } from '@/lib/mockMeds';
@@ -38,15 +38,6 @@ export function PairingCodeCard({ language, patientProfile }: PairingCodeCardPro
   const [devices, setDevices] = useState<PairedDevice[]>([]);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [confirmRevokeId, setConfirmRevokeId] = useState<string | null>(null);
-
-  const loadDevices = useCallback(async () => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return;
-    const list = await fetchPairedDevices(user.id);
-    setDevices(list);
-  }, []);
 
   useEffect(() => {
     let active = true;

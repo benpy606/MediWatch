@@ -232,15 +232,6 @@ export function CaregiverConsole({
     setActiveTab('medications');
   };
 
-  const attentionCount = medications.filter(
-    (m) =>
-      m.status === 'DUE' ||
-      m.status === 'MISSED' ||
-      m.status === 'NOT_TAKEN' ||
-      m.status === 'SNOOZED' ||
-      (simulateMiss && m.status !== 'TAKEN')
-  ).length;
-
   const tabs: Array<{
     id: CaregiverTab;
     label: string;

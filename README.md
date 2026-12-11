@@ -33,7 +33,7 @@ Elderly patients managing multiple daily prescriptions frequently struggle with 
 1. **Elder View** — Zero-clutter, high-contrast dose guidance with a visual 10-slot blister strip, 4-language neural voice guidance, pill-box beacon locator, overdose lockout protection, and 1-tap emergency escalation.
 2. **Caretaker Console** — Authenticated dashboard with live adherence tracking, prescription OCR scanning (`tesseract.js` + optional Gemini Vision), stock refill management, and 15-minute missed-dose escalations.
 
-> Explore the full feature breakdown in [FEATURES.md](FEATURES.md).
+> Explore the full feature breakdown in [docs/FEATURES.md](docs/FEATURES.md).
 
 ---
 
@@ -117,11 +117,17 @@ MediWatch is engineered for low-vision seniors and assistive technology users:
 
 ```text
 mediwatch/
+├── .github/                   # Issue & PR templates
+├── android/                   # Android app wrapper resources
+├── docs/
+│   ├── FEATURES.md            # Detailed feature catalog
+│   └── archive/               # Early Phase 1 hackathon specs
 ├── public/
 │   ├── icons/                 # PWA icons (192x192, 512x512)
+│   ├── samples/               # Sample prescription images for OCR demo
+│   ├── icon-512.jpg
 │   ├── manifest.json          # PWA manifest
-│   ├── sw.js & offline.html   # Service worker & offline fallback
-│   └── sample-rx-*.png        # Sample prescription images for OCR demo
+│   └── sw.js & offline.html   # Service worker & offline fallback
 ├── src/
 │   ├── app/
 │   │   ├── api/
@@ -144,6 +150,7 @@ mediwatch/
 │   │   ├── PairingCodeCard.tsx
 │   │   ├── PillIllustration.tsx
 │   │   ├── RxScanner.tsx
+│   │   ├── ServiceWorkerRegistrar.tsx
 │   │   ├── VisualPillStrip.tsx
 │   │   └── VisualTimePicker.tsx
 │   ├── hooks/
@@ -152,9 +159,9 @@ mediwatch/
 │   └── lib/                   # i18n (EN/HI/MR/TA), medStatus, elderChimes, syncService, rxParser
 ├── supabase/
 │   └── schema.sql             # Database tables, RLS policies & pairing RPC
-├── android/                   # Android app wrapper resources
-├── FEATURES.md                # Detailed feature catalog
-└── .env.example               # Environment variable template
+├── .env.example               # Environment variable template
+├── LICENSE
+└── README.md
 ```
 
 ---
