@@ -22,10 +22,10 @@ type QuestionTopic =
   | 'summary';
 
 function detectTopic(q: string): QuestionTopic {
-  const s = q.toLowerCase().replace(/[?.!,]/g, '').trim();
+  const s = q.toLowerCase().replace(/[?.!,।]/g, '').trim();
 
   if (
-    /^(ok|okay|thanks|thank you|got it|alright|fine|accha|achha|theek hai|thik hai|shukriya|dhanyawad|nandri)$/.test(
+    /^(ok|okay|thanks|thank you|got it|alright|fine|accha|achha|theek hai|thik hai|shukriya|dhanyawad|nandri|अच्छा|ठीक है|शुक्रिया|धन्यवाद|बरोबर|சரி|நன்றி)$/.test(
       s
     )
   ) {
@@ -33,7 +33,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(double|twice|take two|two pills|two tablets|extra dose|extra pill|another one|overdose)\b|do goli|ek saath|don goli|irandu|rendu/.test(
+    /\b(double|twice|take two|two pills|two tablets|extra dose|extra pill|another one|overdose)\b|do goli|ek saath|don goli|irandu|rendu|दो गोली|एक साथ|दोन गोळ्या|एकाच वेळी|இரண்டு|சேர்த்து/.test(
       s
     )
   ) {
@@ -41,7 +41,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(caretaker|caregiver|who is|call|emergency|dizzy|unwell|sick|help|chest pain|pain|ben|ananya)\b|madad|chakkar|tabiyat|kaalji|thalaival|udambu/.test(
+    /\b(caretaker|caregiver|who is|call|emergency|dizzy|unwell|sick|help|chest pain|pain|ben|ananya)\b|madad|chakkar|tabiyat|kaalji|thalaival|udambu|मदद|चक्कर|तबीयत|बुलाओ|कॉल|काळजी|मदत|உதவி|மயக்கம்|அழை/.test(
       s
     )
   ) {
@@ -49,7 +49,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(before food|after food|empty stomach|with food|food|meal|breakfast|lunch|dinner|eat|eating|hungry|rule)\b|khana|khane|bhookhe|jevan|saapadu|vayiru/.test(
+    /\b(before food|after food|empty stomach|with food|food|meal|breakfast|lunch|dinner|eat|eating|hungry|rule)\b|khana|khane|bhookhe|jevan|saapadu|vayiru|खाना|खाने|भूखे|नाश्ता|भोजन|जेवण|खाल्ल्यानंतर|சாப்பாடு|வயிறு|உணவு/.test(
       s
     )
   ) {
@@ -57,7 +57,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(where|box|drawer|shelf|kept|keep|find|location|place)\b|kahan|kidhar|rakh|kuthe|thevle|enge|petti|idam/.test(
+    /\b(where|box|medibox|medi box|drawer|shelf|kept|keep|find|location|place)\b|kahan|kidhar|rakh|kuthe|thevle|enge|petti|idam|कहाँ|कहां|किधर|रखी|रखा|जगह|डिब्बा|बॉक्स|कुठे|ठेवले|कोठे|எங்கே|பெட்டி|இடம்|வைத்த/.test(
       s
     )
   ) {
@@ -65,7 +65,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(already|did i take|have i taken|taken|took|forgot|missed)\b|liya|li kya|ghetli|eduth|mudin/.test(
+    /\b(already|did i take|have i taken|taken|took|forgot|missed)\b|liya|li kya|ghetli|eduth|mudin|लिया|ली क्या|ली है|खाई|हो गया|घेतली|घेतले|எடுத்த|ஆச்சா|முடிந்த/.test(
       s
     )
   ) {
@@ -73,7 +73,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(why|purpose|for what|what is .* for|use of|used for)\b|kis liye|kyon|kashasathi|edharku/.test(
+    /\b(why|purpose|for what|what is .* for|use of|used for)\b|kis liye|kyon|kashasathi|edharku|किस लिए|क्यों|फायदा|उपयोग|कशासाठी|எதற்கு|பயன்/.test(
       s
     )
   ) {
@@ -81,7 +81,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(how many|stock|left|strip|refill|remaining|count)\b|kitni|kitna|bachi|kiti|shillak|evvalavu|meedham/.test(
+    /\b(how many|stock|left|strip|refill|remaining|count)\b|kitni|kitna|bachi|kiti|shillak|evvalavu|meedham|कितनी|कितना|बची|स्टॉक|पत्ता|किती|शिल्लक|எவ்வளவு|மீதம்/.test(
       s
     )
   ) {
@@ -89,7 +89,7 @@ function detectTopic(q: string): QuestionTopic {
   }
 
   if (
-    /\b(next|due|now|upcoming|which|when|what medicine|what tablet|what pill)\b|agla|agli|kab|kaun|pudhe|pudhil|koni|adutha|eppo|enna/.test(
+    /\b(next|due|now|upcoming|which|when|what medicine|what tablet|what pill)\b|agla|agli|kab|kaun|pudhe|pudhil|koni|adutha|eppo|enna|अगला|अगली|कब|कौन|पुढील|पुढे|केव्हा|அடுத்த|எப்போது|என்ன/.test(
       s
     )
   ) {
