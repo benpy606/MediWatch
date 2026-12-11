@@ -1,6 +1,6 @@
 'use client';
 
-import { Activity, Bell, BellOff, BellRing, Contrast, HeartHandshake, Moon, Sun, Volume2, Zap } from 'lucide-react';
+import { Bell, BellOff, BellRing, Contrast, HeartHandshake, Moon, Sun, Volume2, Zap } from 'lucide-react';
 import { APP_I18N, LANGUAGE_OPTIONS } from '@/lib/i18n';
 import type { LanguageCode } from '@/lib/mockMeds';
 import type { NotificationPermissionState } from '@/lib/notifications';
@@ -24,6 +24,7 @@ interface NavbarProps {
   notificationPermission: NotificationPermissionState;
   onEnableAlerts: () => void;
   onTestSound: () => void;
+  testSoundNotice?: string | null;
 }
 
 export function Navbar({
@@ -42,6 +43,7 @@ export function Navbar({
   notificationPermission,
   onEnableAlerts,
   onTestSound,
+  testSoundNotice,
 }: NavbarProps) {
   const s = APP_I18N[language];
 
@@ -85,7 +87,7 @@ export function Navbar({
                 onClick={() => onChangeLanguage(opt.code)}
                 title={opt.label}
                 aria-pressed={language === opt.code}
-                className={`min-h-[44px] whitespace-nowrap cursor-pointer rounded-md px-2.5 font-mono text-xs font-semibold transition-colors duration-200 ${
+                className={`min-h-[44px] min-w-[44px] whitespace-nowrap cursor-pointer rounded-md px-2.5 font-mono text-xs font-semibold transition-colors duration-200 ${
                   language === opt.code
                     ? 'bg-[var(--primary-strong)] text-[var(--primary-ink)]'
                     : 'text-[var(--text-60)] hover:text-[var(--text-87)]'
@@ -145,12 +147,12 @@ export function Navbar({
           <button
             type="button"
             onClick={onTestSound}
-            title="Test Sound & Alerts (Upcoming, Due, Taken)"
-            aria-label="Test Sound and Alerts"
-            className="flex min-h-[44px] whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+            title={s.navbar.testSoundAria}
+            aria-label={s.navbar.testSoundAria}
+            className="flex min-h-[44px] min-w-[44px] whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
           >
             <Volume2 className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" strokeWidth={2.2} aria-hidden="true" />
-            <span className="hidden sm:inline">Test Sound</span>
+            <span className="hidden sm:inline">{s.navbar.testSound}</span>
           </button>
 
           {/* Theme Switcher (Available in both Elder and Caretaker modes for daylight readability) */}
@@ -197,8 +199,8 @@ export function Navbar({
                     : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-60)] hover:bg-[var(--bg-hover)]'
                 }`}
               >
-                <span className="hidden xl:inline">Demo Time Lock:</span>
-                <span>{demoTimeLock ? 'ON' : 'OFF'}</span>
+                <span className="hidden xl:inline">{s.navbar.demoTimeLock}</span>
+                <span>{demoTimeLock ? s.navbar.on : s.navbar.off}</span>
               </button>
 
               {/* Escalation Demo Trigger (Caregiver Console only) */}
@@ -220,6 +222,45 @@ export function Navbar({
           )}
         </div>
       </div>
+
+      {activeView === 'caregiver' && (
+        <div className="mx-auto flex max-w-7xl items-center justify-between border-t border-[var(--border-subtle)] px-3 py-1.5 md:hidden">
+          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-60)]">
+            {s.common.languageLabel}
+          </span>
+          <div
+            className="flex items-center gap-1"
+            role="group"
+            aria-label={s.common.languageLabel}
+          >
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.code}
+                type="button"
+                onClick={() => onChangeLanguage(opt.code)}
+                aria-pressed={language === opt.code}
+                className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-md px-2.5 font-mono text-xs font-semibold transition-colors duration-200 ${
+                  language === opt.code
+                    ? 'bg-[var(--primary)] text-[var(--primary-on-solid)]'
+                    : 'text-[var(--text-60)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-87)]'
+                }`}
+              >
+                {opt.short}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {testSoundNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="border-t border-[var(--border-subtle)] bg-[var(--primary-subtle)] px-4 py-1.5 text-center text-xs font-semibold text-[var(--primary-ink)]"
+        >
+          {testSoundNotice}
+        </div>
+      )}
     </header>
   );
 }

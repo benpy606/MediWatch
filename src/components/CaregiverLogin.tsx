@@ -74,8 +74,11 @@ export function CaregiverLogin({
         </button>
 
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] text-[var(--jeans-ink)]">
-            <ShieldCheck className="h-6 w-6" />
+          <div
+            className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] text-[var(--jeans-ink)]"
+            aria-hidden="true"
+          >
+            <ShieldCheck className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight">
@@ -97,12 +100,16 @@ export function CaregiverLogin({
             </label>
             <input
               id="caregiver-email"
+              name="email"
               type="email"
+              autoComplete="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="caregiver@example.com"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'login-error' : undefined}
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
             />
           </div>
 
@@ -115,18 +122,22 @@ export function CaregiverLogin({
             </label>
             <input
               id="caregiver-password"
+              name="password"
               type="password"
+              autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
               required
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="min-h-[44px] w-full rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+              aria-invalid={Boolean(error)}
+              aria-describedby={error ? 'login-error' : undefined}
+              className="min-h-[44px] w-full rounded-xl border border-[var(--border-input)] bg-[var(--bg-sunken)] px-3.5 py-2.5 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
             />
           </div>
 
           {error && (
-            <p role="alert" className="text-xs font-semibold text-[var(--error-ink)]">
+            <p id="login-error" role="alert" className="text-xs font-semibold text-[var(--error-ink)]">
               {error}
             </p>
           )}

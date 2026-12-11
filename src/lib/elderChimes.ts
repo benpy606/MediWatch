@@ -24,20 +24,37 @@ function bindAutoResume(): void {
   window.addEventListener('click', resumeIfSuspended, { passive: true });
 }
 
+function hasUserActivation(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const nav = navigator as Navigator & {
+    userActivation?: { hasBeenActive?: boolean };
+  };
+  if (nav.userActivation) {
+    return Boolean(nav.userActivation.hasBeenActive);
+  }
+  return sharedAudioContext !== null && sharedAudioContext.state === 'running';
+}
+
 /**
- * Returns the shared AudioContext, creating and resuming it if needed.
+ * Returns the shared AudioContext when permitted by user gesture (or when forced via click).
  * Automatically binds user-gesture listeners so mobile browsers never block sound.
  */
-export function getOrCreateElderAudioContext(): AudioContext | null {
+export function getOrCreateElderAudioContext(allowBeforeGesture = false): AudioContext | null {
   const AudioCtx = getAudioContextConstructor();
   if (!AudioCtx) return null;
 
   bindAutoResume();
 
   if (!sharedAudioContext) {
+    if (!allowBeforeGesture && !hasUserActivation()) {
+      return null;
+    }
     sharedAudioContext = new AudioCtx();
   }
   if (sharedAudioContext.state === 'suspended') {
+    if (!allowBeforeGesture && !hasUserActivation()) {
+      return null;
+    }
     void sharedAudioContext.resume().catch(() => {});
   }
   return sharedAudioContext;
@@ -47,7 +64,7 @@ export function getOrCreateElderAudioContext(): AudioContext | null {
  * Explicitly unlocks and resumes the shared AudioContext on user gesture.
  */
 export async function unlockElderAudio(): Promise<void> {
-  const ctx = getOrCreateElderAudioContext();
+  const ctx = getOrCreateElderAudioContext(true);
   if (!ctx) return;
   if (ctx.state === 'suspended') {
     try {

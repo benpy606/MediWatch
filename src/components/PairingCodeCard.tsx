@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Check, Copy, KeyRound, Loader2, Smartphone, Trash2 } from 'lucide-react';
+import { APP_I18N } from '@/lib/i18n';
+import type { LanguageCode } from '@/lib/mockMeds';
 import { getSupabaseClient } from '@/lib/supabase';
 import {
   syncPatientProfileToSupabase,
@@ -22,10 +24,13 @@ function generateSixDigitCode(): string {
 }
 
 interface PairingCodeCardProps {
+  language: LanguageCode;
   patientProfile: PatientProfile;
 }
 
-export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
+export function PairingCodeCard({ language, patientProfile }: PairingCodeCardProps) {
+  const s = APP_I18N[language];
+  const p = s.caregiver.pairing;
   const [code, setCode] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -141,10 +146,10 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
           </div>
           <div>
             <h2 className="text-sm font-bold text-[var(--text-87)]">
-              Pair Elderly Device
+              {p.title}
             </h2>
             <p className="text-xs text-[var(--text-60)]">
-              Generate a one-time 6-digit code for the elderly phone (valid 15 min).
+              {p.subtitle}
             </p>
           </div>
         </div>
@@ -153,10 +158,10 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
           type="button"
           onClick={handleGenerate}
           disabled={loading}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-white transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 disabled:opacity-50"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-[var(--primary)] px-4 py-2.5 text-xs font-semibold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)] focus-visible:ring-offset-2 disabled:opacity-50"
         >
           {loading && <Loader2 className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none" aria-hidden="true" />}
-          Generate One-Time Code
+          {p.generateButton}
         </button>
       </div>
 
@@ -168,21 +173,24 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
           <button
             type="button"
             onClick={handleCopy}
-            aria-label={copied ? 'Pairing code copied' : 'Copy pairing code'}
-            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-87)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+            aria-label={copied ? p.copiedAria : p.copyAria}
+            className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-input)] bg-[var(--bg-panel)] px-3.5 py-2 text-xs font-medium text-[var(--text-87)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           >
             {copied ? (
               <>
                 <Check className="h-3.5 w-3.5 text-[var(--success-ink)]" aria-hidden="true" />
-                Copied
+                {p.copied}
               </>
             ) : (
               <>
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                Copy
+                {p.copy}
               </>
             )}
           </button>
+          <span role="status" aria-live="polite" className="sr-only">
+            {copied ? p.copiedAria : p.generatedAnnouncement(code)}
+          </span>
         </div>
       )}
 
@@ -193,7 +201,7 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
       {devices.length > 0 && (
         <div className="mt-4 border-t border-[var(--border-subtle)] pt-4">
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-[var(--text-60)]">
-            Paired Elder Devices ({devices.length})
+            {p.pairedDevicesTitle(devices.length)}
           </p>
           <div className="space-y-2">
             {devices.map((device) => (
@@ -208,7 +216,7 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
                       {device.deviceName}
                     </p>
                     <p className="text-[11px] text-[var(--text-60)]">
-                      Paired {new Date(device.pairedAt).toLocaleDateString()}
+                      {p.pairedDate(new Date(device.pairedAt).toLocaleDateString())}
                     </p>
                   </div>
                 </div>
@@ -223,14 +231,14 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
                       disabled={revokingId === device.id}
                       className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg bg-[var(--error)] px-3 py-1.5 text-xs font-bold text-[var(--error-on-solid)] hover:opacity-90 disabled:opacity-50"
                     >
-                      {revokingId === device.id ? 'Revoking…' : 'Confirm'}
+                      {revokingId === device.id ? p.revoking : s.caregiver.confirm}
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmRevokeId(null)}
                       className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-60)] hover:bg-[var(--bg-hover)]"
                     >
-                      Cancel
+                      {s.caregiver.cancel}
                     </button>
                   </div>
                 ) : (
@@ -241,7 +249,7 @@ export function PairingCodeCard({ patientProfile }: PairingCodeCardProps) {
                     className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--error)] bg-[var(--error-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--error-ink)] hover:bg-[var(--error-strong)] disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    {revokingId === device.id ? 'Revoking…' : 'Revoke'}
+                    {revokingId === device.id ? p.revoking : p.revoke}
                   </button>
                 )}
               </div>

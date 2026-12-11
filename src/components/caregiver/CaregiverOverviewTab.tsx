@@ -60,7 +60,7 @@ export function CaregiverOverviewTab({
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
-              Today&apos;s Adherence
+              {cg.todaysAdherence}
             </span>
             <CheckCircle2
               className="h-4 w-4 text-[var(--success-ink)]"
@@ -71,7 +71,7 @@ export function CaregiverOverviewTab({
             {totalCount > 0 ? `${adherencePct}%` : '—'}
           </p>
           <p className="mt-1 text-xs text-[var(--text-60)]">
-            {takenCount} of {totalCount} doses taken today
+            {cg.dosesTakenToday(takenCount, totalCount)}
           </p>
         </div>
 
@@ -80,7 +80,7 @@ export function CaregiverOverviewTab({
           onClick={() => onGoToMedications('attention')}
           className="cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 text-left shadow-sm transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
         >
-          <div className="flex items-center justify-between">
+          <span className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
               {cg.filters.attention}
             </span>
@@ -92,13 +92,13 @@ export function CaregiverOverviewTab({
               }`}
               aria-hidden="true"
             />
-          </div>
-          <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-[var(--text-87)]">
+          </span>
+          <span className="mt-2 block font-mono text-3xl font-bold tabular-nums text-[var(--text-87)]">
             {attentionMeds.length}
-          </p>
-          <p className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--primary-ink)]">
-            View due &amp; missed doses <ArrowRight className="h-3 w-3" />
-          </p>
+          </span>
+          <span className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--primary-ink)]">
+            {cg.viewDueMissed} <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </span>
         </button>
 
         <button
@@ -106,7 +106,7 @@ export function CaregiverOverviewTab({
           onClick={() => onGoToMedications('low_stock')}
           className="cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 text-left shadow-sm transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
         >
-          <div className="flex items-center justify-between">
+          <span className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
               {cg.filters.low_stock}
             </span>
@@ -118,21 +118,21 @@ export function CaregiverOverviewTab({
               }`}
               aria-hidden="true"
             />
-          </div>
-          <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-[var(--text-87)]">
+          </span>
+          <span className="mt-2 block font-mono text-3xl font-bold tabular-nums text-[var(--text-87)]">
             {lowStockMeds.length}
-          </p>
-          <p className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--primary-ink)]">
-            {lowStockMeds.length > 0 ? 'Refill needed soon' : 'All stock healthy'}{' '}
-            <ArrowRight className="h-3 w-3" />
-          </p>
+          </span>
+          <span className="mt-1 inline-flex items-center gap-1 text-xs text-[var(--primary-ink)]">
+            {lowStockMeds.length > 0 ? cg.refillNeededSoon : cg.allStockHealthy}{' '}
+            <ArrowRight className="h-3 w-3" aria-hidden="true" />
+          </span>
         </button>
       </div>
 
       {/* Quick Actions */}
       <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 shadow-sm">
         <span className="mr-auto text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
-          Quick Actions
+          {cg.quickActions}
         </span>
         <button
           type="button"
@@ -140,7 +140,7 @@ export function CaregiverOverviewTab({
           className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
         >
           <Plus className="h-4 w-4" aria-hidden="true" />
-          Add Medication
+          {cg.addMedication}
         </button>
         <button
           type="button"
@@ -148,7 +148,7 @@ export function CaregiverOverviewTab({
           className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
         >
           <ScanLine className="h-4 w-4 text-[var(--jeans-ink)]" aria-hidden="true" />
-          Scan Prescription (Rx)
+          {cg.scanRxFull}
         </button>
       </div>
 
@@ -158,19 +158,19 @@ export function CaregiverOverviewTab({
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text-87)]">
-              Doses Needing Attention
+              {cg.dosesNeedingAttention}
             </h2>
             <button
               type="button"
               onClick={() => onGoToMedications('attention')}
               className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[var(--primary-ink)] hover:underline"
             >
-              See all
+              {cg.seeAll}
             </button>
           </div>
           {attentionMeds.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-6 text-center text-xs text-[var(--text-60)]">
-              All scheduled doses are on track.
+              {cg.allOnTrack}
             </div>
           ) : (
             <ul className="divide-y divide-[var(--border-subtle)]">
@@ -217,19 +217,19 @@ export function CaregiverOverviewTab({
         <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text-87)]">
-              Low Stock &amp; Refills
+              {cg.lowStockRefills}
             </h2>
             <button
               type="button"
               onClick={() => onGoToMedications('low_stock')}
               className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg px-2 text-xs font-semibold text-[var(--primary-ink)] hover:underline"
             >
-              See all
+              {cg.seeAll}
             </button>
           </div>
           {lowStockMeds.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[var(--border-subtle)] bg-[var(--bg-sunken)] p-6 text-center text-xs text-[var(--text-60)]">
-              No medications are running low on stock.
+              {cg.noLowStock}
             </div>
           ) : (
             <ul className="divide-y divide-[var(--border-subtle)]">

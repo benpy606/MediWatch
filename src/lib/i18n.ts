@@ -35,6 +35,13 @@ export interface AppStrings {
     undo: string;
     dismiss: string;
   };
+  modeSelector: {
+    subtitle: string;
+    elderTitle: string;
+    elderDesc: string;
+    caretakerTitle: string;
+    caretakerDesc: string;
+  };
   navbar: {
     elderView: string;
     caregiverConsole: string;
@@ -45,6 +52,12 @@ export interface AppStrings {
     enableAlerts: string;
     alertsOn: string;
     alertsBlocked: string;
+    testSound: string;
+    testSoundAria: string;
+    testSoundPlaying: (kind: string) => string;
+    demoTimeLock: string;
+    on: string;
+    off: string;
     themeLabels: {
       amoled: string;
       dark: string;
@@ -131,6 +144,18 @@ export interface AppStrings {
     previewDoseBadge: string;
     exitPreview: string;
     listeningActiveHint: string;
+    stopAlarm: string;
+    offlineMode: string;
+    syncingWithCaregiver: string;
+    pairedAndLive: string;
+    unpairDevice: string;
+    slotPopped: (slot: number) => string;
+    slotNextDose: (slot: number) => string;
+    slotSealed: (slot: number) => string;
+    stripGridAria: (name: string, left: number, total: number) => string;
+    checkingSchedule: string;
+    sourceGemini: string;
+    sourceLocal: string;
   };
   caregiver: {
     monitoredPatient: string;
@@ -142,6 +167,69 @@ export interface AppStrings {
     caretakerPhoneLabel: string;
     saveProfile: string;
     profileSaved: string;
+    tabs: {
+      ariaLabel: string;
+      overview: string;
+      medications: string;
+      patient: string;
+      logs: string;
+    };
+    mediBoxLocationLabel: string;
+    mediBoxPlaceholder: string;
+    updateLocation: string;
+    saved: string;
+    todaysAdherence: string;
+    dosesTakenToday: (taken: number, total: number) => string;
+    viewDueMissed: string;
+    refillNeededSoon: string;
+    allStockHealthy: string;
+    quickActions: string;
+    addMedication: string;
+    scanRxShort: string;
+    scanRxFull: string;
+    dosesNeedingAttention: string;
+    seeAll: string;
+    allOnTrack: string;
+    lowStockRefills: string;
+    noLowStock: string;
+    edit: string;
+    editAria: (name: string) => string;
+    deleteAria: (name: string) => string;
+    confirm: string;
+    cancel: string;
+    clearLogs: string;
+    editModalTitle: string;
+    addModalTitle: string;
+    closeModal: string;
+    saveChanges: string;
+    medNameField: string;
+    medNamePlaceholder: string;
+    dosageField: string;
+    dosagePlaceholder: string;
+    scheduledTimeField: string;
+    mealTimingField: string;
+    mealTimingPlaceholder: string;
+    stockField: string;
+    purposePlaceholder: string;
+    foodSafetyPlaceholder: string;
+    dangerZoneTitle: string;
+    dangerZoneBody: string;
+    confirmClearAll: string;
+    clearSchedule: string;
+    pairing: {
+      title: string;
+      subtitle: string;
+      generateButton: string;
+      copy: string;
+      copied: string;
+      copyAria: string;
+      copiedAria: string;
+      pairedDevicesTitle: (n: number) => string;
+      pairedDate: (date: string) => string;
+      revoke: string;
+      revoking: string;
+      generatedAnnouncement: (code: string) => string;
+    };
     inventoryTitle: string;
     inventorySubtitle: string;
     activeMedsBadge: (count: number) => string;
@@ -197,6 +285,22 @@ export interface AppStrings {
     presetFever: string;
     presetCardiacSummary: string;
     presetFeverSummary: string;
+    closeScanner: string;
+    removeItemAria: (name: string) => string;
+    medNamePlaceholder: string;
+    dosagePlaceholder: string;
+    timingPlaceholder: string;
+    applySchedule: string;
+    appliedSchedule: string;
+    extractedCount: (count: number, source: string) => string;
+    timePicker: {
+      set: string;
+      done: string;
+      hour: string;
+      min: string;
+      period: string;
+      ariaLabel: string;
+    };
   };
   medText: {
     dosage: Record<string, string>;
@@ -229,6 +333,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       undo: 'UNDO',
       dismiss: 'Dismiss',
     },
+    modeSelector: {
+      subtitle: 'Select your mode to continue',
+      elderTitle: 'Elderly Mode',
+      elderDesc: 'Enter your 6-digit pairing code to connect this phone.',
+      caretakerTitle: 'Caretaker Mode',
+      caretakerDesc: 'Sign in to manage medications and generate pairing codes.',
+    },
     navbar: {
       elderView: 'ELDER VIEW',
       caregiverConsole: 'CAREGIVER CONSOLE',
@@ -239,6 +350,12 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       enableAlerts: 'Enable Alerts',
       alertsOn: 'Alerts On',
       alertsBlocked: 'Alerts Blocked',
+      testSound: 'Test Sound',
+      testSoundAria: 'Test Sound & Alerts (Upcoming, Due, Taken)',
+      testSoundPlaying: (kind) => `Playing test alert sound: ${kind}`,
+      demoTimeLock: 'Demo Time Lock:',
+      on: 'ON',
+      off: 'OFF',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'DARK',
@@ -343,6 +460,19 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       previewDoseBadge: 'PREVIEW MODE',
       exitPreview: 'Exit Preview',
       listeningActiveHint: 'Listening… ask a question or say "Taken"',
+      stopAlarm: 'Stop Alarm',
+      offlineMode: 'Offline mode',
+      syncingWithCaregiver: 'Syncing with caregiver…',
+      pairedAndLive: 'Paired & live',
+      unpairDevice: 'Unpair Device',
+      slotPopped: (slot) => `Slot #${slot}: Popped`,
+      slotNextDose: (slot) => `Slot #${slot}: Next dose`,
+      slotSealed: (slot) => `Slot #${slot}: Sealed`,
+      stripGridAria: (name, left, total) =>
+        `${name}: ${left} of ${total} tablets remaining in active strip`,
+      checkingSchedule: 'Checking your live schedule',
+      sourceGemini: 'SCHEDULE-GROUNDED AI',
+      sourceLocal: 'LOCAL SCHEDULE ENGINE',
     },
     caregiver: {
       monitoredPatient: 'Patient',
@@ -354,6 +484,70 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       caretakerPhoneLabel: 'Caretaker Phone',
       saveProfile: 'Save Details',
       profileSaved: 'Saved',
+      tabs: {
+        ariaLabel: 'Caregiver sections',
+        overview: 'Overview',
+        medications: 'Medications',
+        patient: 'Patient & Pairing',
+        logs: 'Activity Logs',
+      },
+      mediBoxLocationLabel: 'Medi Box Location',
+      mediBoxPlaceholder: 'e.g. Kitchen Top Shelf',
+      updateLocation: 'Update Location',
+      saved: 'Saved',
+      todaysAdherence: "Today's Adherence",
+      dosesTakenToday: (taken, total) => `${taken} of ${total} doses taken today`,
+      viewDueMissed: 'View due & missed doses',
+      refillNeededSoon: 'Refill needed soon',
+      allStockHealthy: 'All stock healthy',
+      quickActions: 'Quick Actions',
+      addMedication: 'Add Medication',
+      scanRxShort: 'Scan Rx',
+      scanRxFull: 'Scan Prescription (Rx)',
+      dosesNeedingAttention: 'Doses Needing Attention',
+      seeAll: 'See all',
+      allOnTrack: 'All scheduled doses are on track.',
+      lowStockRefills: 'Low Stock & Refills',
+      noLowStock: 'No medications are running low on stock.',
+      edit: 'Edit',
+      editAria: (name) => `Edit ${name}`,
+      deleteAria: (name) => `Delete ${name}`,
+      confirm: 'Confirm',
+      cancel: 'Cancel',
+      clearLogs: 'Clear Logs',
+      editModalTitle: 'Edit Medication',
+      addModalTitle: 'Add Medication',
+      closeModal: 'Close modal',
+      saveChanges: 'Save Changes',
+      medNameField: 'Medicine Name',
+      medNamePlaceholder: 'e.g. Metformin',
+      dosageField: 'Dosage',
+      dosagePlaceholder: 'e.g. 500mg · 1 Tablet',
+      scheduledTimeField: 'Scheduled Time',
+      mealTimingField: 'Meal Timing',
+      mealTimingPlaceholder: 'e.g. After Breakfast',
+      stockField: 'Tablets in Stock',
+      purposePlaceholder: 'e.g. Controls blood pressure',
+      foodSafetyPlaceholder: 'e.g. Take after breakfast with water',
+      dangerZoneTitle: 'Schedule Management & Danger Zone',
+      dangerZoneBody:
+        'Resetting loads the default sample medication schedule. Clearing removes all medications from the active schedule.',
+      confirmClearAll: 'Confirm Clear All',
+      clearSchedule: 'Schedule',
+      pairing: {
+        title: 'Pair Elderly Device',
+        subtitle: 'Generate a one-time 6-digit code for the elderly phone (valid 15 min).',
+        generateButton: 'Generate One-Time Code',
+        copy: 'Copy',
+        copied: 'Copied',
+        copyAria: 'Copy pairing code',
+        copiedAria: 'Pairing code copied',
+        pairedDevicesTitle: (n) => `Paired Elder Devices (${n})`,
+        pairedDate: (date) => `Paired ${date}`,
+        revoke: 'Revoke',
+        revoking: 'Revoking…',
+        generatedAnnouncement: (code) => `Generated pairing code ${code}`,
+      },
       inventoryTitle: 'Medicines & Stock',
       inventorySubtitle: 'Check daily doses, pill look, and tablets left.',
       activeMedsBadge: (n) => `${n} ACTIVE MEDS`,
@@ -411,6 +605,22 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       presetFever: 'Sample 2: Fever Rx',
       presetCardiacSummary: '3 items parsed • BP & Lipid maintenance schedule',
       presetFeverSummary: '3 items parsed • 5-day antipyretic & gastro-protection',
+      closeScanner: 'Close scanner',
+      removeItemAria: (name) => `Remove ${name}`,
+      medNamePlaceholder: 'Medication name',
+      dosagePlaceholder: 'Dosage (e.g. 1 Tablet)',
+      timingPlaceholder: 'Timing (e.g. Morning • After Breakfast)',
+      applySchedule: 'Apply to Patient Schedule',
+      appliedSchedule: 'Applied to Patient Schedule',
+      extractedCount: (count, source) => `${count} medications extracted (${source})`,
+      timePicker: {
+        set: 'Set',
+        done: 'Done',
+        hour: 'Hour',
+        min: 'Min',
+        period: 'Period',
+        ariaLabel: 'Select scheduled time',
+      },
     },
     medText: {
       dosage: {
@@ -444,7 +654,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'Morning Cap. Pan-D marked TAKEN (verbal + button confirmed).';
         case 'init_low_stock':
-          return 'Inventory check: Tablet Telma 40mg has 3 tablets left (LOW STOCK threshold <= 5).';
+          return 'Inventory check: Tablet Telma 40mg has 3 tablets left (LOW STOCK threshold <= 3).';
         case 'init_due':
           return 'Afternoon Tablet Dolo 650mg window opened for PAT-8841-IN.';
         case 'miss_on':
@@ -462,7 +672,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'med_undo':
           return `Undid action for ${p.name}.`;
         case 'emergency_sent':
-          return 'EMERGENCY: Elder tapped "FEEL DIZZY / ALERT FAMILY". Immediate alert queued.';
+          return 'EMERGENCY: Elder tapped "FEEL UNWELL / ALERT FAMILY". Immediate alert queued.';
         case 'emergency_cancelled':
           return 'Emergency alert cancelled by elder.';
         case 'preset_loaded':
@@ -472,7 +682,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'scan_cleared':
           return 'Cleared scanned prescription preview.';
         case 'refill_added':
-          return `Caregiver logged +15 refill for ${p.name} (${p.stock} tabs in stock).`;
+          return `Caregiver logged +10 refill for ${p.name} (${p.stock} tabs in stock).`;
         case 'demo_reset':
           return 'Demo schedule reset to initial baseline.';
         case 'schedule_cleared':
@@ -497,6 +707,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       undo: 'वापस लें',
       dismiss: 'बंद करें',
     },
+    modeSelector: {
+      subtitle: 'आगे बढ़ने के लिए अपना मोड चुनें',
+      elderTitle: 'बुज़ुर्ग मोड',
+      elderDesc: 'इस फ़ोन को जोड़ने के लिए 6-अंकीय पेयरिंग कोड दर्ज करें।',
+      caretakerTitle: 'देखभालकर्ता मोड',
+      caretakerDesc: 'दवाइयां प्रबंधित करने और पेयरिंग कोड बनाने के लिए साइन इन करें।',
+    },
     navbar: {
       elderView: 'बुज़ुर्ग स्क्रीन',
       caregiverConsole: 'केयरगिवर कंसोल',
@@ -507,6 +724,12 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       enableAlerts: 'अलर्ट चालू करें',
       alertsOn: 'अलर्ट चालू',
       alertsBlocked: 'अलर्ट बंद हैं',
+      testSound: 'आवाज़ जांचें',
+      testSoundAria: 'ध्वनि और अलर्ट जांचें (आने वाली, समय पर, ली गई)',
+      testSoundPlaying: (kind) => `टेस्ट अलर्ट ध्वनि बज रही है: ${kind}`,
+      demoTimeLock: 'डेमो समय लॉक:',
+      on: 'चालू',
+      off: 'बंद',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'डार्क',
@@ -611,6 +834,19 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       previewDoseBadge: 'प्रीव्यू मोड',
       exitPreview: 'प्रीव्यू बंद करें',
       listeningActiveHint: 'सुन रहा है… सवाल पूछें या "दवा ले ली" बोलें',
+      stopAlarm: 'अलार्म बंद करें',
+      offlineMode: 'ऑफ़लाइन मोड',
+      syncingWithCaregiver: 'केयरगिवर से सिंक हो रहा है…',
+      pairedAndLive: 'जुड़ा हुआ व लाइव',
+      unpairDevice: 'डिवाइस हटाएं',
+      slotPopped: (slot) => `स्लॉट #${slot}: निकाली गई`,
+      slotNextDose: (slot) => `स्लॉट #${slot}: अगली खुराक`,
+      slotSealed: (slot) => `स्लॉट #${slot}: सीलबंद`,
+      stripGridAria: (name, left, total) =>
+        `${name}: सक्रिय पत्ते में ${total} में से ${left} गोलियां बची हैं`,
+      checkingSchedule: 'आपकी लाइव दवा सूची जांची जा रही है',
+      sourceGemini: 'शेड्यूल-आधारित AI',
+      sourceLocal: 'लोकल शेड्यूल इंजन',
     },
     caregiver: {
       monitoredPatient: 'मरीज़ का विवरण',
@@ -622,6 +858,70 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       caretakerPhoneLabel: 'देखभालकर्ता का फ़ोन',
       saveProfile: 'विवरण सहेजें',
       profileSaved: 'सहेजा गया',
+      tabs: {
+        ariaLabel: 'केयरगिवर अनुभाग',
+        overview: 'सारांश',
+        medications: 'दवाइयां',
+        patient: 'मरीज़ और पेयरिंग',
+        logs: 'गतिविधि लॉग',
+      },
+      mediBoxLocationLabel: 'दवा बॉक्स स्थान',
+      mediBoxPlaceholder: 'जैसे: रसोई की ऊपरी शेल्फ़',
+      updateLocation: 'स्थान अपडेट करें',
+      saved: 'सहेजा गया',
+      todaysAdherence: 'आज का पालन',
+      dosesTakenToday: (taken, total) => `आज ${total} में से ${taken} खुराक ली गईं`,
+      viewDueMissed: 'बाकी और छूटी खुराक देखें',
+      refillNeededSoon: 'जल्द रीफिल ज़रूरी',
+      allStockHealthy: 'सभी स्टॉक पर्याप्त हैं',
+      quickActions: 'त्वरित कार्य',
+      addMedication: 'दवा जोड़ें',
+      scanRxShort: 'पर्चा स्कैन',
+      scanRxFull: 'पर्चा स्कैन करें (Rx)',
+      dosesNeedingAttention: 'ध्यान देने योग्य खुराक',
+      seeAll: 'सभी देखें',
+      allOnTrack: 'सभी निर्धारित खुराक समय पर हैं।',
+      lowStockRefills: 'कम स्टॉक और रीफिल',
+      noLowStock: 'किसी दवा का स्टॉक कम नहीं है।',
+      edit: 'संपादित करें',
+      editAria: (name) => `${name} संपादित करें`,
+      deleteAria: (name) => `${name} हटाएं`,
+      confirm: 'पुष्टि करें',
+      cancel: 'रद्द करें',
+      clearLogs: 'लॉग साफ़ करें',
+      editModalTitle: 'दवा संपादित करें',
+      addModalTitle: 'दवा जोड़ें',
+      closeModal: 'मॉडल बंद करें',
+      saveChanges: 'बदलाव सहेजें',
+      medNameField: 'दवा का नाम',
+      medNamePlaceholder: 'जैसे: Metformin',
+      dosageField: 'खुराक',
+      dosagePlaceholder: 'जैसे: 500mg · 1 गोली',
+      scheduledTimeField: 'निर्धारित समय',
+      mealTimingField: 'भोजन का समय',
+      mealTimingPlaceholder: 'जैसे: नाश्ते के बाद',
+      stockField: 'स्टॉक में गोलियां',
+      purposePlaceholder: 'जैसे: ब्लड प्रेशर नियंत्रित करती है',
+      foodSafetyPlaceholder: 'जैसे: नाश्ते के बाद पानी के साथ लें',
+      dangerZoneTitle: 'समय-सारणी प्रबंधन और सावधानी क्षेत्र',
+      dangerZoneBody:
+        'रीसेट करने से डिफ़ॉल्ट नमूना दवा सूची लोड होती है। साफ़ करने से सभी दवाइयां हट जाती हैं।',
+      confirmClearAll: 'सब हटाने की पुष्टि करें',
+      clearSchedule: 'समय-सारणी',
+      pairing: {
+        title: 'बुज़ुर्ग डिवाइस जोड़ें',
+        subtitle: 'बुज़ुर्ग के फ़ोन के लिए 6-अंकीय कोड बनाएं (15 मिनट मान्य)।',
+        generateButton: 'वन-टाइम कोड बनाएं',
+        copy: 'कॉपी करें',
+        copied: 'कॉपी हुआ',
+        copyAria: 'पेयरिंग कोड कॉपी करें',
+        copiedAria: 'पेयरिंग कोड कॉपी हो गया',
+        pairedDevicesTitle: (n) => `जुड़े हुए बुज़ुर्ग डिवाइस (${n})`,
+        pairedDate: (date) => `जुड़ा: ${date}`,
+        revoke: 'हटाएं',
+        revoking: 'हटाया जा रहा है…',
+        generatedAnnouncement: (code) => `पेयरिंग कोड ${code} बनाया गया`,
+      },
       inventoryTitle: 'दवा की नियमितता और स्टॉक स्थिति',
       inventorySubtitle: 'लाइव डोज़ लॉकआउट, दवा की पहचान और बची हुई गोलियां।',
       activeMedsBadge: (n) => `${n} सक्रिय दवाएं`,
@@ -679,6 +979,22 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       presetFever: 'सैंपल 2: बुख़ार का पर्चा',
       presetCardiacSummary: '3 दवाएं मिलीं • बीपी और कोलेस्ट्रॉल की नियमित समय-सारणी',
       presetFeverSummary: '3 दवाएं मिलीं • 5 दिन की बुख़ार और गैस सुरक्षा खुराक',
+      closeScanner: 'स्कैनर बंद करें',
+      removeItemAria: (name) => `${name} हटाएं`,
+      medNamePlaceholder: 'दवा का नाम',
+      dosagePlaceholder: 'खुराक (जैसे: 1 गोली)',
+      timingPlaceholder: 'समय (जैसे: सुबह • नाश्ते के बाद)',
+      applySchedule: 'मरीज़ की सूची में जोड़ें',
+      appliedSchedule: 'मरीज़ की सूची में जोड़ा गया',
+      extractedCount: (count, source) => `${count} दवाएं निकाली गईं (${source})`,
+      timePicker: {
+        set: 'चुनें',
+        done: 'हो गया',
+        hour: 'घंटा',
+        min: 'मिनट',
+        period: 'समय',
+        ariaLabel: 'निर्धारित समय चुनें',
+      },
     },
     medText: {
       dosage: {
@@ -712,7 +1028,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'सुबह की Cap. Pan-D ली गई के रूप में दर्ज हुई (बोलकर + बटन द्वारा पुष्टि)।';
         case 'init_low_stock':
-          return 'स्टॉक जांच: Tablet Telma 40mg की केवल 3 गोलियां बची हैं (सीमा <= 5)।';
+          return 'स्टॉक जांच: Tablet Telma 40mg की केवल 3 गोलियां बची हैं (सीमा <= 3)।';
         case 'init_due':
           return 'PAT-8841-IN के लिए दोपहर की Tablet Dolo 650mg का समय शुरू हुआ।';
         case 'miss_on':
@@ -740,7 +1056,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'scan_cleared':
           return 'स्कैन किए गए पर्चे का प्रीव्यू हटाया गया।';
         case 'refill_added':
-          return `केयरगिवर ने ${p.name} में +15 गोलियां जोड़ीं (कुल ${p.stock} बचीं)।`;
+          return `केयरगिवर ने ${p.name} में +10 गोलियां जोड़ीं (कुल ${p.stock} बचीं)।`;
         case 'demo_reset':
           return 'डेमो समय-सारणी को शुरुआती स्थिति में रीसेट किया गया।';
         case 'schedule_cleared':
@@ -765,6 +1081,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       undo: 'मागे घ्या',
       dismiss: 'बंद करा',
     },
+    modeSelector: {
+      subtitle: 'पुढे जाण्यासाठी तुमचा मोड निवडा',
+      elderTitle: 'ज्येष्ठ मोड',
+      elderDesc: 'हा फोन जोडण्यासाठी 6-अंकी पेअरिंग कोड प्रविष्ट करा.',
+      caretakerTitle: 'काळजीवाहक मोड',
+      caretakerDesc: 'औषधे व्यवस्थापित करण्यासाठी आणि पेअरिंग कोड तयार करण्यासाठी साइन इन करा.',
+    },
     navbar: {
       elderView: 'ज्येष्ठ स्क्रीन',
       caregiverConsole: 'काळजीवाहक कंसोल',
@@ -775,6 +1098,12 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       enableAlerts: 'अॅलर्ट सुरू करा',
       alertsOn: 'अॅलर्ट सुरू',
       alertsBlocked: 'अॅलर्ट बंद आहेत',
+      testSound: 'आवाज तपासा',
+      testSoundAria: 'आवाज आणि अलर्ट तपासा (पुढील, वेळ झाली, घेतले)',
+      testSoundPlaying: (kind) => `चाचणी अलर्ट आवाज वाजत आहे: ${kind}`,
+      demoTimeLock: 'डेमो वेळ लॉक:',
+      on: 'सुरू',
+      off: 'बंद',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'डार्क',
@@ -879,6 +1208,19 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       previewDoseBadge: 'प्रीव्ह्यू मोड',
       exitPreview: 'प्रीव्ह्यू बंद करा',
       listeningActiveHint: 'ऐकत आहे… प्रश्न विचारा किंवा "घेतली" म्हणा',
+      stopAlarm: 'अलार्म थांबवा',
+      offlineMode: 'ऑफलाइन मोड',
+      syncingWithCaregiver: 'काळजीवाहकाशी सिंक होत आहे…',
+      pairedAndLive: 'जोडलेले आणि थेट',
+      unpairDevice: 'डिव्हाइस वेगळे करा',
+      slotPopped: (slot) => `स्लॉट #${slot}: घेतलेली`,
+      slotNextDose: (slot) => `स्लॉट #${slot}: पुढील डोस`,
+      slotSealed: (slot) => `स्लॉट #${slot}: सीलबंद`,
+      stripGridAria: (name, left, total) =>
+        `${name}: सक्रिय पत्त्यामध्ये ${total} पैकी ${left} गोळ्या शिल्लक आहेत`,
+      checkingSchedule: 'तुमचे थेट वेळापत्रक तपासत आहे',
+      sourceGemini: 'वेळापत्रक-आधारित AI',
+      sourceLocal: 'लोकल वेळापत्रक इंजिन',
     },
     caregiver: {
       monitoredPatient: 'रुग्णाची माहिती',
@@ -890,6 +1232,70 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       caretakerPhoneLabel: 'काळजीवाहकाचा फोन',
       saveProfile: 'माहिती जतन करा',
       profileSaved: 'जतन केले',
+      tabs: {
+        ariaLabel: 'काळजीवाहक विभाग',
+        overview: 'सारांश',
+        medications: 'औषधे',
+        patient: 'रुग्ण आणि पेअरिंग',
+        logs: 'नोंदीचा लॉग',
+      },
+      mediBoxLocationLabel: 'औषध बॉक्स जागा',
+      mediBoxPlaceholder: 'उदा. स्वयंपाकघरातील वरची शेल्फ',
+      updateLocation: 'जागा अपडेट करा',
+      saved: 'जतन केले',
+      todaysAdherence: 'आजचे पालन',
+      dosesTakenToday: (taken, total) => `आज ${total} पैकी ${taken} डोस घेतले`,
+      viewDueMissed: 'राहिलेले व चुकलेले डोस पहा',
+      refillNeededSoon: 'लवकरच रीफिल आवश्यक',
+      allStockHealthy: 'सर्व साठा पुरेसा आहे',
+      quickActions: 'झटपट कृती',
+      addMedication: 'औषध जोडा',
+      scanRxShort: 'पर्चा स्कॅन',
+      scanRxFull: 'प्रिस्क्रिप्शन स्कॅन करा (Rx)',
+      dosesNeedingAttention: 'लक्ष देण्याची गरज असलेले डोस',
+      seeAll: 'सर्व पहा',
+      allOnTrack: 'सर्व नियोजित डोस वेळेवर आहेत.',
+      lowStockRefills: 'कमी साठा आणि रीफिल',
+      noLowStock: 'कोणत्याही औषधाचा साठा कमी नाही.',
+      edit: 'संपादित करा',
+      editAria: (name) => `${name} संपादित करा`,
+      deleteAria: (name) => `${name} हटवा`,
+      confirm: 'खात्री करा',
+      cancel: 'रद्द करा',
+      clearLogs: 'लॉग साफ करा',
+      editModalTitle: 'औषध संपादित करा',
+      addModalTitle: 'औषध जोडा',
+      closeModal: 'मॉडेल बंद करा',
+      saveChanges: 'बदल जतन करा',
+      medNameField: 'औषधाचे नाव',
+      medNamePlaceholder: 'उदा. Metformin',
+      dosageField: 'मात्रा',
+      dosagePlaceholder: 'उदा. 500mg · 1 गोळी',
+      scheduledTimeField: 'नियोजित वेळ',
+      mealTimingField: 'जेवणाची वेळ',
+      mealTimingPlaceholder: 'उदा. नाश्त्यानंतर',
+      stockField: 'साठ्यातील गोळ्या',
+      purposePlaceholder: 'उदा. रक्तदाब नियंत्रित ठेवते',
+      foodSafetyPlaceholder: 'उदा. नाश्त्यानंतर पाण्यासोबत घ्या',
+      dangerZoneTitle: 'वेळापत्रक व्यवस्थापन आणि धोका क्षेत्र',
+      dangerZoneBody:
+        'रीसेट केल्यास नमुना औषध वेळापत्रक लोड होते. साफ केल्यास सर्व औषधे काढली जातात.',
+      confirmClearAll: 'सर्व काढण्याची खात्री करा',
+      clearSchedule: 'वेळापत्रक',
+      pairing: {
+        title: 'ज्येष्ठ डिव्हाइस जोडा',
+        subtitle: 'ज्येष्ठांच्या फोनसाठी 6-अंकी कोड तयार करा (15 मिनिटे वैध).',
+        generateButton: 'वन-टाइम कोड तयार करा',
+        copy: 'कॉपी करा',
+        copied: 'कॉपी झाले',
+        copyAria: 'पेअरिंग कोड कॉपी करा',
+        copiedAria: 'पेअरिंग कोड कॉपी झाला',
+        pairedDevicesTitle: (n) => `जोडलेली ज्येष्ठ डिव्हाइसेस (${n})`,
+        pairedDate: (date) => `जोडले: ${date}`,
+        revoke: 'काढा',
+        revoking: 'काढत आहे…',
+        generatedAnnouncement: (code) => `पेअरिंग कोड ${code} तयार झाला`,
+      },
       inventoryTitle: 'थेट औषध पालन आणि साठा तपशील',
       inventorySubtitle: 'औषधांचे लॉकआउट, गोळीची ओळख आणि शिल्लक साठा.',
       activeMedsBadge: (n) => `${n} सक्रिय औषधे`,
@@ -947,6 +1353,22 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       presetFever: 'नमुना 2: तापाचे Rx',
       presetCardiacSummary: '3 औषधे मिळाली • बीपी व कोलेस्ट्रॉल नियमित वेळापत्रक',
       presetFeverSummary: '3 औषधे मिळाली • 5 दिवसांचे ताप आणि पोटाचे औषध',
+      closeScanner: 'स्कॅनर बंद करा',
+      removeItemAria: (name) => `${name} काढा`,
+      medNamePlaceholder: 'औषधाचे नाव',
+      dosagePlaceholder: 'मात्रा (उदा. 1 गोळी)',
+      timingPlaceholder: 'वेळ (उदा. सकाळी • नाश्त्यानंतर)',
+      applySchedule: 'रुग्णाच्या वेळापत्रकात जोडा',
+      appliedSchedule: 'रुग्णाच्या वेळापत्रकात जोडले',
+      extractedCount: (count, source) => `${count} औषधे काढली (${source})`,
+      timePicker: {
+        set: 'निवडा',
+        done: 'झाले',
+        hour: 'तास',
+        min: 'मिनिट',
+        period: 'वेळ',
+        ariaLabel: 'नियोजित वेळ निवडा',
+      },
     },
     medText: {
       dosage: {
@@ -980,7 +1402,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'सकाळची Cap. Pan-D घेतली म्हणून नोंदवली (बोलून + बटणाद्वारे खात्री).';
         case 'init_low_stock':
-          return 'साठा तपासणी: Tablet Telma 40mg च्या फक्त 3 गोळ्या शिल्लक आहेत (मर्यादा <= 5).';
+          return 'साठा तपासणी: Tablet Telma 40mg च्या फक्त 3 गोळ्या शिल्लक आहेत (मर्यादा <= 3).';
         case 'init_due':
           return 'PAT-8841-IN साठी दुपारच्या Tablet Dolo 650mg ची वेळ सुरू झाली.';
         case 'miss_on':
@@ -1008,7 +1430,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'scan_cleared':
           return 'स्कॅन केलेले प्रिस्क्रिप्शन काढून टाकले.';
         case 'refill_added':
-          return `काळजीवाहकाने ${p.name} मध्ये +15 गोळ्या भरल्या (एकूण ${p.stock} शिल्लक).`;
+          return `काळजीवाहकाने ${p.name} मध्ये +10 गोळ्या भरल्या (एकूण ${p.stock} शिल्लक).`;
         case 'demo_reset':
           return 'डेमो वेळापत्रक मूळ स्थितीवर आणले.';
         case 'schedule_cleared':
@@ -1033,6 +1455,13 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       undo: 'திரும்பப் பெறு',
       dismiss: 'மூடு',
     },
+    modeSelector: {
+      subtitle: 'தொடர உங்கள் நிலையைத் தேர்ந்தெடுக்கவும்',
+      elderTitle: 'முதியோர் நிலை',
+      elderDesc: 'இந்தத் தொலைபேசியை இணைக்க 6 இலக்க இணைப்புக் குறியீட்டை உள்ளிடவும்.',
+      caretakerTitle: 'பராமரிப்பாளர் நிலை',
+      caretakerDesc: 'மருந்துகளை நிர்வகிக்கவும் இணைப்புக் குறியீடுகளை உருவாக்கவும் உள்நுழையவும்.',
+    },
     navbar: {
       elderView: 'முதியோர் திரை',
       caregiverConsole: 'பராமரிப்பாளர் பக்கம்',
@@ -1043,6 +1472,12 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       enableAlerts: 'அலர்ட் இயக்கு',
       alertsOn: 'அலர்ட் இயக்கம்',
       alertsBlocked: 'அலர்ட் முடக்கம்',
+      testSound: 'ஒலி சோதனை',
+      testSoundAria: 'ஒலி மற்றும் எச்சரிக்கை சோதனை (அடுத்தது, நேரம், எடுத்தது)',
+      testSoundPlaying: (kind) => `சோதனை எச்சரிக்கை ஒலி இயக்கப்படுகிறது: ${kind}`,
+      demoTimeLock: 'டெமோ நேரப் பூட்டு:',
+      on: 'ஆன்',
+      off: 'ஆஃப்',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'இருள்',
@@ -1147,6 +1582,19 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       previewDoseBadge: 'முன்னோட்ட நிலை',
       exitPreview: 'முன்னோட்டத்தை மூடு',
       listeningActiveHint: 'கேட்கிறது… கேள்வி கேட்கவும் அல்லது "எடுத்துக்கொண்டேன்" கூறவும்',
+      stopAlarm: 'அலாரத்தை நிறுத்து',
+      offlineMode: 'ஆஃப்லைன் நிலை',
+      syncingWithCaregiver: 'பராமரிப்பாளருடன் ஒத்திசைக்கிறது…',
+      pairedAndLive: 'இணைக்கப்பட்டது & நேரலை',
+      unpairDevice: 'சாதனத்தை துண்டி',
+      slotPopped: (slot) => `இடம் #${slot}: எடுக்கப்பட்டது`,
+      slotNextDose: (slot) => `இடம் #${slot}: அடுத்த மாத்திரை`,
+      slotSealed: (slot) => `இடம் #${slot}: மூடியுள்ளது`,
+      stripGridAria: (name, left, total) =>
+        `${name}: செயலில் உள்ள அட்டையில் ${total}-இல் ${left} மாத்திரைகள் மீதமுள்ளன`,
+      checkingSchedule: 'உங்கள் நேரடி அட்டவணையைச் சரிபார்க்கிறது',
+      sourceGemini: 'அட்டவணை சார்ந்த AI',
+      sourceLocal: 'உள்ளூர் அட்டவணை இயந்திரம்',
     },
     caregiver: {
       monitoredPatient: 'நோயாளி விவரம்',
@@ -1158,6 +1606,70 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       caretakerPhoneLabel: 'பராமரிப்பாளர் தொலைபேசி',
       saveProfile: 'விவரங்களைச் சேமி',
       profileSaved: 'சேமிக்கப்பட்டது',
+      tabs: {
+        ariaLabel: 'பராமரிப்பாளர் பிரிவுகள்',
+        overview: 'சுருக்கம்',
+        medications: 'மாத்திரைகள்',
+        patient: 'நோயாளி & இணைப்பு',
+        logs: 'செயல் பதிவுகள்',
+      },
+      mediBoxLocationLabel: 'மாத்திரை பெட்டி இடம்',
+      mediBoxPlaceholder: 'எ.கா: சமையலறை மேல் அலமாரி',
+      updateLocation: 'இடத்தை மாற்று',
+      saved: 'சேமிக்கப்பட்டது',
+      todaysAdherence: 'இன்றைய செயல்பாடு',
+      dosesTakenToday: (taken, total) => `இன்று ${total}-இல் ${taken} மாத்திரைகள் எடுக்கப்பட்டன`,
+      viewDueMissed: 'நிலுவை & தவறியவற்றை காண்க',
+      refillNeededSoon: 'விரைவில் நிரப்ப வேண்டும்',
+      allStockHealthy: 'கையிருப்பு போதுமானது',
+      quickActions: 'விரைவு செயல்கள்',
+      addMedication: 'மாத்திரை சேர்',
+      scanRxShort: 'சீட்டு ஸ்கேன்',
+      scanRxFull: 'மருந்துச்சீட்டை ஸ்கேன் செய் (Rx)',
+      dosesNeedingAttention: 'கவனம் தேவைப்படும் மாத்திரைகள்',
+      seeAll: 'அனைத்தையும் காட்டு',
+      allOnTrack: 'அனைத்து மாத்திரைகளும் சரியான நேரத்தில் உள்ளன.',
+      lowStockRefills: 'குறைந்த கையிருப்பு & நிரப்புதல்',
+      noLowStock: 'எந்த மாத்திரையும் குறைவாக இல்லை.',
+      edit: 'திருத்து',
+      editAria: (name) => `${name} திருத்து`,
+      deleteAria: (name) => `${name} நீக்கு`,
+      confirm: 'உறுதிப்படுத்து',
+      cancel: 'ரத்து செய்',
+      clearLogs: 'பதிவுகளை அழி',
+      editModalTitle: 'மாத்திரை திருத்து',
+      addModalTitle: 'மாத்திரை சேர்',
+      closeModal: 'சாளரத்தை மூடு',
+      saveChanges: 'மாற்றங்களைச் சேமி',
+      medNameField: 'மருந்தின் பெயர்',
+      medNamePlaceholder: 'எ.கா: Metformin',
+      dosageField: 'அளவு',
+      dosagePlaceholder: 'எ.கா: 500mg · 1 மாத்திரை',
+      scheduledTimeField: 'திட்டமிட்ட நேரம்',
+      mealTimingField: 'உணவு நேரம்',
+      mealTimingPlaceholder: 'எ.கா: காலை உணவுக்குப் பிறகு',
+      stockField: 'கையிருப்பு மாத்திரைகள்',
+      purposePlaceholder: 'எ.கா: இரத்த அழுத்தத்தைக் கட்டுப்படுத்தும்',
+      foodSafetyPlaceholder: 'எ.கா: காலை உணவுக்குப் பிறகு தண்ணீருடன் எடுக்கவும்',
+      dangerZoneTitle: 'அட்டவணை மேலாண்மை & அபாயப் பகுதி',
+      dangerZoneBody:
+        'மீட்டமைப்பது மாதிரி மாத்திரை அட்டவணையை ஏற்றும். அழிப்பது அனைத்து மாத்திரைகளையும் நீக்கும்.',
+      confirmClearAll: 'அனைத்தையும் அழிக்க உறுதிப்படுத்து',
+      clearSchedule: 'அட்டவணை',
+      pairing: {
+        title: 'முதியோர் சாதனத்தை இணை',
+        subtitle: 'முதியோர் தொலைபேசிக்கான 6 இலக்கக் குறியீட்டை உருவாக்கு (15 நிமிடம் செல்லும்).',
+        generateButton: 'ஒருமுறை குறியீடு உருவாக்கு',
+        copy: 'நகலெடு',
+        copied: 'நகலெடுக்கப்பட்டது',
+        copyAria: 'இணைப்புக் குறியீட்டை நகலெடு',
+        copiedAria: 'இணைப்புக் குறியீடு நகலெடுக்கப்பட்டது',
+        pairedDevicesTitle: (n) => `இணைக்கப்பட்ட முதியோர் சாதனங்கள் (${n})`,
+        pairedDate: (date) => `இணைக்கப்பட்டது ${date}`,
+        revoke: 'நீக்கு',
+        revoking: 'நீக்குகிறது…',
+        generatedAnnouncement: (code) => `இணைப்புக் குறியீடு ${code} உருவாக்கப்பட்டது`,
+      },
       inventoryTitle: 'நேரடி மாத்திரை கண்காணிப்பு & கையிருப்பு',
       inventorySubtitle: 'பாதுகாப்பு பூட்டுகள், மாத்திரை அடையாளம் மற்றும் மீதமுள்ள கையிருப்பு.',
       activeMedsBadge: (n) => `${n} செயலில் உள்ளவை`,
@@ -1215,6 +1727,22 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       presetFever: 'மாதிரி 2: காய்ச்சல் மருந்துச்சீட்டு',
       presetCardiacSummary: '3 மாத்திரைகள் • ரத்த அழுத்தம் & கொழுப்பு அட்டவணை',
       presetFeverSummary: '3 மாத்திரைகள் • 5 நாள் காய்ச்சல் மற்றும் வயிற்றுப் பாதுகாப்பு',
+      closeScanner: 'ஸ்கேனரை மூடு',
+      removeItemAria: (name) => `${name} நீக்கு`,
+      medNamePlaceholder: 'மருந்து பெயர்',
+      dosagePlaceholder: 'அளவு (எ.கா: 1 மாத்திரை)',
+      timingPlaceholder: 'நேரம் (எ.கா: காலை • உணவுக்குப் பிறகு)',
+      applySchedule: 'நோயாளி அட்டவணையில் சேர்',
+      appliedSchedule: 'நோயாளி அட்டவணையில் சேர்க்கப்பட்டது',
+      extractedCount: (count, source) => `${count} மாத்திரைகள் எடுக்கப்பட்டன (${source})`,
+      timePicker: {
+        set: 'அமை',
+        done: 'முடிந்தது',
+        hour: 'மணி',
+        min: 'நிமிடம்',
+        period: 'நேரம்',
+        ariaLabel: 'திட்டமிட்ட நேரத்தைத் தேர்ந்தெடுக்கவும்',
+      },
     },
     medText: {
       dosage: {
@@ -1248,7 +1776,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'init_taken':
           return 'காலை Cap. Pan-D எடுக்கப்பட்டதாகப் பதிவானது (குரல் + பொத்தான் உறுதி).';
         case 'init_low_stock':
-          return 'கையிருப்பு ஆய்வு: Tablet Telma 40mg-ல் 3 மாத்திரைகள் மட்டுமே உள்ளன (குறைவு <= 5).';
+          return 'கையிருப்பு ஆய்வு: Tablet Telma 40mg-ல் 3 மாத்திரைகள் மட்டுமே உள்ளன (குறைவு <= 3).';
         case 'init_due':
           return 'PAT-8841-IN-க்கு மதியம் Tablet Dolo 650mg நேரம் தொடங்கியது.';
         case 'miss_on':
@@ -1276,7 +1804,7 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
         case 'scan_cleared':
           return 'ஸ்கேன் செய்யப்பட்ட மருந்துச்சீட்டு முன்னோட்டம் நீக்கப்பட்டது.';
         case 'refill_added':
-          return `பராமரிப்பாளர் ${p.name}-க்கு +15 மாத்திரைகள் சேர்த்தார் (மொத்தம் ${p.stock}).`;
+          return `பராமரிப்பாளர் ${p.name}-க்கு +10 மாத்திரைகள் சேர்த்தார் (மொத்தம் ${p.stock}).`;
         case 'demo_reset':
           return 'டெமோ அட்டவணை ஆரம்ப நிலைக்கு மீட்டமைக்கப்பட்டது.';
         case 'schedule_cleared':

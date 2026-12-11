@@ -32,7 +32,12 @@ import {
 } from '@/lib/syncService';
 import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
-import { computeDynamicMedStatus, formatTime12h } from '@/lib/medStatus';
+import {
+  computeDynamicMedStatus,
+  formatTime12h,
+  parseScheduledMinutes,
+  signedMinutesFromNow,
+} from '@/lib/medStatus';
 import {
   getNotificationPermission,
   notifyAndChime,
@@ -127,6 +132,8 @@ export default function HomePage() {
   }, []);
 
   const testSoundIndexRef = useRef<number>(0);
+  const testSoundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [testSoundNotice, setTestSoundNotice] = useState<string | null>(null);
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [medications, setMedications] = useState<Medication[]>([]);
   const [logs, setLogs] = useState<AdherenceLogEntry[]>([]);
@@ -156,14 +163,23 @@ export default function HomePage() {
   const [nowMs, setNowMs] = useState<number>(0);
 
   const handleTestSoundCycle = useCallback(async () => {
-    await unlockElderAudio();
-    const perm = await requestNotificationPermission();
-    setNotificationPermission(perm);
-
     const cycleOrder: MediWatchAlertType[] = ['UPCOMING_5M', 'DUE', 'TAKEN'];
     const idx = testSoundIndexRef.current % cycleOrder.length;
     testSoundIndexRef.current = idx + 1;
     const alertType = cycleOrder[idx];
+
+    const s = APP_I18N[language];
+    const kindLabel =
+      alertType === 'UPCOMING_5M'
+        ? s.status.UPCOMING
+        : alertType === 'DUE'
+        ? s.status.DUE
+        : s.status.TAKEN;
+    setTestSoundNotice(s.navbar.testSoundPlaying(kindLabel));
+    if (testSoundTimerRef.current) clearTimeout(testSoundTimerRef.current);
+    testSoundTimerRef.current = setTimeout(() => setTestSoundNotice(null), 3000);
+
+    await unlockElderAudio();
 
     const sampleMed: Medication =
       medications.find((m) => m.status === 'DUE' || m.status === 'UPCOMING') ??
@@ -173,7 +189,13 @@ export default function HomePage() {
     if (sampleMed) {
       notifyAndChime(alertType, sampleMed, patientProfile.patientName);
     }
-  }, [medications, patientProfile.patientName]);
+
+    if (getNotificationPermission() === 'default') {
+      void requestNotificationPermission().then((perm) => {
+        setNotificationPermission(perm);
+      });
+    }
+  }, [language, medications, patientProfile.patientName]);
 
   const triggerEscalation = useCallback(
     async (payload: {
@@ -205,47 +227,36 @@ export default function HomePage() {
     [patientProfile.patientId, patientProfile.patientName]
   );
 
-  // Parse "08:00" or "08:00 AM" / "08:00 PM" into minutes since midnight
-  const parseScheduledMinutes = (timeStr: string): number | null => {
-    const trimmed = timeStr.trim();
-    const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
-    if (match24) {
-      const h = parseInt(match24[1], 10);
-      const m = parseInt(match24[2], 10);
-      if (h >= 0 && h < 24 && m >= 0 && m < 60) return h * 60 + m;
-    }
-    const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
-    if (match12) {
-      let h = parseInt(match12[1], 10);
-      const m = parseInt(match12[2], 10);
-      const period = match12[3].toUpperCase();
-      if (h === 12) h = period === 'AM' ? 0 : 12;
-      else if (period === 'PM') h += 12;
-      if (h >= 0 && h < 24 && m >= 0 && m < 60) return h * 60 + m;
-    }
-    return null;
-  };
-
   const audioCtxRef = useRef<AudioContext | null>(null);
   const alarmIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const alarmDelayTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alarmStopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const getOrCreateAudioContext = useCallback((): AudioContext | null => {
-    if (typeof window === 'undefined') return null;
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext })
-        .webkitAudioContext;
-    if (!AudioCtx) return null;
-    if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
-      audioCtxRef.current = new AudioCtx();
-    }
-    if (audioCtxRef.current.state === 'suspended') {
-      void audioCtxRef.current.resume().catch(() => {});
-    }
-    return audioCtxRef.current;
-  }, []);
+  const getOrCreateAudioContext = useCallback(
+    (allowBeforeGesture = false): AudioContext | null => {
+      if (typeof window === 'undefined') return null;
+      const nav = navigator as Navigator & {
+        userActivation?: { hasBeenActive?: boolean };
+      };
+      const gestureActive = Boolean(nav.userActivation?.hasBeenActive);
+      if (!allowBeforeGesture && !gestureActive && audioCtxRef.current?.state !== 'running') {
+        return null;
+      }
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext })
+          .webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtxRef.current || audioCtxRef.current.state === 'closed') {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume().catch(() => {});
+      }
+      return audioCtxRef.current;
+    },
+    []
+  );
 
   const isElderModeActive = appStage === 'elder' && activeView === 'elder';
 
@@ -253,7 +264,7 @@ export default function HomePage() {
   useEffect(() => {
     if (!isElderModeActive) return;
     const unlock = () => {
-      getOrCreateAudioContext();
+      getOrCreateAudioContext(true);
     };
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock, { passive: true });
@@ -308,7 +319,7 @@ export default function HomePage() {
   // Simulated BLE pillbox locator beacon chime via Web Audio API
   const playLocatorChime = useCallback(() => {
     try {
-      const ctx = getOrCreateAudioContext();
+      const ctx = getOrCreateAudioContext(true);
       if (!ctx) return;
       const notes = [1046.5, 1318.5, 1567.98, 1567.98]; // C6 - E6 - G6 - G6
       notes.forEach((freq, idx) => {
@@ -437,15 +448,14 @@ export default function HomePage() {
           med.status !== 'SNOOZED'
         ) {
           const schedMinutes = parseScheduledMinutes(med.scheduledTime);
-          if (
-            schedMinutes !== null &&
-            nowMinutes >= schedMinutes - 5 &&
-            nowMinutes < schedMinutes
-          ) {
-            const upcomingKey = `UPCOMING_5M-${med.id}-${med.scheduledTime}`;
-            if (!firedAlertsRef.current.has(upcomingKey)) {
-              firedAlertsRef.current.add(upcomingKey);
-              notifyAndChime('UPCOMING_5M', med, patientProfile.patientName);
+          if (schedMinutes !== null) {
+            const minutesUntil = signedMinutesFromNow(schedMinutes, nowMinutes);
+            if (minutesUntil > 0 && minutesUntil <= 5) {
+              const upcomingKey = `UPCOMING_5M-${med.id}-${med.scheduledTime}`;
+              if (!firedAlertsRef.current.has(upcomingKey)) {
+                firedAlertsRef.current.add(upcomingKey);
+                notifyAndChime('UPCOMING_5M', med, patientProfile.patientName);
+              }
             }
           }
         }
@@ -462,7 +472,10 @@ export default function HomePage() {
         // 2. Check UPCOMING -> DUE when scheduledTime arrives
         if (med.status === 'UPCOMING') {
           const schedMinutes = parseScheduledMinutes(med.scheduledTime);
-          if (schedMinutes !== null && nowMinutes >= schedMinutes) {
+          if (
+            schedMinutes !== null &&
+            signedMinutesFromNow(schedMinutes, nowMinutes) <= 0
+          ) {
             upcomingToDueIds.push(med.id);
           }
           continue;
@@ -472,7 +485,7 @@ export default function HomePage() {
         if (med.status === 'DUE') {
           const schedMinutes = parseScheduledMinutes(med.scheduledTime);
           if (schedMinutes === null) continue;
-          const overdueMinutes = nowMinutes - schedMinutes;
+          const overdueMinutes = -signedMinutesFromNow(schedMinutes, nowMinutes);
 
           if (
             isElderModeActive &&
@@ -1131,10 +1144,6 @@ export default function HomePage() {
     setTimeout(() => {
       setActivePresetId(preset.id);
       setIsScanning(false);
-      appendLog('preset_loaded', 'info', {
-        label: preset.label,
-        count: preset.medications.length,
-      });
     }, 350);
   };
 
@@ -1144,6 +1153,7 @@ export default function HomePage() {
       syncContext ? `${syncContext.caregiverId}:${syncContext.patientId}` : 'local'
     );
     setMedications(nextMeds);
+    setSnoozeUntilMap({});
     setLastUndo(null);
     setEscalationStatus(null);
     escalatedMedsRef.current.clear();
@@ -1211,6 +1221,7 @@ export default function HomePage() {
       syncContext ? `${syncContext.caregiverId}:${syncContext.patientId}` : 'local'
     );
     setMedications(resetMeds);
+    setSnoozeUntilMap({});
     setActivePresetId(null);
     setUploadedFileName(null);
     setSimulateMiss(false);
@@ -1227,7 +1238,7 @@ export default function HomePage() {
       void replaceMedicationsInSupabase(
         syncContext.caregiverId,
         syncContext.patientId,
-        INITIAL_MEDICATIONS
+        resetMeds
       ).finally(() => setIsSyncing(false));
     }
   };
@@ -1265,6 +1276,7 @@ export default function HomePage() {
 
   const handleClearSchedule = () => {
     setMedications([]);
+    setSnoozeUntilMap({});
     setActivePresetId(null);
     setUploadedFileName(null);
     setLastUndo(null);
@@ -1284,6 +1296,7 @@ export default function HomePage() {
 
   const splashOverlay = showSplash ? (
     <div
+      aria-hidden={splashFading || appStage !== 'loading'}
       className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 transition-opacity duration-700 ease-out ${
         splashFading ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
@@ -1291,13 +1304,13 @@ export default function HomePage() {
       <div className="relative flex items-center justify-center">
         {/* Outer pulsing halo */}
         <span
-          className="absolute h-28 w-28 animate-ping rounded-full bg-[var(--primary)]/15"
+          className="absolute h-28 w-28 animate-ping rounded-full bg-[var(--primary)]/15 motion-reduce:animate-none"
           style={{ animationDuration: '2.2s' }}
           aria-hidden="true"
         />
         {/* Rotating accent ring */}
         <span
-          className="absolute h-24 w-24 animate-spin rounded-full border-2 border-transparent border-t-[var(--primary)] border-r-[var(--primary)]/40"
+          className="absolute h-24 w-24 animate-spin rounded-full border-2 border-transparent border-t-[var(--primary)] border-r-[var(--primary)]/40 motion-reduce:animate-none"
           style={{ animationDuration: '1.4s' }}
           aria-hidden="true"
         />
@@ -1310,11 +1323,20 @@ export default function HomePage() {
       </div>
 
       <div className="mt-6 flex flex-col items-center gap-2 text-center">
-        <h1 className="text-lg font-bold tracking-tight text-[var(--text-87)]">
-          MediWatch
-        </h1>
+        {appStage === 'loading' ? (
+          <h1 className="text-lg font-bold tracking-tight text-[var(--text-87)]">
+            MediWatch
+          </h1>
+        ) : (
+          <p className="text-lg font-bold tracking-tight text-[var(--text-87)]">
+            MediWatch
+          </p>
+        )}
         <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-60)]">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-[var(--primary)]" />
+          <span
+            className="h-2 w-2 animate-pulse rounded-full bg-[var(--primary)] motion-reduce:animate-none"
+            aria-hidden="true"
+          />
           <span>Loading your care workspace…</span>
         </div>
       </div>
@@ -1322,7 +1344,7 @@ export default function HomePage() {
   ) : null;
 
   if (appStage === 'loading') {
-    return splashOverlay;
+    return <main className="min-h-screen">{splashOverlay}</main>;
   }
 
   if (appStage === 'select') {
@@ -1330,6 +1352,8 @@ export default function HomePage() {
       <>
         {splashOverlay}
         <ModeSelector
+          language={language}
+          onChangeLanguage={setLanguage}
           onSelectElder={() => setAppStage('elder_pairing')}
           onSelectCaregiver={() => setAppStage('caregiver_login')}
         />
@@ -1420,6 +1444,12 @@ export default function HomePage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-[var(--bg-canvas)] text-[var(--text-87)] transition-colors duration-200">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-[var(--primary)] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[var(--primary-on-solid)]"
+      >
+        Skip to main content
+      </a>
       <Navbar
         activeView={activeView}
         onChangeView={(nextView) => {
@@ -1443,9 +1473,10 @@ export default function HomePage() {
         notificationPermission={notificationPermission}
         onEnableAlerts={() => void handleEnableAlerts()}
         onTestSound={() => void handleTestSoundCycle()}
+        testSoundNotice={testSoundNotice}
       />
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1">
         {activeView === 'elder' ? (
           <ElderView
             medications={effectiveMedications}

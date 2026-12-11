@@ -55,24 +55,31 @@ function PatientProfileForm({
         >
           {profileSaved ? cg.profileSaved : cg.saveProfile}
         </button>
+        <span role="status" aria-live="polite" className="sr-only">
+          {profileSaved ? cg.profileSaved : ''}
+        </span>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
           {cg.patientNameLabel}
           <input
+            id="patient-name-input"
+            name="patient_name"
             type="text"
             value={draftProfile.patientName}
             onChange={(e) =>
               setDraftProfile((prev) => ({ ...prev, patientName: e.target.value }))
             }
             required
-            className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+            className="min-h-[44px] rounded-xl border border-[var(--border-input)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
           {cg.patientAgeLabel}
           <input
+            id="patient-age-input"
+            name="patient_age"
             type="number"
             min={1}
             max={120}
@@ -81,12 +88,14 @@ function PatientProfileForm({
               setDraftProfile((prev) => ({ ...prev, patientAge: e.target.value }))
             }
             required
-            className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+            className="min-h-[44px] rounded-xl border border-[var(--border-input)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
           {cg.caretakerNameLabel}
           <input
+            id="caretaker-name-input"
+            name="caretaker_name"
             type="text"
             value={draftProfile.caretakerName}
             onChange={(e) =>
@@ -96,12 +105,14 @@ function PatientProfileForm({
               }))
             }
             required
-            className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+            className="min-h-[44px] rounded-xl border border-[var(--border-input)] bg-[var(--bg-sunken)] px-3 text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium text-[var(--text-60)]">
           {cg.caretakerPhoneLabel}
           <input
+            id="caretaker-phone-input"
+            name="caretaker_phone"
             type="tel"
             value={draftProfile.caretakerPhone}
             onChange={(e) =>
@@ -111,7 +122,7 @@ function PatientProfileForm({
               }))
             }
             required
-            className="min-h-[44px] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sunken)] px-3 font-mono text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+            className="min-h-[44px] rounded-xl border border-[var(--border-input)] bg-[var(--bg-sunken)] px-3 font-mono text-sm text-[var(--text-87)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           />
         </label>
       </div>
@@ -128,6 +139,7 @@ export function CaregiverPatientTab({
   onClearSchedule,
 }: CaregiverPatientTabProps) {
   const s = APP_I18N[language];
+  const cg = s.caregiver;
   const [confirmClear, setConfirmClear] = useState(false);
 
   const profileKey = `${patientProfile.patientId}|${patientProfile.patientName}|${patientProfile.patientAge}|${patientProfile.caretakerName}|${patientProfile.caretakerPhone}`;
@@ -135,7 +147,7 @@ export function CaregiverPatientTab({
   return (
     <div className="space-y-6">
       {/* Device Pairing */}
-      <PairingCodeCard patientProfile={patientProfile} />
+      <PairingCodeCard language={language} patientProfile={patientProfile} />
 
       {/* Patient & Caretaker Profile Form */}
       <PatientProfileForm
@@ -153,12 +165,11 @@ export function CaregiverPatientTab({
             aria-hidden="true"
           />
           <h2 className="text-sm font-bold text-[var(--error-ink)]">
-            Schedule Management &amp; Danger Zone
+            {cg.dangerZoneTitle}
           </h2>
         </div>
         <p className="mb-4 text-xs text-[var(--text-60)]">
-          Resetting loads the default sample medication schedule. Clearing removes all
-          medications from the active schedule.
+          {cg.dangerZoneBody}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button
@@ -181,14 +192,14 @@ export function CaregiverPatientTab({
                   className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--error)] px-4 py-2 font-mono text-xs font-bold text-[var(--error-on-solid)] hover:opacity-90"
                 >
                   <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Confirm Clear All
+                  {cg.confirmClearAll}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmClear(false)}
                   className="inline-flex min-h-[44px] cursor-pointer items-center rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
                 >
-                  Cancel
+                  {cg.cancel}
                 </button>
               </div>
             ) : (
@@ -198,7 +209,7 @@ export function CaregiverPatientTab({
                 className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--error)] bg-[var(--error-subtle)] px-4 py-2 font-mono text-xs font-bold text-[var(--error-ink)] transition-opacity hover:opacity-90"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {s.common.clear} Schedule
+                {s.common.clear} {cg.clearSchedule}
               </button>
             ))}
         </div>

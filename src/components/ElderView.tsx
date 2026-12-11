@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -20,8 +20,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { useDialogA11y } from '@/hooks/useDialogA11y';
 import type { VoiceEngine } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, LANGUAGE_OPTIONS, translateMedFields } from '@/lib/i18n';
+import { parseScheduledMinutes, signedMinutesFromNow } from '@/lib/medStatus';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
 import type { PatientProfile } from '@/lib/patientProfile';
 import { parseVoiceIntent } from '@/lib/voiceIntent';
@@ -119,7 +121,6 @@ export function ElderView({
   isOffline,
   isSpeaking,
   isListening,
-  voiceEngine,
   voiceNotice,
   lastTranscript,
   lockoutWarning,
@@ -127,7 +128,6 @@ export function ElderView({
   lastUndo,
   onReadAloud,
   onStopSpeaking,
-  onToggleListen,
   onLocateMedication,
   onSpeakText,
   onStartFreeformListen,
@@ -150,6 +150,7 @@ export function ElderView({
   const t = s.elder;
 
   const [locatorMed, setLocatorMed] = useState<Medication | null>(null);
+  const locatorModalRef = useRef<HTMLDivElement | null>(null);
   const [askSheetOpen, setAskSheetOpen] = useState(false);
   const [isPreviewActive, setIsPreviewActive] = useState(false);
   const [previewUndo, setPreviewUndo] = useState<UndoBannerInfo | null>(null);
@@ -163,17 +164,16 @@ export function ElderView({
     onLocateMedication(med);
   };
 
-  useEffect(() => {
-    if (!locatorMed) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onStopSpeaking();
-        setLocatorMed(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [locatorMed, onStopSpeaking]);
+  const closeLocatorModal = useCallback(() => {
+    onStopSpeaking();
+    setLocatorMed(null);
+  }, [onStopSpeaking]);
+
+  useDialogA11y({
+    open: Boolean(locatorMed),
+    containerRef: locatorModalRef,
+    onClose: closeLocatorModal,
+  });
 
   const currentMed = medications.find((m) =>
     ['DUE', 'OVERDUE', 'SNOOZED', 'MISSED'].includes(m.status)
@@ -199,28 +199,11 @@ export function ElderView({
 
   const scheduledDiff = (() => {
     if (!effectiveMed || !nowMs) return null;
-    const trimmed = effectiveMed.scheduledTime.trim();
-    let schedMinutes: number | null = null;
-    const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
-    if (match24) {
-      const h = parseInt(match24[1], 10);
-      const m = parseInt(match24[2], 10);
-      if (h >= 0 && h < 24 && m >= 0 && m < 60) schedMinutes = h * 60 + m;
-    } else {
-      const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
-      if (match12) {
-        let h = parseInt(match12[1], 10);
-        const m = parseInt(match12[2], 10);
-        const period = match12[3].toUpperCase();
-        if (h === 12) h = period === 'AM' ? 0 : 12;
-        else if (period === 'PM') h += 12;
-        if (h >= 0 && h < 24 && m >= 0 && m < 60) schedMinutes = h * 60 + m;
-      }
-    }
+    const schedMinutes = parseScheduledMinutes(effectiveMed.scheduledTime);
     if (schedMinutes === null) return null;
     const now = new Date(nowMs);
     const nowMinutes = now.getHours() * 60 + now.getMinutes();
-    return schedMinutes - nowMinutes;
+    return signedMinutesFromNow(schedMinutes, nowMinutes);
   })();
 
   const isEarlyLocked =
@@ -330,7 +313,7 @@ export function ElderView({
       {patientProfile.caretakerPhone && (
         <a
           href={`tel:${patientProfile.caretakerPhone.replace(/[^+\d]/g, '')}`}
-          className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[var(--jeans)] bg-[var(--jeans-subtle)] px-5 py-3.5 text-base font-bold tracking-wide text-[var(--jeans-ink)] transition-colors duration-200 hover:bg-[var(--jeans)] hover:text-white"
+          className="flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[var(--jeans)] bg-[var(--jeans-subtle)] px-5 py-3.5 text-base font-bold tracking-wide text-[var(--jeans-ink)] transition-colors duration-200 hover:bg-[var(--jeans-hover)] hover:text-white"
         >
           <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" />
           <span>
@@ -420,56 +403,58 @@ export function ElderView({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  disabled={!locked}
-                  onClick={() => locked && onLockedDoseAttempt(med)}
-                  className={`inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-mono text-xs font-semibold ${
-                    locked
-                      ? 'cursor-pointer bg-[var(--jeans-subtle)] text-[var(--jeans-ink)] hover:bg-[var(--jeans-strong)]'
-                      : 'cursor-default bg-[var(--bg-elevated)] text-[var(--text-60)]'
-                  }`}
-                >
-                  {locked && <Lock className="h-3 w-3" aria-hidden="true" />}
-                  {locked
-                    ? s.status.LOCKED
-                    : (() => {
-                        if (!nowMs) return s.status.UPCOMING;
-                        const m = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(
-                          med.scheduledTime.trim()
-                        );
-                        if (!m) return s.status.UPCOMING;
-                        let h = parseInt(m[1], 10);
-                        const min = parseInt(m[2], 10);
-                        if (m[3]) {
-                          const p = m[3].toUpperCase();
-                          if (h === 12) h = p === 'AM' ? 0 : 12;
-                          else if (p === 'PM') h += 12;
-                        }
-                        const d = new Date(nowMs);
-                        const target = new Date(
-                          d.getFullYear(),
-                          d.getMonth(),
-                          d.getDate(),
-                          h,
-                          min,
-                          0
-                        ).getTime();
-                        const diffSec = Math.max(
-                          0,
-                          Math.ceil((target - nowMs) / 1000)
-                        );
-                        if (diffSec === 0) return s.status.DUE;
-                        const hrs = Math.floor(diffSec / 3600);
-                        const mins = Math.floor((diffSec % 3600) / 60);
-                        const secs = diffSec % 60;
-                        if (hrs > 0) return `${s.status.UPCOMING} · ${hrs}h ${mins}m`;
-                        return `${s.status.UPCOMING} · ${String(mins).padStart(
-                          2,
-                          '0'
-                        )}:${String(secs).padStart(2, '0')}`;
-                      })()}
-                </button>
+                {locked ? (
+                  <button
+                    type="button"
+                    onClick={() => onLockedDoseAttempt(med)}
+                    className="inline-flex min-h-[44px] shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] px-3 py-2 font-mono text-xs font-semibold text-[var(--jeans-ink)] hover:bg-[var(--jeans-strong)]"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    {s.status.LOCKED}
+                  </button>
+                ) : (
+                  <span className="inline-flex min-h-[32px] shrink-0 items-center rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1 font-mono text-xs font-semibold text-[var(--text-60)]">
+                    {(() => {
+                      if (!nowMs) return s.status.UPCOMING;
+                      const m = /^(\d{1,2}):(\d{2})(?:\s*(AM|PM))?$/i.exec(
+                        med.scheduledTime.trim()
+                      );
+                      if (!m) return s.status.UPCOMING;
+                      let h = parseInt(m[1], 10);
+                      const min = parseInt(m[2], 10);
+                      if (m[3]) {
+                        const p = m[3].toUpperCase();
+                        if (h === 12) h = p === 'AM' ? 0 : 12;
+                        else if (p === 'PM') h += 12;
+                      }
+                      const d = new Date(nowMs);
+                      let target = new Date(
+                        d.getFullYear(),
+                        d.getMonth(),
+                        d.getDate(),
+                        h,
+                        min,
+                        0
+                      ).getTime();
+                      if (target - nowMs < -12 * 3600 * 1000) {
+                        target += 24 * 3600 * 1000;
+                      }
+                      const diffSec = Math.max(
+                        0,
+                        Math.ceil((target - nowMs) / 1000)
+                      );
+                      if (diffSec === 0) return s.status.DUE;
+                      const hrs = Math.floor(diffSec / 3600);
+                      const mins = Math.floor((diffSec % 3600) / 60);
+                      const secs = diffSec % 60;
+                      if (hrs > 0) return `${s.status.UPCOMING} · ${hrs}h ${mins}m`;
+                      return `${s.status.UPCOMING} · ${String(mins).padStart(
+                        2,
+                        '0'
+                      )}:${String(secs).padStart(2, '0')}`;
+                    })()}
+                  </span>
+                )}
               </li>
             );
           })}
@@ -535,9 +520,9 @@ export function ElderView({
               type="button"
               onClick={() => onChangeLanguage(opt.code)}
               aria-pressed={language === opt.code}
-              className={`min-h-[44px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors duration-200 ${
+              className={`min-h-[44px] min-w-[44px] cursor-pointer rounded-lg px-3 text-xs font-semibold transition-colors duration-200 ${
                 language === opt.code
-                  ? 'bg-[var(--primary)] text-white'
+                  ? 'bg-[var(--primary)] text-[var(--primary-on-solid)]'
                   : 'text-[var(--text-60)] hover:bg-[var(--bg-hover)]'
               }`}
             >
@@ -727,7 +712,7 @@ export function ElderView({
                   onClick={onDismissReminderBanner}
                   className="min-h-[44px] shrink-0 cursor-pointer rounded-lg border border-[var(--primary)] bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
                 >
-                  Stop Alarm
+                  {t.stopAlarm}
                 </button>
               )}
             </div>
@@ -889,8 +874,8 @@ export function ElderView({
               <VisualPillStrip med={effectiveMed} language={language} />
             </div>
 
-            {/* Voice Controls + Module 2 ("WHERE IS IT?" Locator) */}
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {/* Audio Guidance + Module 2 ("WHERE IS IT?" Locator) */}
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() =>
@@ -918,24 +903,11 @@ export function ElderView({
                 <MapPin className="h-5 w-5 shrink-0" aria-hidden="true" />
                 <span>{t.whereIsItButton}</span>
               </button>
-
-              <button
-                type="button"
-                onClick={() => onToggleListen(effectiveMed)}
-                aria-pressed={isListening}
-                className={`flex min-h-[54px] cursor-pointer items-center justify-center gap-2 rounded-xl border px-3.5 py-3 text-base font-semibold transition-colors duration-200 ${
-                  isListening
-                    ? 'border-[var(--text-87)] bg-[var(--text-87)] text-[var(--bg-canvas)]'
-                    : 'border-[var(--border-strong)] bg-[var(--bg-elevated)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]'
-                }`}
-              >
-                <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
-                <span>{isListening ? t.stopListening : t.tapToSpeak}</span>
-              </button>
             </div>
 
             {isListening && (
               <p
+                role="status"
                 aria-live="polite"
                 className="mt-3 rounded-lg border border-[var(--primary)] bg-[var(--primary-subtle)] px-3 py-2 text-center text-sm font-medium text-[var(--primary-ink)]"
               >
@@ -1019,14 +991,14 @@ export function ElderView({
                     }`}
                   />
                 </span>
-                {isOffline ? 'Offline mode' : isSyncing ? 'Syncing with caregiver…' : 'Paired & live'}
+                {isOffline ? t.offlineMode : isSyncing ? t.syncingWithCaregiver : t.pairedAndLive}
               </span>
               <button
                 type="button"
                 onClick={onUnpair}
                 className="min-h-[44px] cursor-pointer rounded-lg px-2.5 py-2 font-semibold text-[var(--text-60)] underline-offset-2 transition-colors hover:text-[var(--error-ink)] hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
               >
-                Unpair Device
+                {t.unpairDevice}
               </button>
             </div>
           )}
@@ -1047,7 +1019,11 @@ export function ElderView({
             }
           }}
         >
-          <div className="w-full max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-[var(--text-87)] shadow-2xl">
+          <div
+            ref={locatorModalRef}
+            tabIndex={-1}
+            className="w-full max-w-md rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-6 text-[var(--text-87)] shadow-2xl focus:outline-none"
+          >
             <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
               <div className="flex items-center gap-3">
                 <span
@@ -1138,7 +1114,7 @@ export function ElderView({
         aria-hidden="true"
       />
       <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 flex-col items-center">
-        {(isListening || (!effectiveMed && (voiceNotice || lastTranscript))) && (
+        {!effectiveMed && (isListening || voiceNotice || lastTranscript) && (
           <div
             role="status"
             aria-live="polite"
@@ -1159,7 +1135,7 @@ export function ElderView({
         )}
 
         <div className="relative flex items-center justify-center">
-          {/* Gentle Breathing Pulse Rings */}
+          {/* Gentle Breathing Pulse Rings (strictly non-interactive underlay so button geometry stays stable) */}
           <span
             aria-hidden="true"
             className={`ai-orb-ring pointer-events-none absolute inset-0 rounded-full border ${
@@ -1174,19 +1150,25 @@ export function ElderView({
               isListening ? 'bg-[var(--success-subtle)]' : 'bg-[var(--primary-subtle)]'
             }`}
           />
+          {!isListening && (
+            <span
+              aria-hidden="true"
+              className="ai-orb-breathe pointer-events-none absolute inset-0 rounded-full"
+            />
+          )}
 
           <button
             type="button"
             onClick={handleFabVoicePress}
             aria-pressed={isListening}
             aria-label={isListening ? t.stopListening : t.tapToSpeak}
-            className={`relative flex h-[88px] w-[88px] cursor-pointer items-center justify-center rounded-full border-2 transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--primary-ink)] ${
+            className={`relative z-10 flex h-[88px] w-[88px] cursor-pointer items-center justify-center rounded-full border-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[var(--primary-ink)] ${
               isListening
-                ? 'scale-105 border-[var(--success)] bg-[var(--bg-elevated)] text-[var(--success-ink)] shadow-[0_0_36px_var(--success-strong),0_10px_28px_rgba(0,0,0,0.85)]'
-                : 'ai-orb-breathe border-[var(--primary)] bg-gradient-to-b from-[var(--bg-elevated)] to-[var(--bg-panel)] text-[var(--primary-ink)] hover:scale-105 hover:border-[var(--primary-ink)]'
+                ? 'border-[var(--success)] bg-[var(--bg-elevated)] text-[var(--success-ink)] shadow-[0_0_36px_var(--success-strong),0_10px_28px_rgba(0,0,0,0.85)]'
+                : 'border-[var(--primary)] bg-gradient-to-b from-[var(--bg-elevated)] to-[var(--bg-panel)] text-[var(--primary-ink)] hover:border-[var(--primary-ink)]'
             }`}
           >
-            <div className="relative flex items-center justify-center">
+            <span className="relative flex items-center justify-center">
               <Mic className="h-8 w-8" aria-hidden="true" />
               {isListening ? (
                 <span
@@ -1203,11 +1185,12 @@ export function ElderView({
                   aria-hidden="true"
                 />
               )}
-            </div>
+            </span>
           </button>
         </div>
 
         <span
+          aria-hidden="true"
           className={`mt-2 rounded-full border bg-[var(--bg-panel)]/95 px-3 py-1 font-mono text-xs font-bold tracking-wider shadow-sm backdrop-blur-sm ${
             isListening
               ? 'border-[var(--success)]/60 text-[var(--success-ink)]'

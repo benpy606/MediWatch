@@ -97,8 +97,8 @@ export function VisualPillStrip({
       {/* 10-slot 2x5 foil blister grid */}
       <div
         className="grid grid-cols-5 gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] p-2"
-        role="img"
-        aria-label={`${med.name}: ${strip.remainingInStrip} of ${STRIP_CAPACITY} tablets remaining in active strip`}
+        role="group"
+        aria-label={t.stripGridAria(med.name, strip.remainingInStrip, STRIP_CAPACITY)}
       >
         {Array.from({ length: STRIP_CAPACITY }, (_, index) => {
           const slotNum = index + 1;
@@ -110,29 +110,29 @@ export function VisualPillStrip({
               key={slotNum}
               title={
                 isPopped
-                  ? `Slot #${slotNum}: Popped`
+                  ? t.slotPopped(slotNum)
                   : isNext
-                  ? `Slot #${slotNum}: Next dose`
-                  : `Slot #${slotNum}: Sealed`
+                  ? t.slotNextDose(slotNum)
+                  : t.slotSealed(slotNum)
               }
               className={`relative flex items-center justify-center rounded-md border transition-colors ${
                 compact ? 'h-7' : 'h-9'
               } ${
                 isPopped
-                  ? 'border-dashed border-[var(--border-subtle)] bg-[var(--bg-canvas)] opacity-45'
+                  ? 'border-dashed border-[var(--border-strong)] bg-[var(--bg-canvas)]'
                   : isNext
                   ? 'border-[var(--text-87)] bg-[var(--bg-elevated)]'
                   : 'border-[var(--border-strong)] bg-[var(--bg-panel)]'
               }`}
             >
               {isPopped ? (
-                <span className="font-mono text-xs font-medium text-[var(--text-38)] line-through">
+                <span className="font-mono text-xs font-medium text-[var(--text-60)] line-through">
                   {slotNum}
                 </span>
               ) : (
                 <span className="flex items-center gap-1">
                   <span
-                    className={`inline-block border border-black/30 ${
+                    className={`inline-block border border-[var(--text-60)] ${
                       med.pillCue.shape === 'capsule'
                         ? 'h-2.5 w-4 rounded-full'
                         : med.pillCue.shape === 'oval'

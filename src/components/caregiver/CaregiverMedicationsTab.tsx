@@ -84,7 +84,7 @@ export function CaregiverMedicationsTab({
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)]"
           >
             <ScanLine className="h-3.5 w-3.5 text-[var(--jeans-ink)]" aria-hidden="true" />
-            Scan Rx
+            {cg.scanRxShort}
           </button>
           <button
             type="button"
@@ -92,7 +92,7 @@ export function CaregiverMedicationsTab({
             className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] transition-opacity hover:opacity-90"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Add Medication
+            {cg.addMedication}
           </button>
         </div>
       </div>
@@ -151,15 +151,15 @@ export function CaregiverMedicationsTab({
             <button
               type="button"
               onClick={onOpenAddMed}
-              className="inline-flex min-h-[42px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 py-2 text-xs font-bold text-[var(--primary-on-solid)] hover:opacity-90"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Medication
+              {cg.addMedication}
             </button>
             <button
               type="button"
               onClick={onResetSchedule}
-              className="inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               {cg.loadSampleSchedule}
@@ -175,7 +175,7 @@ export function CaregiverMedicationsTab({
           <button
             type="button"
             onClick={() => onFilterChange('all')}
-            className="mt-4 inline-flex min-h-[42px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
+            className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
           >
             {cg.showAllMeds}
           </button>
@@ -299,11 +299,11 @@ export function CaregiverMedicationsTab({
                     <button
                       type="button"
                       onClick={() => onOpenEditMed(med)}
-                      aria-label={`Edit ${med.name}`}
+                      aria-label={cg.editAria(med.name)}
                       className="inline-flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs font-semibold text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                      Edit
+                      {cg.edit}
                     </button>
                     {confirmDeleteId === med.id ? (
                       <div className="flex items-center gap-1.5">
@@ -315,21 +315,21 @@ export function CaregiverMedicationsTab({
                           }}
                           className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-[var(--error)] bg-[var(--error)] px-3 py-1.5 text-xs font-bold text-[var(--error-on-solid)] hover:opacity-90"
                         >
-                          Confirm
+                          {cg.confirm}
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmDeleteId(null)}
                           className="inline-flex min-h-[44px] cursor-pointer items-center rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-60)] hover:bg-[var(--bg-hover)]"
                         >
-                          Cancel
+                          {cg.cancel}
                         </button>
                       </div>
                     ) : (
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(med.id)}
-                        aria-label={`Delete ${med.name}`}
+                        aria-label={cg.deleteAria(med.name)}
                         className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center justify-center rounded-lg border border-[var(--error)] bg-[var(--error-subtle)] px-2.5 py-1.5 text-xs font-semibold text-[var(--error-ink)] hover:bg-[var(--error-strong)]"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

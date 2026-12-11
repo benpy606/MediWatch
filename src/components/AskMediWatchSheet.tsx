@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bot, Mic, Send, Square, Volume2, X } from 'lucide-react';
+import { useDialogA11y } from '@/hooks/useDialogA11y';
 import { answerQuestionLocally } from '@/lib/askMediWatchEngine';
 import { APP_I18N } from '@/lib/i18n';
 import type { LanguageCode, Medication } from '@/lib/mockMeds';
@@ -47,6 +48,18 @@ export function AskMediWatchSheet({
   );
   const [isLoading, setIsLoading] = useState(false);
   const lastQueuedIdRef = useRef<number | null>(null);
+  const sheetRef = useRef<HTMLDivElement | null>(null);
+
+  const handleClose = useCallback(() => {
+    onStopSpeaking();
+    onClose();
+  }, [onClose, onStopSpeaking]);
+
+  useDialogA11y({
+    open,
+    containerRef: sheetRef,
+    onClose: handleClose,
+  });
 
   const submitQuestion = useCallback(
     async (rawQuestion: string) => {
@@ -119,18 +132,6 @@ export function AskMediWatchSheet({
     return () => clearTimeout(timer);
   }, [open, queuedQuestion, submitQuestion]);
 
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onStopSpeaking();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose, onStopSpeaking]);
-
   if (!open) return null;
 
   return (
@@ -141,12 +142,15 @@ export function AskMediWatchSheet({
       aria-labelledby="ask-mediwatch-title"
       onClick={(e) => {
         if (e.target === e.currentTarget) {
-          onStopSpeaking();
-          onClose();
+          handleClose();
         }
       }}
     >
-      <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-5 text-[var(--text-87)] shadow-2xl sm:rounded-2xl sm:p-6">
+      <div
+        ref={sheetRef}
+        tabIndex={-1}
+        className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas)] p-5 text-[var(--text-87)] shadow-2xl focus:outline-none sm:rounded-2xl sm:p-6"
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] pb-4">
           <div className="flex items-center gap-3">
@@ -170,14 +174,11 @@ export function AskMediWatchSheet({
           </div>
           <button
             type="button"
-            onClick={() => {
-              onStopSpeaking();
-              onClose();
-            }}
+            onClick={handleClose}
             aria-label={s.common.dismiss}
             className="inline-flex min-h-[44px] min-w-[44px] shrink-0 cursor-pointer items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] text-[var(--text-87)] hover:bg-[var(--bg-hover)]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
@@ -192,7 +193,7 @@ export function AskMediWatchSheet({
               className="flex min-h-[46px] w-full cursor-pointer items-center justify-between rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-4 py-2.5 text-left text-sm font-semibold text-[var(--text-87)] transition-colors hover:bg-[var(--bg-hover)] disabled:opacity-50"
             >
               <span>{chip}</span>
-              <span className="font-mono text-xs text-[var(--text-60)]">→</span>
+              <span className="font-mono text-xs text-[var(--text-60)]" aria-hidden="true">→</span>
             </button>
           ))}
         </div>
@@ -229,12 +230,14 @@ export function AskMediWatchSheet({
           className="mt-3 flex items-center gap-2"
         >
           <input
+            id="ask-mediwatch-input"
+            name="ask_mediwatch_question"
             type="text"
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
             placeholder={t.askPlaceholder}
             aria-label={t.askPlaceholder}
-            className="min-h-[46px] flex-1 rounded-xl border border-[var(--border-strong)] bg-[var(--bg-panel)] px-3.5 text-base text-[var(--text-87)] placeholder:text-[var(--text-38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
+            className="min-h-[46px] flex-1 rounded-xl border border-[var(--border-input)] bg-[var(--bg-panel)] px-3.5 text-base text-[var(--text-87)] placeholder:text-[var(--text-38)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)]"
           />
           <button
             type="submit"
@@ -248,24 +251,28 @@ export function AskMediWatchSheet({
 
         {/* Grounded Answer Box */}
         {(lastQuestion || answer || isLoading) && (
-          <div className="mt-5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-panel)] p-4">
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-panel)] p-4"
+          >
             {lastQuestion && (
               <p className="font-mono text-xs text-[var(--text-60)]">
                 Q: &ldquo;{lastQuestion}&rdquo;
               </p>
             )}
             {isLoading ? (
-              <div className="mt-2 space-y-2.5" aria-busy="true" aria-label="Checking your live schedule">
+              <div className="mt-2 space-y-2.5" aria-busy="true" aria-label={t.checkingSchedule}>
                 <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-60)]">
-                  <span>Checking your live schedule</span>
+                  <span>{t.checkingSchedule}</span>
                   <span className="inline-flex items-center gap-1" aria-hidden="true">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot [animation-delay:150ms]" />
-                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot [animation-delay:300ms]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot [animation-delay:150ms] motion-reduce:animate-none" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--primary)] loading-dot [animation-delay:300ms] motion-reduce:animate-none" />
                   </span>
                 </div>
-                <div className="h-4 w-5/6 rounded skeleton-shimmer" />
-                <div className="h-4 w-2/3 rounded skeleton-shimmer" />
+                <div className="h-4 w-5/6 rounded skeleton-shimmer motion-reduce:animate-none" />
+                <div className="h-4 w-2/3 rounded skeleton-shimmer motion-reduce:animate-none" />
               </div>
             ) : (
               answer && (
@@ -276,8 +283,8 @@ export function AskMediWatchSheet({
                   <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-3">
                     <span className="font-mono text-[11px] uppercase tracking-wider text-[var(--text-60)]">
                       {answerSource === 'gemini'
-                        ? 'SCHEDULE-GROUNDED AI'
-                        : 'LOCAL SCHEDULE ENGINE'}
+                        ? t.sourceGemini
+                        : t.sourceLocal}
                     </span>
                     <button
                       type="button"

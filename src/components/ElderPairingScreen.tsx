@@ -202,6 +202,8 @@ export function ElderPairingScreen({
           {digits.map((digit, index) => (
             <input
               key={index}
+              id={`pairing-digit-${index + 1}`}
+              name={`pairing_digit_${index + 1}`}
               ref={(el) => {
                 inputRefs.current[index] = el;
               }}
@@ -219,10 +221,10 @@ export function ElderPairingScreen({
               aria-label={`Pairing code digit ${index + 1} of 6`}
               aria-invalid={status === 'error'}
               aria-describedby={errorMessage ? 'pairing-error' : undefined}
-              className={`h-14 w-11 rounded-xl border bg-[var(--bg-sunken)] text-center font-mono text-2xl font-bold uppercase transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2 sm:h-16 sm:w-12 ${
+              className={`h-14 w-11 rounded-xl border bg-[var(--bg-sunken)] text-center font-mono text-2xl font-bold uppercase transition-all duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-ink)] focus-visible:ring-offset-2 sm:h-16 sm:w-12 ${
                 digit
                   ? 'scale-105 border-[var(--primary)] text-[var(--text-87)] shadow-sm'
-                  : 'border-[var(--border-subtle)] text-[var(--text-60)]'
+                  : 'border-[var(--border-input)] text-[var(--text-60)]'
               } ${
                 status === 'error'
                   ? 'border-[var(--error)] text-[var(--error-ink)]'
