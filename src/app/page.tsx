@@ -118,8 +118,12 @@ export default function HomePage() {
     return () => clearTimeout(id);
   }, []);
 
+  const isElderModeActive = appStage === 'elder' && activeView === 'elder';
+
   const handleEnableAlerts = useCallback(async () => {
-    void unlockElderAudio();
+    if (isElderModeActive) {
+      void unlockElderAudio();
+    }
     const next = await requestNotificationPermission();
     setNotificationPermission(next);
     if (next === 'granted') {
@@ -129,7 +133,7 @@ export default function HomePage() {
         'mediwatch-alerts-enabled'
       );
     }
-  }, []);
+  }, [isElderModeActive]);
 
   const testSoundIndexRef = useRef<number>(0);
   const testSoundTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -163,6 +167,7 @@ export default function HomePage() {
   const [nowMs, setNowMs] = useState<number>(0);
 
   const handleTestSoundCycle = useCallback(async () => {
+    if (activeView !== 'elder') return;
     const cycleOrder: MediWatchAlertType[] = ['UPCOMING_5M', 'DUE', 'TAKEN'];
     const idx = testSoundIndexRef.current % cycleOrder.length;
     testSoundIndexRef.current = idx + 1;
@@ -187,7 +192,9 @@ export default function HomePage() {
       INITIAL_MEDICATIONS[0];
 
     if (sampleMed) {
-      notifyAndChime(alertType, sampleMed, patientProfile.patientName);
+      notifyAndChime(alertType, sampleMed, patientProfile.patientName, {
+        playSound: true,
+      });
     }
 
     if (getNotificationPermission() === 'default') {
@@ -195,7 +202,7 @@ export default function HomePage() {
         setNotificationPermission(perm);
       });
     }
-  }, [language, medications, patientProfile.patientName]);
+  }, [activeView, language, medications, patientProfile.patientName]);
 
   const triggerEscalation = useCallback(
     async (payload: {
@@ -258,9 +265,7 @@ export default function HomePage() {
     []
   );
 
-  const isElderModeActive = appStage === 'elder' && activeView === 'elder';
-
-  // Unlock Web Audio on the first user interaction so scheduled alarms always ring
+  // Unlock Web Audio on the first user interaction so scheduled alarms always ring on Elder devices
   useEffect(() => {
     if (!isElderModeActive) return;
     const unlock = () => {
@@ -857,7 +862,9 @@ export default function HomePage() {
         medications.find((m) => m.status === 'DUE') ??
         medications.find((m) => m.status !== 'TAKEN');
       if (target) {
-        notifyAndChime('MISSED', target, patientProfile.patientName);
+        notifyAndChime('MISSED', target, patientProfile.patientName, {
+          playSound: false,
+        });
       }
       void triggerEscalation({
         type: 'missed_dose',
@@ -985,7 +992,9 @@ export default function HomePage() {
     setSimulateMiss(false);
     voice.stopListening();
     appendLog('med_taken', 'success', { name: target.name, stock: nextStock });
-    notifyAndChime('TAKEN', target, patientProfile.patientName);
+    notifyAndChime('TAKEN', target, patientProfile.patientName, {
+      playSound: isElderModeActive,
+    });
     if (nextStock <= target.lowStockThreshold) {
       appendLog('med_low_stock_warn', 'warning', {
         name: target.name,
@@ -1087,7 +1096,9 @@ export default function HomePage() {
     }
     voice.stopListening();
     appendLog('med_not_taken', 'error', { name: target.name });
-    notifyAndChime('MISSED', target, patientProfile.patientName);
+    notifyAndChime('MISSED', target, patientProfile.patientName, {
+      playSound: isElderModeActive,
+    });
     if (speakConfirm) {
       void voice.speak(
         APP_I18N[language].elder.spokenConfirmNotTaken(target.name),
@@ -1518,8 +1529,12 @@ export default function HomePage() {
             activeReminderBanner={isElderModeActive ? activeReminderBanner : null}
             onDismissReminderBanner={stopAlarm}
             onPreviewUpcomingDose={(med) => {
-              void unlockElderAudio();
-              notifyAndChime('UPCOMING_5M', med, patientProfile.patientName);
+              if (isElderModeActive) {
+                void unlockElderAudio();
+              }
+              notifyAndChime('UPCOMING_5M', med, patientProfile.patientName, {
+                playSound: isElderModeActive,
+              });
             }}
             isSyncing={isSyncing}
             onUnpair={() => {

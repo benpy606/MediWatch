@@ -143,17 +143,19 @@ export function Navbar({
             </button>
           )}
 
-          {/* Test Sound & Alerts Cycle Button */}
-          <button
-            type="button"
-            onClick={onTestSound}
-            title={s.navbar.testSoundAria}
-            aria-label={s.navbar.testSoundAria}
-            className="flex min-h-[44px] min-w-[44px] whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
-          >
-            <Volume2 className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" strokeWidth={2.2} aria-hidden="true" />
-            <span className="hidden sm:inline">{s.navbar.testSound}</span>
-          </button>
+          {/* Test Sound & Alerts Cycle Button (Elder View only) */}
+          {activeView === 'elder' && (
+            <button
+              type="button"
+              onClick={onTestSound}
+              title={s.navbar.testSoundAria}
+              aria-label={s.navbar.testSoundAria}
+              className="flex min-h-[44px] min-w-[44px] whitespace-nowrap cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2.5 py-2 text-xs font-semibold text-[var(--text-87)] transition-colors duration-200 hover:bg-[var(--bg-hover)]"
+            >
+              <Volume2 className="h-4 w-4 shrink-0 text-[var(--primary-ink)]" strokeWidth={2.2} aria-hidden="true" />
+              <span className="hidden sm:inline">{s.navbar.testSound}</span>
+            </button>
+          )}
 
           {/* Theme Switcher (Available in both Elder and Caretaker modes for daylight readability) */}
           <button
