@@ -10,6 +10,7 @@ export interface AskMediWatchInput {
 }
 
 type QuestionTopic =
+  | 'acknowledgment'
   | 'next'
   | 'taken'
   | 'location'
@@ -21,78 +22,115 @@ type QuestionTopic =
   | 'summary';
 
 function detectTopic(q: string): QuestionTopic {
-  const s = q.toLowerCase();
+  const s = q.toLowerCase().replace(/[?.!,]/g, '').trim();
 
   if (
-    /double|two|twice|forgot|missed.*two|take two|extra|overdose|do goli|ek saath|don goli|irandu|rendu/.test(
+    /^(ok|okay|thanks|thank you|got it|alright|fine|accha|achha|theek hai|thik hai|shukriya|dhanyawad|nandri)$/.test(
+      s
+    )
+  ) {
+    return 'acknowledgment';
+  }
+
+  if (
+    /\b(double|twice|take two|two pills|two tablets|extra dose|extra pill|another one|overdose)\b|do goli|ek saath|don goli|irandu|rendu/.test(
       s
     )
   ) {
     return 'double_dose';
   }
+
   if (
-    /caretaker|caregiver|who is|call |emergency|dizzy|unwell|sick|help|pain|chest|ben|ananya|madad|chakkar|tabiyat|kaalji|thalaival|udambu/.test(
+    /\b(caretaker|caregiver|who is|call|emergency|dizzy|unwell|sick|help|chest pain|pain|ben|ananya)\b|madad|chakkar|tabiyat|kaalji|thalaival|udambu/.test(
       s
     )
   ) {
     return 'caretaker_emergency';
   }
+
   if (
-    /before.*food|after.*food|empty stomach|with food|meal|breakfast|lunch|dinner|eat|safety|rule|khana|khane|bhookhe|jevan|saapadu|vayiru/.test(
+    /\b(before food|after food|empty stomach|with food|food|meal|breakfast|lunch|dinner|eat|eating|hungry|rule)\b|khana|khane|bhookhe|jevan|saapadu|vayiru/.test(
       s
     )
   ) {
     return 'food_safety';
   }
+
   if (
-    /where|box|drawer|shelf|kept|find|location|place|kahan|kidhar|rakh|kuthe|thevle|enge|petti|idam/.test(
+    /\b(where|box|drawer|shelf|kept|keep|find|location|place)\b|kahan|kidhar|rakh|kuthe|thevle|enge|petti|idam/.test(
       s
     )
   ) {
     return 'location';
   }
+
   if (
-    /already|did i take|taken|took|complete|finish|liya|li kya|ghetli|eduth|mudin/.test(
+    /\b(already|did i take|have i taken|taken|took|forgot|missed)\b|liya|li kya|ghetli|eduth|mudin/.test(
       s
     )
   ) {
     return 'taken';
   }
+
   if (
-    /why|purpose|for what|what is .* for|kis liye|kyon|kashasathi|edharku/.test(
+    /\b(why|purpose|for what|what is .* for|use of|used for)\b|kis liye|kyon|kashasathi|edharku/.test(
       s
     )
   ) {
     return 'purpose';
   }
+
   if (
-    /how many|stock|left|strip|refill|remaining|count|kitni|kitna|bachi|kiti|shillak|evvalavu|meedham/.test(
+    /\b(how many|stock|left|strip|refill|remaining|count)\b|kitni|kitna|bachi|kiti|shillak|evvalavu|meedham/.test(
       s
     )
   ) {
     return 'stock';
   }
+
   if (
-    /next|due|now|upcoming|which|when|what medicine|agla|agli|kab|kaun|pudhe|pudhil|koni|adutha|eppo|enna/.test(
+    /\b(next|due|now|upcoming|which|when|what medicine|what tablet|what pill)\b|agla|agli|kab|kaun|pudhe|pudhil|koni|adutha|eppo|enna/.test(
       s
     )
   ) {
     return 'next';
   }
+
   return 'summary';
 }
+
+const PHONETIC_ALIASES: Record<string, string[]> = {
+  dolo: ['dolo', 'dholo', 'dollar', 'dola', '650'],
+  telma: ['telma', 'thelma', 'tel me', '40mg'],
+  pan: ['pan-d', 'pan d', 'pandey', 'pan di', 'pandy', 'pantoprazole'],
+  shelcal: ['shelcal', 'shell call', 'shelkal', 'calcium', '500'],
+  atorva: ['atorva', 'atorvastatin', '20mg'],
+  metformin: ['metformin', 'metamorphine', 'glycomet'],
+};
 
 function findMentionedMedication(
   question: string,
   medications: Medication[]
 ): Medication | undefined {
   const q = question.toLowerCase();
+
   return medications.find((m) => {
-    const tokens = m.name
-      .toLowerCase()
+    const medLower = m.name.toLowerCase();
+    const tokens = medLower
       .split(/[\s.\-/]+/)
-      .filter((t) => t.length >= 3 && t !== 'tablet' && t !== 'cap');
-    return tokens.some((token) => q.includes(token));
+      .filter((t) => t.length >= 3 && t !== 'tablet' && t !== 'cap' && t !== 'tab');
+
+    if (tokens.some((token) => q.includes(token))) {
+      return true;
+    }
+
+    for (const [key, aliases] of Object.entries(PHONETIC_ALIASES)) {
+      if (medLower.includes(key) && aliases.some((alias) => q.includes(alias))) {
+        return true;
+      }
+    }
+
+    return false;
   });
 }
 
@@ -105,8 +143,14 @@ export function answerQuestionLocally({
   medications,
   patientProfile,
 }: AskMediWatchInput): string {
+  const topic = detectTopic(question);
+  if (topic === 'acknowledgment') {
+    return '';
+  }
+
   const caretaker = patientProfile?.caretakerName?.trim() || 'Ben';
   const caretakerPhone = patientProfile?.caretakerPhone?.trim() || '';
+
   if (medications.length === 0) {
     const emptyMsg: Record<LanguageCode, string> = {
       en: 'There are no medicines on your schedule right now. Please ask your caretaker to add your prescription.',
@@ -119,7 +163,11 @@ export function answerQuestionLocally({
 
   const mentioned = findMentionedMedication(question, medications);
   const dueOrActive = medications.filter(
-    (m) => m.status === 'DUE' || m.status === 'MISSED' || m.status === 'NOT_TAKEN' || m.status === 'SNOOZED'
+    (m) =>
+      m.status === 'DUE' ||
+      m.status === 'MISSED' ||
+      m.status === 'NOT_TAKEN' ||
+      m.status === 'SNOOZED'
   );
   const upcoming = medications.filter(
     (m) => m.status === 'UPCOMING' || m.status === 'LOCKED'
@@ -127,7 +175,6 @@ export function answerQuestionLocally({
   const taken = medications.filter((m) => m.status === 'TAKEN');
 
   const focusMed = mentioned ?? dueOrActive[0] ?? upcoming[0] ?? medications[0];
-  const topic = detectTopic(question);
 
   if (topic === 'double_dose') {
     const doubleMsg: Record<LanguageCode, string> = {
@@ -140,9 +187,10 @@ export function answerQuestionLocally({
   }
 
   if (topic === 'caretaker_emergency') {
-    const isUnwell = /dizzy|unwell|sick|help|pain|chest|chakkar|tabiyat|thalaival|udambu/.test(
-      question.toLowerCase()
-    );
+    const isUnwell =
+      /\b(dizzy|unwell|sick|help|chest pain|pain)\b|chakkar|tabiyat|thalaival|udambu/.test(
+        question.toLowerCase()
+      );
     if (isUnwell) {
       const unwellMsg: Record<LanguageCode, string> = {
         en: `Please sit down and rest. I am alerting ${caretaker}${caretakerPhone ? ` (${caretakerPhone})` : ''} right now.`,
@@ -219,21 +267,33 @@ export function answerQuestionLocally({
 
   if (topic === 'taken') {
     if (mentioned) {
-      const isTaken = mentioned.status === 'TAKEN' || mentioned.status === 'LOCKED';
-      const medTakenMsg: Record<LanguageCode, string> = isTaken
-        ? {
-            en: `Yes, ${mentioned.name} (${mentioned.scheduledTime}) is already logged as ${mentioned.status === 'LOCKED' ? 'taken and locked until ' + (mentioned.lockedUntil ?? 'next window') : 'taken'}.`,
-            hi: `हाँ, ${mentioned.name} (${mentioned.scheduledTime}) पहले ही ली जा चुकी है।`,
-            mr: `होय, ${mentioned.name} (${mentioned.scheduledTime}) आधीच घेतलेली आहे.`,
-            ta: `ஆம், ${mentioned.name} (${mentioned.scheduledTime}) ஏற்கனவே எடுத்துவிட்டீர்கள்.`,
-          }
-        : {
-            en: `No, ${mentioned.name} (${mentioned.scheduledTime}) is currently marked ${mentioned.status.replace('_', ' ')}.`,
-            hi: `नहीं, ${mentioned.name} (${mentioned.scheduledTime}) अभी ली नहीं गई है।`,
-            mr: `नाही, ${mentioned.name} (${mentioned.scheduledTime}) अद्याप घेतलेली नाही.`,
-            ta: `இல்லை, ${mentioned.name} (${mentioned.scheduledTime}) இன்னும் எடுக்கப்படவில்லை.`,
-          };
-      return medTakenMsg[language];
+      if (mentioned.status === 'TAKEN') {
+        const medTakenMsg: Record<LanguageCode, string> = {
+          en: `Yes, ${mentioned.name} (${mentioned.scheduledTime}) is already logged as taken. Please do not take another dose.`,
+          hi: `हाँ, ${mentioned.name} (${mentioned.scheduledTime}) पहले ही ली जा चुकी है। कृपया दूसरी खुराक न लें।`,
+          mr: `होय, ${mentioned.name} (${mentioned.scheduledTime}) आधीच घेतलेली आहे. कृपया दुसरी गोळी घेऊ नका.`,
+          ta: `ஆம், ${mentioned.name} (${mentioned.scheduledTime}) ஏற்கனவே எடுத்துவிட்டீர்கள். மீண்டும் எடுக்க வேண்டாம்.`,
+        };
+        return medTakenMsg[language];
+      }
+
+      if (mentioned.status === 'LOCKED') {
+        const lockedMsg: Record<LanguageCode, string> = {
+          en: `No, you haven't taken ${mentioned.name} yet—it is scheduled for ${mentioned.scheduledTime} and locked until its dose window.`,
+          hi: `नहीं, आपने ${mentioned.name} अभी नहीं ली है—यह ${mentioned.scheduledTime} के लिए निर्धारित है।`,
+          mr: `नाही, तुम्ही ${mentioned.name} अद्याप घेतलेली नाही—ती ${mentioned.scheduledTime} वाजता घ्यायची आहे.`,
+          ta: `இல்லை, ${mentioned.name} இன்னும் எடுக்கவில்லை—அது ${mentioned.scheduledTime} மணிக்கு எடுக்க வேண்டும்.`,
+        };
+        return lockedMsg[language];
+      }
+
+      const notTakenMsg: Record<LanguageCode, string> = {
+        en: `No, ${mentioned.name} (${mentioned.scheduledTime}) is not taken yet—it is currently ${mentioned.status.replace('_', ' ').toLowerCase()}.`,
+        hi: `नहीं, ${mentioned.name} (${mentioned.scheduledTime}) अभी ली नहीं गई है।`,
+        mr: `नाही, ${mentioned.name} (${mentioned.scheduledTime}) अद्याप घेतलेली नाही.`,
+        ta: `இல்லை, ${mentioned.name} (${mentioned.scheduledTime}) இன்னும் எடுக்கப்படவில்லை.`,
+      };
+      return notTakenMsg[language];
     }
 
     const takenNames = taken.map((m) => m.name).join(', ');
@@ -254,10 +314,10 @@ export function answerQuestionLocally({
       focusMed.timingNote,
       focusMed.pillCue.label
     );
-    const purposePart = focusMed.purpose?.trim() || 'not specified';
+    const purposePart = focusMed.purpose?.trim() || 'general care';
     const rulePart = focusMed.foodSafetyRule?.trim() || loc.timingNote;
     const purposeMsg: Record<LanguageCode, string> = {
-      en: `${focusMed.name}: Purpose is "${purposePart}". Food & safety rule: ${rulePart}.`,
+      en: `${focusMed.name} is for ${purposePart}. Take it ${rulePart}.`,
       hi: `${focusMed.name}: उपयोग — ${purposePart}। नियम: ${rulePart}।`,
       mr: `${focusMed.name}: उपयोग — ${purposePart}. नियम: ${rulePart}.`,
       ta: `${focusMed.name}: பயன் — ${purposePart}. விதி: ${rulePart}.`,
@@ -266,7 +326,8 @@ export function answerQuestionLocally({
   }
 
   if (topic === 'stock') {
-    const stripCount = (stock: number) => (stock <= 0 ? 0 : stock % 10 === 0 ? 10 : stock % 10);
+    const stripCount = (stock: number) =>
+      stock <= 0 ? 0 : stock % 10 === 0 ? 10 : stock % 10;
     if (mentioned) {
       const stripLeft = stripCount(mentioned.stockLeft);
       const isLow = mentioned.stockLeft <= mentioned.lowStockThreshold;
@@ -324,16 +385,16 @@ export function answerQuestionLocally({
 
   const nextMsg: Record<LanguageCode, string> = isDueNow
     ? {
-        en: `Your current due medicine is ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (scheduled ${nextMed.scheduledTime})${suffix}.`,
-        hi: `अभी लेने वाली दवा है ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (${nextMed.scheduledTime})${suffix}।`,
-        mr: `आता घ्यायचे औषध आहे ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (${nextMed.scheduledTime})${suffix}.`,
-        ta: `இப்போது எடுக்க வேண்டிய மாத்திரை ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (${nextMed.scheduledTime})${suffix}.`,
-      }
+      en: `Your current due medicine is ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (scheduled ${nextMed.scheduledTime})${suffix}.`,
+      hi: `अभी लेने वाली दवा है ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (${nextMed.scheduledTime})${suffix}।`,
+      mr: `आता घ्यायचे औषध आहे ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (${nextMed.scheduledTime})${suffix}.`,
+      ta: `இப்போது எடுக்க வேண்டிய மாத்திரை ${nextMed.name} — ${nextLoc.dosage}, ${nextLoc.timingNote} (${nextMed.scheduledTime})${suffix}.`,
+    }
     : {
-        en: `No medicine is due right now. Your next scheduled medicine is ${nextMed.name} at ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}.`,
-        hi: `अभी कोई दवा बाकी नहीं है। आपकी अगली दवा ${nextMed.name} है, समय ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}।`,
-        mr: `सध्या कोणतेही औषध बाकी नाही. तुमचे पुढील औषध ${nextMed.name} आहे, वेळ ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}.`,
-        ta: `இப்போது எதுவும் பாக்கி இல்லை. உங்கள் அடுத்த மாத்திரை ${nextMed.name}, நேரம் ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}.`,
-      };
+      en: `No medicine is due right now. Your next scheduled medicine is ${nextMed.name} at ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}.`,
+      hi: `अभी कोई दवा बाकी नहीं है। आपकी अगली दवा ${nextMed.name} है, समय ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}।`,
+      mr: `सध्या कोणतेही औषध बाकी नाही. तुमचे पुढील औषध ${nextMed.name} आहे, वेळ ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}.`,
+      ta: `இப்போது எதுவும் பாக்கி இல்லை. உங்கள் அடுத்த மாத்திரை ${nextMed.name}, நேரம் ${nextMed.scheduledTime} (${nextLoc.dosage}, ${nextLoc.timingNote})${suffix}.`,
+    };
   return nextMsg[language];
 }

@@ -57,7 +57,7 @@ export function CaregiverOverviewTab({
     <div className="space-y-6">
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
               Today&apos;s Adherence
@@ -78,7 +78,7 @@ export function CaregiverOverviewTab({
         <button
           type="button"
           onClick={() => onGoToMedications('attention')}
-          className="cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 text-left transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
+          className="cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 text-left shadow-sm transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
@@ -104,7 +104,7 @@ export function CaregiverOverviewTab({
         <button
           type="button"
           onClick={() => onGoToMedications('low_stock')}
-          className="cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 text-left transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
+          className="cursor-pointer rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 text-left shadow-sm transition-colors hover:border-[var(--primary)] hover:bg-[var(--bg-hover)]"
         >
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
@@ -130,7 +130,7 @@ export function CaregiverOverviewTab({
       </div>
 
       {/* Quick Actions */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4">
+      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 shadow-sm">
         <span className="mr-auto text-xs font-semibold uppercase tracking-wider text-[var(--text-60)]">
           Quick Actions
         </span>
@@ -155,7 +155,7 @@ export function CaregiverOverviewTab({
       {/* Needs Attention & Low Stock Panels */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Attention List */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text-87)]">
               Doses Needing Attention
@@ -214,7 +214,7 @@ export function CaregiverOverviewTab({
         </div>
 
         {/* Low Stock Refill List */}
-        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5">
+        <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-sm font-bold text-[var(--text-87)]">
               Low Stock &amp; Refills

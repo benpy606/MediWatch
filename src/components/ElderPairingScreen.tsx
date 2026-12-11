@@ -158,7 +158,7 @@ export function ElderPairingScreen({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--bg-canvas)] px-4 py-12 text-[var(--text-87)]">
-      <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 sm:p-8">
+      <div className="w-full max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 shadow-sm sm:p-8">
         <button
           type="button"
           onClick={onBack}

@@ -40,7 +40,7 @@ function PatientProfileForm({
   return (
     <form
       onSubmit={handleSaveProfile}
-      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5"
+      className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm"
     >
       <div className="mb-4 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">

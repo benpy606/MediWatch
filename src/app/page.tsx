@@ -34,6 +34,12 @@ import { useVoiceAssistant } from '@/hooks/useVoiceAssistant';
 import { APP_I18N, translateMedFields, type LogMessageKey } from '@/lib/i18n';
 import { computeDynamicMedStatus, formatTime12h } from '@/lib/medStatus';
 import {
+  getNotificationPermission,
+  requestNotificationPermission,
+  showMediWatchNotification,
+  type NotificationPermissionState,
+} from '@/lib/notifications';
+import {
   INITIAL_LOGS,
   INITIAL_MEDICATIONS,
   type AdherenceLogEntry,
@@ -94,6 +100,27 @@ export default function HomePage() {
   }, [appStage]);
   const [activeView, setActiveView] = useState<ActiveView>('elder');
   const [theme, setTheme] = useState<ThemeMode>('light');
+  const [notificationPermission, setNotificationPermission] =
+    useState<NotificationPermissionState>('default');
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      setNotificationPermission(getNotificationPermission());
+    }, 0);
+    return () => clearTimeout(id);
+  }, []);
+
+  const handleEnableAlerts = useCallback(async () => {
+    const next = await requestNotificationPermission();
+    setNotificationPermission(next);
+    if (next === 'granted') {
+      showMediWatchNotification(
+        'MediWatch Alerts Enabled',
+        'You will receive reminders for due, taken, and missed doses.',
+        'mediwatch-alerts-enabled'
+      );
+    }
+  }, []);
   const [language, setLanguage] = useState<LanguageCode>('en');
   const [medications, setMedications] = useState<Medication[]>([]);
   const [logs, setLogs] = useState<AdherenceLogEntry[]>([]);
@@ -390,6 +417,11 @@ export default function HomePage() {
           ) {
             remindedMedsRef.current.add(med.id);
             startAlarm(`${med.name} (${med.scheduledTime}) is due now!`);
+            showMediWatchNotification(
+              `Dose Due: ${med.name}`,
+              `${med.dosage} scheduled for ${med.scheduledTime} (${med.timingNote}).`,
+              `mediwatch-due-${med.id}`
+            );
             const s = APP_I18N[language];
             const loc = translateMedFields(
               language,
@@ -418,6 +450,11 @@ export default function HomePage() {
             overdueMinutes >= 15
           ) {
             escalatedMedsRef.current.add(med.id);
+            showMediWatchNotification(
+              `Missed / Overdue: ${med.name}`,
+              `Overdue by ${overdueMinutes} min (scheduled ${med.scheduledTime}). Caregiver notified.`,
+              `mediwatch-overdue-${med.id}`
+            );
             void triggerEscalation({
               type: 'missed_dose',
               medicationName: med.name,
@@ -435,6 +472,17 @@ export default function HomePage() {
         setMedications((prev) =>
           prev.map((m) => (wakeSet.has(m.id) ? { ...m, status: 'DUE' } : m))
         );
+
+        for (const id of wakeSet) {
+          const wokeMed = medications.find((m) => m.id === id);
+          if (wokeMed) {
+            showMediWatchNotification(
+              `Upcoming Dose Ready: ${wokeMed.name}`,
+              `It is time to take ${wokeMed.dosage} (${wokeMed.scheduledTime}).`,
+              `mediwatch-upcoming-${wokeMed.id}`
+            );
+          }
+        }
 
         if (dueToWakeIds.length > 0) {
           setSnoozeUntilMap((prev) => {
@@ -739,6 +787,13 @@ export default function HomePage() {
       const target =
         medications.find((m) => m.status === 'DUE') ??
         medications.find((m) => m.status !== 'TAKEN');
+      if (target) {
+        showMediWatchNotification(
+          `Missed Dose Alert: ${target.name}`,
+          `${target.dosage} (${target.scheduledTime}) marked missed. Caregiver alerted.`,
+          `mediwatch-missed-${target.id}`
+        );
+      }
       void triggerEscalation({
         type: 'missed_dose',
         medicationName: target?.name,
@@ -860,6 +915,11 @@ export default function HomePage() {
     setSimulateMiss(false);
     voice.stopListening();
     appendLog('med_taken', 'success', { name: target.name, stock: nextStock });
+    showMediWatchNotification(
+      `Dose Taken: ${target.name}`,
+      `${target.dosage} logged as taken (${nextStock} left).`,
+      `mediwatch-taken-${target.id}`
+    );
     if (nextStock <= target.lowStockThreshold) {
       appendLog('med_low_stock_warn', 'warning', {
         name: target.name,
@@ -912,6 +972,11 @@ export default function HomePage() {
     }
     voice.stopListening();
     appendLog('med_snoozed', 'warning', { name: target.name });
+    showMediWatchNotification(
+      `Will Take Later: ${target.name}`,
+      `Reminder snoozed for 10 minutes (${target.dosage}).`,
+      `mediwatch-snoozed-${target.id}`
+    );
     if (speakConfirm) {
       void voice.speak(APP_I18N[language].elder.spokenConfirmSnooze(target.name), language);
     }
@@ -952,6 +1017,11 @@ export default function HomePage() {
     }
     voice.stopListening();
     appendLog('med_not_taken', 'error', { name: target.name });
+    showMediWatchNotification(
+      `Not Taken: ${target.name}`,
+      `${target.dosage} (${target.scheduledTime}) marked as not taken.`,
+      `mediwatch-not-taken-${target.id}`
+    );
     if (speakConfirm) {
       void voice.speak(
         APP_I18N[language].elder.spokenConfirmNotTaken(target.name),
@@ -1274,6 +1344,8 @@ export default function HomePage() {
         onToggleDemoTimeLock={() => setDemoTimeLock((v) => !v)}
         patientId={patientProfile.patientId}
         isSynced={Boolean(syncContext)}
+        notificationPermission={notificationPermission}
+        onEnableAlerts={() => void handleEnableAlerts()}
       />
 
       <main className="flex-1">

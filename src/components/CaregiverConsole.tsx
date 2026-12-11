@@ -232,7 +232,7 @@ export function CaregiverConsole({
       className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"
     >
       {/* Compact Patient Context Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 py-4">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] px-5 py-4 shadow-sm">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--text-60)]">
             {cg.monitoredPatient}
@@ -268,7 +268,7 @@ export function CaregiverConsole({
         <div
           role="alert"
           aria-live="assertive"
-          className="mb-5 rounded-2xl border border-[var(--error)] bg-[var(--error-subtle)] p-4"
+          className="mb-5 rounded-2xl border border-[var(--error-border)] bg-[var(--error-subtle)] p-4 shadow-sm"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -302,7 +302,7 @@ export function CaregiverConsole({
       <div
         role="tablist"
         aria-label="Caregiver sections"
-        className="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 sm:flex sm:flex-wrap"
+        className="mb-6 grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-2 shadow-sm sm:flex sm:flex-wrap"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;

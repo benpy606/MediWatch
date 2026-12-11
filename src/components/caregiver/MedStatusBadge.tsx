@@ -19,7 +19,7 @@ export function MedStatusBadge({
 
   if (simulateMiss && med.status === 'DUE') {
     return (
-      <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
+      <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error-border)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
         <AlertTriangle className="h-3 w-3" aria-hidden="true" />
         {s.status.MISSED}
       </span>
@@ -29,14 +29,14 @@ export function MedStatusBadge({
   switch (med.status) {
     case 'TAKEN':
       return (
-        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--success)] bg-[var(--success-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--success-ink)]">
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--success-border)] bg-[var(--success-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--success-ink)]">
           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
           {s.status.TAKEN}
         </span>
       );
     case 'OVERDUE':
       return (
-        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error-border)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
           {s.status.OVERDUE}
         </span>
@@ -50,7 +50,7 @@ export function MedStatusBadge({
       );
     case 'SNOOZED':
       return (
-        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--warning)] bg-[var(--warning-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--warning-ink)]">
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--warning-border)] bg-[var(--warning-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--warning-ink)]">
           <Clock className="h-3 w-3" aria-hidden="true" />
           {s.status.SNOOZED}
         </span>
@@ -58,7 +58,7 @@ export function MedStatusBadge({
     case 'NOT_TAKEN':
     case 'MISSED':
       return (
-        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
+        <span className="inline-flex items-center gap-1 rounded-md border border-[var(--error-border)] bg-[var(--error-subtle)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--error-ink)]">
           <XCircle className="h-3 w-3" aria-hidden="true" />
           {med.status === 'NOT_TAKEN' ? s.status.NOT_TAKEN : s.status.MISSED}
         </span>

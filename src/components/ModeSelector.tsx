@@ -32,7 +32,7 @@ export function ModeSelector({
           <button
             type="button"
             onClick={onSelectElder}
-            className="group flex cursor-pointer flex-col items-start rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 text-left transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            className="group flex cursor-pointer flex-col items-start rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 text-left shadow-sm transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--primary-subtle)] text-[var(--primary-ink)] transition-transform duration-200 group-hover:scale-105">
               <HeartHandshake className="h-6 w-6" />
@@ -46,7 +46,7 @@ export function ModeSelector({
           <button
             type="button"
             onClick={onSelectCaregiver}
-            className="group flex cursor-pointer flex-col items-start rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 text-left transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
+            className="group flex cursor-pointer flex-col items-start rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-6 text-left shadow-sm transition-all duration-200 hover:border-[var(--primary)] hover:bg-[var(--bg-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"
           >
             <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--jeans-subtle)] text-[var(--jeans-ink)] transition-transform duration-200 group-hover:scale-105">
               <ShieldCheck className="h-6 w-6" />

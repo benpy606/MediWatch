@@ -19,7 +19,7 @@ export function CaregiverLogsTab({
   const cg = s.caregiver;
 
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5">
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Terminal className="h-4 w-4 text-[var(--jeans-ink)]" aria-hidden="true" />

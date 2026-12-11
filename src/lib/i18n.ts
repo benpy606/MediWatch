@@ -42,6 +42,9 @@ export interface AppStrings {
     elderToggle: string;
     simulateMissFull: string;
     simulateMissShort: string;
+    enableAlerts: string;
+    alertsOn: string;
+    alertsBlocked: string;
     themeLabels: {
       amoled: string;
       dark: string;
@@ -233,6 +236,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       elderToggle: 'Elder View',
       simulateMissFull: 'SIMULATE 15-MIN MISS',
       simulateMissShort: '15M MISS',
+      enableAlerts: 'Enable Alerts',
+      alertsOn: 'Alerts On',
+      alertsBlocked: 'Alerts Blocked',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'DARK',
@@ -498,6 +504,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       elderToggle: 'बुज़ुर्ग स्क्रीन',
       simulateMissFull: '15-मिनट चूक दिखाएं',
       simulateMissShort: '15मि चूक',
+      enableAlerts: 'अलर्ट चालू करें',
+      alertsOn: 'अलर्ट चालू',
+      alertsBlocked: 'अलर्ट बंद हैं',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'डार्क',
@@ -763,6 +772,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       elderToggle: 'ज्येष्ठ स्क्रीन',
       simulateMissFull: '15-मिनिट उशीर (अॅलर्ट)',
       simulateMissShort: '15मि उशीर',
+      enableAlerts: 'अॅलर्ट सुरू करा',
+      alertsOn: 'अॅलर्ट सुरू',
+      alertsBlocked: 'अॅलर्ट बंद आहेत',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'डार्क',
@@ -1028,6 +1040,9 @@ export const APP_I18N: Record<LanguageCode, AppStrings> = {
       elderToggle: 'முதியோர் திரை',
       simulateMissFull: '15-நிமிட தாமதம் காட்டு',
       simulateMissShort: '15நி தாமதம்',
+      enableAlerts: 'அலர்ட் இயக்கு',
+      alertsOn: 'அலர்ட் இயக்கம்',
+      alertsBlocked: 'அலர்ட் முடக்கம்',
       themeLabels: {
         amoled: 'AMOLED',
         dark: 'இருள்',

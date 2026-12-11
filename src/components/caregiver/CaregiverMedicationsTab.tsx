@@ -68,7 +68,7 @@ export function CaregiverMedicationsTab({
   });
 
   return (
-    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5">
+    <div className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm">
       {/* Header & Primary Actions */}
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>

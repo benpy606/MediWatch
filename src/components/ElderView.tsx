@@ -380,7 +380,7 @@ export function ElderView({
     upcomingMeds.length > 0 ? (
       <section
         aria-label={t.upcomingToday}
-        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 sm:p-5"
+        className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-4 shadow-sm sm:p-5"
       >
         <h2 className="mb-3 text-xs font-bold uppercase tracking-wider text-[var(--text-60)]">
           {t.upcomingToday}
@@ -733,7 +733,7 @@ export function ElderView({
             <div
               role="alert"
               aria-live="assertive"
-              className="flex items-start gap-3 rounded-2xl border border-[var(--error)] bg-[var(--error-subtle)] p-4 text-[var(--text-87)]"
+              className="flex items-start gap-3 rounded-2xl border border-[var(--error-border)] bg-[var(--error-subtle)] p-4 text-[var(--text-87)] shadow-sm"
             >
               <AlertTriangle
                 className="mt-0.5 h-6 w-6 shrink-0 text-[var(--error-ink)]"
@@ -751,18 +751,18 @@ export function ElderView({
           )}
 
           {/* Current Due Dose Card */}
-          <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 sm:p-6">
+          <article className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-panel)] p-5 shadow-sm sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-mono text-xs font-bold tracking-wider ${
                   isOverdue
-                    ? 'border-[var(--error)] bg-[var(--error-strong)] text-[var(--error-ink)]'
+                    ? 'border-[var(--error-border)] bg-[var(--error-subtle)] text-[var(--error-ink)]'
                     : isEarlyLocked
                     ? 'border-[var(--jeans)] bg-[var(--jeans-subtle)] text-[var(--jeans-ink)]'
                     : effectiveMed.status === 'SNOOZED'
-                    ? 'border-[var(--warning)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
+                    ? 'border-[var(--warning-border)] bg-[var(--warning-subtle)] text-[var(--warning-ink)]'
                     : effectiveMed.status === 'NOT_TAKEN'
-                    ? 'border-[var(--error)] bg-[var(--error-subtle)] text-[var(--error-ink)]'
+                    ? 'border-[var(--error-border)] bg-[var(--error-subtle)] text-[var(--error-ink)]'
                     : 'border-[var(--primary)] bg-[var(--primary-subtle)] text-[var(--primary-ink)]'
                 }`}
               >
